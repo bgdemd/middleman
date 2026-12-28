@@ -240,6 +240,28 @@
       "score": 58,
       "topic": "a jobsite camera for the East Lodge project",
       "after": "truelook-program"
+    },
+    {
+      "key": "elberon-elizabeth-cameras",
+      "channel": "email",
+      "role": "source",
+      "title": "Elberon Development Group (jobsite cameras)",
+      "company": "Elberon Development Group",
+      "to": "max@elberon.com",
+      "phone": "",
+      "subject": "Jobsite camera for the FreezPak project",
+      "body": "Hello,\n\nI read about the groundbreaking for the FreezPak cold storage building in Elizabeth. If you haven't settled on a jobsite camera there, would you like an introduction to TrueLook?\n\nTrueLook supplies construction cameras for live viewing, time-lapse and site security. Its referral page says referred companies get 10% off their first TrueLook project (https://www.truelook.com/referral-program).\n\nTo be upfront: I'm an independent finder, not a TrueLook employee. TrueLook's published program pays me $200 if you take a meeting, and more if you become a customer. You pay me nothing.\n\nIf you're open to it, reply with the right person for the FreezPak project and I'll pass on only that name and work contact. If you already have cameras covered, just let me know.\n\n{{NAME}}\nIndependent business finder\n{{ADDRESS}}\n\nThis is a business solicitation. If you would rather not hear from me, reply \"no thanks\" and I won't write again.",
+      "source": "https://re-nj.com/elberon-saoud-break-ground-on-146000-sq-ft-freezpak-cold-storage-facility-in-elizabeth/",
+      "why": [
+        "Broke ground this fall on a 146,000 sq ft building",
+        "Goes to the development manager's address on Elberon's contact page",
+        "Pays $200 if they meet TrueLook",
+        "No camera vendor seen, but not ruled out",
+        "Call TrueLook first"
+      ],
+      "score": 76,
+      "topic": "a jobsite camera for the FreezPak project",
+      "after": "truelook-program"
     }
   ]
 }
