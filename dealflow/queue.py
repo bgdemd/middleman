@@ -12,10 +12,12 @@ from . import drafts
 from .data import slug, usable_email
 from .match import buyers_for, score, usable
 
-DAILY_NEW = 10           # first-contact and follow-up emails offered per day
-DAILY_CALLS = 5          # best-scored calls only
+DAILY_NEW = 10           # first-contact and follow-up emails offered per lane per day
+DAILY_TOTAL = 25         # across all lanes, so a personal Gmail account is not flagged
+DAILY_CALLS = 5          # best-scored calls per lane
 FOLLOW_UP_DAYS = 7       # one follow-up, then stop
-COUNTED = {"buyer_terms", "plant_email", "follow_up"}
+COUNTED = {"buyer_terms", "plant_email", "follow_up", "lane_email"}
+CALLS = {"call", "lane_call"}
 FIRST_CONTACT = {"plant_email", "call"}
 SHARED_MAIL = {"gmail.com", "yahoo.com", "outlook.com", "hotmail.com", "aol.com", "icloud.com", "comcast.net"}
 
@@ -54,7 +56,7 @@ class Blocklist:
                     or (company and company_key(company) in self.companies) or plant_id in self.plants)
 
 
-def build(plants, payers, state, suppressed, today):
+def build(plants, payers, state, suppressed, today, lane_items=()):
     block = Blocklist(suppressed, state)
     acted = {k: v for k, v in state.items() if v.get("status", "ready") != "ready"}
     contacted = {pid for v in acted.values() if v.get("item", {}).get("kind") in FIRST_CONTACT for pid in v["item"].get("plants", [])}
@@ -68,7 +70,7 @@ def build(plants, payers, state, suppressed, today):
             held.append({"id": item_id, "title": title, "reason": "; ".join(issues)})
             return
         items.append({"id": item_id, "kind": kind, "title": title, "to": to, "phone": phone, "score": score_, "why": why, "subject": subject,
-                      "body": body, "source": source, "plants": list(plant_ids), "companies": sorted(set(companies)), "payer": "", "parent": "", **extra})
+                      "body": body, "source": source, "plants": list(plant_ids), "companies": sorted(set(companies)), "lane": "Equipment", "payer": "", "parent": "", **extra})
 
     # Buyers first: without agreed terms there is no fee.
     agreed = []
@@ -164,17 +166,43 @@ def build(plants, payers, state, suppressed, today):
                 add("introduction" if email else "introduction_form", intro(p), f"Introduce {item['title']} to {p['name']}", email, p["phone"], 200,
                     ["Seller agreed", f"{p['name']} confirmed terms"], subject, body, p["contact_url"] or p["source_url"], payer=p["id"], **common)
 
+    # Other lanes arrive as finished drafts. One company is contacted by one lane only.
+    known = {i["to"].lower() for i in items if i["to"]} | {v["item"].get("to", "").lower() for v in acted.values() if v.get("item")} - {""}
+    for x in sorted(lane_items, key=lambda i: (-i["score"], i["id"])):
+        if x["id"] in acted or block.hits(x["to"], x["phone"], x["companies"][0]):
+            continue
+        if x["to"] and x["to"].lower() in known:
+            held.append({"id": x["id"], "title": x["title"], "reason": "another message already goes to this inbox"})
+            continue
+        known.add(x["to"].lower())
+        items.append(x)
+    for key, s in acted.items():
+        item = s.get("item", {})
+        if item.get("kind") != "lane_email" or s["status"] != "sent" or not s.get("sent_on") or block.hits(item["to"], item["phone"], item["companies"][0]):
+            continue
+        sent = dt.date.fromisoformat(s["sent_on"])
+        if (today - sent).days >= FOLLOW_UP_DAYS:
+            subject, body = drafts.follow_up(item["subject"], f"{sent:%B} {sent.day}", item.get("topic") or "a possible referral arrangement")
+            add("follow_up", "followup-" + key, f"Follow up: {item['title']}", item["to"], item["phone"], min(item["score"] + 5, 100),
+                [f"No reply logged since {sent}", "Last message to this company"], subject, body, item["source"], companies=item["companies"], parent=key, lane=item["lane"])
+
     items.sort(key=lambda i: (-i["score"], i["id"]))
-    used = lambda kinds: sum(v.get("sent_on") == str(today) and v.get("item", {}).get("kind") in kinds for v in acted.values())
-    room = {"mail": DAILY_NEW - used(COUNTED), "call": DAILY_CALLS - used({"call"})}
+    used = defaultdict(int)
+    for v in acted.values():
+        item = v.get("item", {})
+        if v.get("sent_on") == str(today) and item.get("kind") in COUNTED | CALLS:
+            bucket = "call" if item["kind"] in CALLS else "mail"
+            used[bucket, item.get("lane", "Equipment")] += 1
+            used[bucket] += 1
     live = []
     for i in items:
-        bucket = "mail" if i["kind"] in COUNTED else "call" if i["kind"] == "call" else None
+        bucket = "mail" if i["kind"] in COUNTED else "call" if i["kind"] in CALLS else None
         if bucket:
-            if room[bucket] <= 0:
+            if used[bucket, i["lane"]] >= (DAILY_NEW if bucket == "mail" else DAILY_CALLS) or (bucket == "mail" and used["mail"] >= DAILY_TOTAL):
                 held.append({"id": i["id"], "title": i["title"], "reason": "over today's limit, comes back tomorrow"})
                 continue
-            room[bucket] -= 1
+            used[bucket, i["lane"]] += 1
+            used[bucket] += 1
         live.append(i)
     held.sort(key=lambda h: -h.get("score", 0))
     return live, held

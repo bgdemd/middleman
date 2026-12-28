@@ -7,6 +7,7 @@ from zoneinfo import ZoneInfo
 
 from . import fees, paperwork
 from .data import load
+from .lanes import load_lanes
 from .match import usable
 from .queue import build
 
@@ -15,16 +16,18 @@ ROOT = Path(__file__).resolve().parent.parent
 
 def run(a):
     plants, payers, problems = load(a.data)
+    lane_items, lane_problems = load_lanes(Path(a.data) / "lanes")
+    problems += lane_problems
     state = json.loads(Path(a.state).read_text()) if Path(a.state).exists() else {}
     sup = Path(a.data) / "suppressed.txt"
-    live, held = build(plants, payers, state, sup.read_text().splitlines() if sup.exists() else [], a.today)
+    live, held = build(plants, payers, state, sup.read_text().splitlines() if sup.exists() else [], a.today, lane_items)
     out = Path(a.out)
     (out / "docs").mkdir(parents=True, exist_ok=True)
     for old in (out / "docs").glob("*.json"):
         old.unlink()
     for i in live:
         (out / "docs" / f"{i['id']}.json").write_text(json.dumps(i, indent=1))
-    board = {"built_on": str(a.today), "plants": len(plants), "buyers": sum(map(usable, payers)),
+    board = {"built_on": str(a.today), "lanes": sorted({i["lane"] for i in live}), "plants": len(plants), "buyers": sum(map(usable, payers)),
              "held": held, "problems": problems}
     (out / "board.json").write_text(json.dumps(board, indent=1))
     print(f"{len(live)} queued, {len(held)} held, {len(problems)} data problems")
@@ -35,6 +38,24 @@ def run(a):
     return 1 if problems else 0
 
 
+def sync(a):
+    """Compare the page's exported queue with out/docs and print the exact database writes needed."""
+    live = {}
+    for line in Path(a.export).read_text().splitlines():
+        try:
+            d = json.loads(line)
+            live[d["id"]] = (d["version"], d["data"])
+        except (ValueError, KeyError):
+            continue
+    docs = (Path(a.out) / "docs").resolve()
+    want = {f.stem: json.loads(f.read_text()) for f in docs.glob("*.json")}
+    files = [{"op": "set", "path": f"queue/{k}", "file_path": str(docs / f"{k}.json"), **({"ifVersion": live[k][0]} if k in live else {})}
+             for k in sorted(want) if k not in live or live[k][1] != want[k]]
+    deletes = [{"op": "delete", "path": f"queue/{k}", "ifVersion": live[k][0]} for k in sorted(live) if k not in want]
+    print(json.dumps({"files": files, "deletes": deletes}))
+    return 0
+
+
 def main():
     ap = argparse.ArgumentParser(prog="dealflow")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -43,6 +64,9 @@ def main():
     r.add_argument("--state", default=ROOT / "data" / "state.json")
     r.add_argument("--out", default=ROOT / "out")
     r.add_argument("--today", type=dt.date.fromisoformat, default=dt.datetime.now(ZoneInfo("America/New_York")).date())
+    y = sub.add_parser("sync", help="list the page writes needed after a run")
+    y.add_argument("export")
+    y.add_argument("--out", default=ROOT / "out")
     f = sub.add_parser("fee", help="King Surplus fee for a purchase amount")
     f.add_argument("paid", type=float)
     g = sub.add_parser("agreement")
@@ -56,6 +80,8 @@ def main():
     a = ap.parse_args()
     if a.cmd == "run":
         return run(a)
+    if a.cmd == "sync":
+        return sync(a)
     if a.cmd == "fee":
         print(f"${fees.king(a.paid):,.2f}")
     elif a.cmd == "agreement":

@@ -1,0 +1,47 @@
+# Adding a lane to Finder desk
+
+Finder desk is the one approval page. A lane is a kind of middleman deal (cars, B2B sales, and so on). Save one file; the equipment thread loads it. Don't write to the page's database or to this code.
+
+Save to `/mnt/project-files/<your folder>/lane.json`, then message the equipment thread.
+
+```json
+{
+  "lane": "cars",
+  "name": "Cars",
+  "items": [
+    {
+      "key": "acme-motors-terms",
+      "channel": "email",
+      "role": "payer",
+      "title": "Acme Motors",
+      "company": "Acme Motors",
+      "to": "info@example.com",
+      "phone": "",
+      "subject": "Referral terms",
+      "body": "Hello,\n\n...\n\n{{NAME}}\n{{ADDRESS}}\n\nThis is a business solicitation. If you would rather not hear from me, reply \"no thanks\" and I won't write again.",
+      "source": "https://page-you-actually-read",
+      "why": ["Publishes a $300 referral fee", "Accepts individuals"],
+      "score": 80,
+      "topic": "your referral program"
+    }
+  ]
+}
+```
+
+- `key` stable for ever. Changing it makes a second first contact possible.
+- `channel` `email`, `form` (body is pasted into the form at `source`) or `call` (body is the script; needs `phone`).
+- `role` `payer` if they would pay Brock, `source` if they have the lead, goods or customer.
+- `score` 0 to 100. `topic` finishes the sentence "I wrote on January 5 about ...".
+- Leave `[ADD ...]` in a body only where Brock must fill something in. The page blocks sending until it is gone.
+
+## Rejected automatically
+Missing `{{NAME}}`, `{{ADDRESS}}`, "business solicitation" or "won't write again" (emails and forms). Press inboxes. "I have a buyer", "guarantee", false urgency, claiming a licence, "we will buy". Subjects over 90 characters.
+
+## Yours to check
+- You opened the source page. Emails and phones come from the company's own site: no guesses, no individuals' private details, no consumer inboxes.
+- The message is true, says who pays Brock, and doesn't claim experience or clients Brock lacks.
+- The site's terms allow the way you collected it.
+- Licence risk: leave out anything where an unlicensed person can't be paid, and say so in your reply to Brock.
+
+## Limits
+Ten emails and five calls per lane a day, 25 emails in total. One follow-up after 7 days. A "no" to one lane blocks that company in all lanes.

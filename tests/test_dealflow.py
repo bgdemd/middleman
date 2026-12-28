@@ -7,10 +7,13 @@ import pytest
 
 from dealflow import drafts, fees, paperwork
 from dealflow.data import load, slug, usable_email
+from dealflow.lanes import load_lanes
 from dealflow.match import buyers_for
-from dealflow.queue import DAILY_NEW, build
+from dealflow.queue import DAILY_NEW, DAILY_TOTAL, build
 
-DATA = Path(__file__).resolve().parent.parent / "data"
+HERE = Path(__file__).resolve().parent
+DATA = HERE / "fixtures"   # frozen, so new leads can't break tests
+LIVE = HERE.parent / "data"
 TODAY = dt.date(2026, 12, 28)
 
 
@@ -235,3 +238,49 @@ def test_past_closing_is_worded_as_past(leads):
 def test_headline_only_plants_are_held(leads):
     unread = {p["id"] for p in leads[0] if p["verified"] != "page_read"}
     assert unread and not unread & plant_ids(build(*leads, {}, [], TODAY)[0])
+
+
+def test_live_data_loads_and_every_message_is_clean():
+    plants, payers, problems = load(LIVE)
+    lanes, lane_problems = load_lanes(LIVE / "lanes")
+    assert problems == [] and lane_problems == []
+    for i in build(plants, payers, {}, [], TODAY, lanes)[0]:
+        assert drafts.problems(i["kind"].replace("lane_call", "call"), i["subject"], i["body"]) == []
+
+
+def lane_file(folder, lane="cars", n=1, **change):
+    item = {"key": "k", "channel": "email", "role": "payer", "title": "Acme", "company": "Acme", "to": "info@acme0.com", "subject": "Terms",
+            "body": "Hello" + drafts.SIGN + drafts.OPT_OUT, "source": "https://acme.com", "why": ["x"], "score": 50, "topic": "your program"}
+    items = [{**item, "key": f"k{i}", "company": f"Acme{i}{lane}", "to": f"info@{lane}{i}.com", **change} for i in range(n)]
+    (folder / f"{lane}.json").write_text(json.dumps({"lane": lane, "name": lane.title(), "items": items}))
+    return load_lanes(folder)
+
+
+@pytest.mark.parametrize("change", [{"body": "Hello"}, {"to": "press@acme.com"}, {"to": "nope"}, {"source": "http://a.com"}, {"channel": "fax"},
+                                    {"score": 500}, {"why": []}, {"role": "x"}, {"channel": "call"}, {"body": "I have a buyer" + drafts.SIGN + drafts.OPT_OUT}])
+def test_bad_lane_items_are_rejected(tmp_path, change):
+    items, problems = lane_file(tmp_path, **change)
+    assert items == [] and len(problems) == 1
+
+
+def test_lane_limits_and_total(tmp_path):
+    for lane in ("cars", "sales", "homes"):
+        items, _ = lane_file(tmp_path, lane, 15)
+    live, held = build([], [], {}, [], TODAY, items)
+    assert len(live) == DAILY_TOTAL and max(sum(i["lane"] == n for i in live) for n in ("Cars", "Sales", "Homes")) == DAILY_NEW
+
+
+def test_lane_opt_out_follow_up_and_shared_inbox(tmp_path):
+    (item,), _ = lane_file(tmp_path)
+    twin = {**item, "id": "other-k", "lane": "Other"}
+    assert [i["id"] for i in build([], [], {}, [], TODAY, [item, twin])[0]] == [item["id"]]
+    state = {item["id"]: {"status": "sent", "sent_on": "2026-12-20", "item": item}}
+    (follow,) = build([], [], state, [], TODAY, [item])[0]
+    assert follow["parent"] == item["id"] and "about your program" in follow["body"] and follow["lane"] == "Cars"
+    state[item["id"]]["status"] = "opted_out"
+    assert build([], [], state, [], TODAY, [item, twin])[0] == []
+
+
+def test_retiring_owner_is_not_condoled(leads):
+    base = dict(leads[0][0], signal="owner_run")
+    assert "sorry" not in drafts.plant_intro([base], TODAY)[1] + drafts.call_script(base)

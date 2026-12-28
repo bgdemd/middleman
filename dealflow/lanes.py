@@ -1,0 +1,60 @@
+"""Other middleman lanes. Each prepares finished drafts in data/lanes/<lane>.json; the same safety rules apply to all.
+
+See docs/LANES.md for the format.
+"""
+import json
+from pathlib import Path
+
+from . import drafts
+from .data import EMAIL, PRESS, slug
+
+KINDS = {"email": "lane_email", "form": "lane_form", "call": "lane_call"}
+NEEDED = ("key", "channel", "role", "title", "company", "subject", "body", "source", "why", "score")
+
+
+def load_lanes(folder):
+    """Return (items, problems). A bad item is reported and skipped."""
+    items, problems, seen = [], [], set()
+    for path in sorted(Path(folder).glob("*.json")):
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+            lane, name, drafts_ = slug(data["lane"]), data["name"], data["items"]
+        except (ValueError, KeyError, TypeError) as e:
+            problems.append(f"{path.name}: {type(e).__name__} {e}")
+            continue
+        for n, d in enumerate(drafts_, 1):
+            try:
+                item = _item(lane, name, d)
+                if item["id"] in seen:
+                    raise ValueError(f"duplicate key {d['key']}")
+                seen.add(item["id"])
+                items.append(item)
+            except (ValueError, KeyError, TypeError, AttributeError) as e:
+                problems.append(f"{path.name} item {n}: {e}")
+    return items, problems
+
+
+def _item(lane, name, d):
+    missing = [k for k in NEEDED if d.get(k) in (None, "", [])]
+    if missing:
+        raise ValueError(f"missing {missing}")
+    kind = KINDS.get(d["channel"])
+    if not kind:
+        raise ValueError(f"channel must be one of {sorted(KINDS)}")
+    if d["role"] not in ("payer", "source"):
+        raise ValueError("role must be payer or source")
+    to, phone = d.get("to", ""), d.get("phone", "")
+    if kind == "lane_email" and (not EMAIL.match(to) or PRESS.search(to.split("@")[0])):
+        raise ValueError(f"bad or press-only email {to!r}")
+    if kind == "lane_call" and not phone:
+        raise ValueError("a call needs a phone")
+    if not d["source"].startswith("https://"):
+        raise ValueError("source must be an https link")
+    if not isinstance(d["why"], list) or not 0 <= d["score"] <= 100:
+        raise ValueError("why must be a list and score 0 to 100")
+    issues = drafts.problems("call" if kind == "lane_call" else kind, d["subject"], d["body"])
+    if issues:
+        raise ValueError("; ".join(issues))
+    return {"id": f"{lane}-{slug(d['key'])}", "kind": kind, "lane": name, "role": d["role"], "title": d["title"], "to": to, "phone": phone,
+            "score": d["score"], "why": [str(w) for w in d["why"]], "subject": d["subject"], "body": d["body"], "source": d["source"],
+            "topic": d.get("topic", ""), "plants": [], "companies": [d["company"]], "payer": "", "parent": ""}

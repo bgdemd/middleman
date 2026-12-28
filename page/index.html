@@ -35,15 +35,18 @@ ul{margin:8px 0;padding-left:20px}pre{white-space:pre-wrap;font:inherit;margin:0
 <div class="grid"><label>Full name<input id="name" autocomplete="name"></label><label>Postal address<input id="address" autocomplete="street-address"></label></div>
 <div class="acts"><button id="save">Save details</button><span id="saved" class="soft" role="status"></span></div></section>
 <section><h2>To approve</h2>
+<div id="lanes" class="acts" style="margin:0 0 12px" role="group" aria-label="Show one kind of deal"></div>
 <div class="bar"><button id="all" class="main" disabled>Send selected</button><button id="cancel" hidden>Cancel</button><span id="note" class="msg" role="status"></span></div><div id="todo"></div></section>
 <section><h2>Forms and calls</h2><p class="soft">These companies publish no usable email, so each needs a minute from you.</p><div id="manual"></div></section>
 <section><h2>In progress</h2><div class="acts"><button id="check">Check Gmail for replies</button><span id="checked" class="soft" role="status"></span></div><div id="moving"></div></section>
-<section><h2>What a deal could pay</h2><p>King Surplus is the one buyer here with a full published fee table. The fee depends on what it pays the seller, and is due only if a deal closes. King won't pay for a public notice alone. You earn it by getting the seller's yes, an equipment list and a direct introduction.</p>
+<section><h2>Replies to use</h2><p class="soft">Written for equipment. After a "no", also press "They said no thanks" under In progress so that company is never contacted again.</p><div id="replies"></div></section>
+<section><h2>What an equipment deal could pay</h2><p>King Surplus is the one buyer here with a full published fee table. The fee depends on what it pays the seller, and is due only if a deal closes. King won't pay for a public notice alone. You earn it by getting the seller's yes, an equipment list and a direct introduction.</p>
 <div class="grid"><label>King pays the seller ($)<input id="paid" inputmode="numeric" value="250000"></label><div><span class="soft">Your fee</span><h2 id="fee" style="margin:0"></h2></div></div></section>
 <section><h2>Waiting on a contact or a match</h2><div id="held"></div></section>
 </main><script>{
 const $=i=>document.getElementById(i),el=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e};
-const EMAIL=['buyer_terms','plant_email','follow_up','introduction'];
+const EMAIL=['buyer_terms','plant_email','follow_up','introduction','lane_email'],isCall=i=>i.kind==='call'||i.kind==='lane_call',laneOf=i=>i.lane||'Equipment';
+let lane='';const shown=i=>!lane||laneOf(i)===lane;
 // Gmail certainly did not run for these. Any other failure is unclear and is never retried by itself.
 const NEVER=['needs_reauth','server_not_connected','selection_required','server_not_found','not_in_manifest','blocked_by_policy','self_only','approval_required','bad_request','not_granted','capability_disabled','capability_removed','consent_required','rate_limited'];
 let db,mcp,items=[],state={},board={},me={},edits={},off=new Set(),busy=false,armed=false,ready=false;
@@ -85,7 +88,7 @@ async function send(i){
   try{await put(i,{status:'sent',thread:String(r?.payload?.threadId||'')})}
   catch(e){throw new Error('The last email went out but was not recorded. Mark it "It was sent" under In progress.')}
   return true}
-const picked=()=>items.filter(i=>EMAIL.includes(i.kind)&&st(i)==='ready'&&!stopped(i)&&!off.has(i.id)&&!textOf(i).includes('[ADD'));
+const picked=()=>items.filter(i=>shown(i)&&EMAIL.includes(i.kind)&&st(i)==='ready'&&!stopped(i)&&!off.has(i.id)&&!textOf(i).includes('[ADD'));
 $('all').onclick=async()=>{
   if(!okMe()){$('note').textContent='Save your name and postal address first.';$('name').focus();return}
   const list=picked();
@@ -99,9 +102,9 @@ $('cancel').onclick=()=>{armed=false;bar()};
 function bar(){const n=picked().length;$('all').disabled=busy||!ready||!mcp||!n;$('all').textContent=armed?`Yes, send ${n} from my Gmail`:`Send ${n} selected`;$('cancel').hidden=!armed}
 
 function head(i,box){const t=el('div',null,'top');if(box){const c=el('input');c.type='checkbox';c.checked=!off.has(i.id);c.id='pick-'+i.id;c.setAttribute('aria-label','Include '+i.title);c.disabled=busy;c.onchange=()=>{c.checked?off.delete(i.id):off.add(i.id);armed=false;bar()};t.append(c)}
-  const d=el('div');d.append(el('h3',i.title),el('div',[i.to,i.phone].filter(Boolean).join(' · '),'soft'));t.append(d);return t}
+  const d=el('div');d.append(el('h3',i.title),el('div',[laneOf(i),i.to,i.phone].filter(Boolean).join(' · '),'soft'));t.append(d);return t}
 function why(i){const u=el('ul',null,'soft');i.why.forEach(w=>u.append(el('li',w)));return u}
-function draft(i){const d=el('details'),s=el('summary',i.kind==='call'?'Read the script':'Read or edit the message');d.append(s,el('p',i.subject));
+function draft(i){const d=el('details'),s=el('summary',isCall(i)?'Read the script':'Read or edit the message');d.append(s,el('p',i.subject));
   const t=el('textarea');t.id='body-'+i.id;t.setAttribute('aria-label','Message to '+i.title);t.value=textOf(i);t.disabled=busy;t.oninput=()=>{edits[i.id]=t.value;armed=false;bar()};d.append(t);if(t.value.includes('[ADD'))d.append(el('p','Fill in the [ADD …] parts before this can be sent.','msg'));if(i.id in edits||t.value.includes('[ADD'))d.open=true;return d}
 const copy=i=>btn('Copy message',async b=>{await navigator.clipboard.writeText(textOf(i));b.textContent='Copied';b.disabled=false});
 function emailCard(i){const c=el('article',null,'item'),a=el('div',null,'acts');c.append(head(i,true),why(i),draft(i));
@@ -109,28 +112,30 @@ function emailCard(i){const c=el('article',null,'item'),a=el('div',null,'acts');
     o.href=compose(i);off.add(i.id);armed=false;const c=$('pick-'+i.id);if(c)c.checked=false;bar();$('note').textContent='After you send it in Gmail, press "I sent it myself".'};
   a.append(o,btn('I sent it myself',move(i,'sent',{sent_on:today()})),btn('Skip',move(i,'skipped')),link('Source',i.source));c.append(a);return c}
 function manualCard(i){const c=el('article',null,'item'),a=el('div',null,'acts');c.append(head(i),why(i),draft(i));
-  if(i.kind==='call')a.append(btn('Called, they are open to it',move(i,'replied',{sent_on:today()})),btn('Called, no answer',move(i,'sent',{sent_on:today()})),btn('They said no',move(i,'opted_out')));
+  if(isCall(i))a.append(btn('Called, they are open to it',move(i,'replied',{sent_on:today()})),btn('Called, no answer',move(i,'sent',{sent_on:today()})),btn('They said no',move(i,'opted_out')));
   else a.append(copy(i),link('Open their form',i.source),btn('Submitted',move(i,'sent',{sent_on:today()})));
-  a.append(btn('Skip',move(i,'skipped')));if(i.kind==='call')a.append(link('Source',i.source));c.append(a);return c}
+  a.append(btn('Skip',move(i,'skipped')));if(isCall(i))a.append(link('Source',i.source));c.append(a);return c}
 const SAY={sent:'Waiting for a reply',sending:'Send interrupted: look in your Sent folder',check:'Unclear: look in your Sent folder',replied:'They replied',agreed:'Agreed',won:'Fee earned'};
-function movingCard(i){const c=el('article',null,'item'),s=state[i.id],a=el('div',null,'acts'),buyer=i.kind.startsWith('buyer');
+function movingCard(i){const c=el('article',null,'item'),s=state[i.id],a=el('div',null,'acts'),buyer=i.kind.startsWith('buyer')||i.role==='payer';
   c.append(head(i),el('p',SAY[s.status]+(s.sent_on?' · sent '+s.sent_on:'')));
   if(s.status==='sending'||s.status==='check')a.append(btn('It was sent',move(i,'sent')),btn('It was not sent',move(i,'ready')));
   else{if(s.status==='sent')a.append(btn('They replied',move(i,'replied')));
-    if(['sent','replied'].includes(s.status))a.append(btn(buyer?'Terms confirmed in writing':i.kind.startsWith('intro')?'Buyer credited me':'Seller said yes',move(i,'agreed')));
-    if(s.status==='agreed'&&i.kind.startsWith('intro'))a.append(btn('Fee paid',move(i,'won')));
+    if(['sent','replied'].includes(s.status))a.append(btn(buyer?'Terms confirmed in writing':i.kind.startsWith('intro')?'Buyer credited me':i.role==='source'?'They said yes':'Seller said yes',move(i,'agreed')));
+    if(s.status==='agreed'&&(i.kind.startsWith('intro')||i.role))a.append(btn('Fee paid',move(i,'won')));
     if(s.status!=='won')a.append(btn('They said no thanks',move(i,'opted_out')))}
   c.append(a);return c}
 
-function draw(){
+function chips(){const names=[...new Set([...items,...Object.values(state).map(s=>s.item).filter(Boolean)].map(laneOf))].sort();$('lanes').hidden=names.length<2;
+  $('lanes').replaceChildren(...['',...names].map(n=>{const b=el('button',n||'All deals',n===lane?'main':'');b.disabled=busy;b.setAttribute('aria-pressed',n===lane);b.onclick=()=>{lane=n;armed=false;draw()};return b}))}
+function draw(){chips();
   const need=$('todo'),man=$('manual'),mov=$('moving');
-  const go=items.filter(i=>st(i)==='ready'&&!stopped(i)),e=go.filter(i=>EMAIL.includes(i.kind)),m=go.filter(i=>!EMAIL.includes(i.kind));
-  const p=Object.entries(state).filter(([,s])=>s.status in SAY&&s.item&&!(s.item.kind==='follow_up'&&s.status==='sent')).map(([id,s])=>({...s.item,id}));
+  const go=items.filter(i=>shown(i)&&st(i)==='ready'&&!stopped(i)),e=go.filter(i=>EMAIL.includes(i.kind)),m=go.filter(i=>!EMAIL.includes(i.kind));
+  const p=Object.entries(state).filter(([,s])=>s.status in SAY&&s.item&&!(s.item.kind==='follow_up'&&s.status==='sent')).map(([id,s])=>({...s.item,id})).filter(shown);
   need.replaceChildren(...(e.length?e.map(emailCard):[el('p','Nothing waiting. New messages appear after the daily lead search.')]));
   man.replaceChildren(...(m.length?m.map(manualCard):[el('p','Nothing waiting.')]));
   mov.replaceChildren(...(p.length?p.map(movingCard):[el('p','Nothing sent yet.')]));
   const h=board.held||[];$('held').replaceChildren(h.length?(()=>{const u=el('ul');h.forEach(x=>{const l=el('li',x.title+': '+x.reason+' ');if(/^https:\/\//.test(x.source||'')){const a=el('a','source');a.href=x.source;a.target='_blank';a.rel='noopener';l.append(a)}u.append(l)});return u})():el('p','Nothing held back.'));
-  $('lead').textContent=ready?`${e.length} emails are ready for your approval, drawn from ${board.plants||0} plants that are closing or moving and ${board.buyers||0} buyers that say they pay finders. Last updated ${board.built_on||'never'}.`:'Loading your queue…';
+  $('lead').textContent=ready?`${e.length} email${e.length===1?' is':'s are'} ready for your approval${lane?' in '+lane:''}. Nothing goes out until you press Send. Last updated ${board.built_on||'never'}.`:'Loading your queue…';
   if(ready&&mcp===null)$('note').textContent='Gmail is not available here, so use "Open in Gmail instead" on each message.';
   bar()}
 
@@ -144,6 +149,9 @@ $('check').onclick=async()=>{await reload();const list=Object.entries(state).fil
   $('check').disabled=false;draw()};
 const king=v=>{if(!(v>0))return 0;if(v<1e4)return 500;if(v<25e3)return 1000;let f=0,l=0;for(const [c,r] of [[1e5,.05],[5e5,.04],[1e6,.03],[Infinity,.02]]){if(v>l)f+=(Math.min(v,c)-l)*r;l=c}return f};
 $('paid').oninput=()=>{$('fee').textContent='$'+Math.round(king(+$('paid').value.replace(/[^0-9.]/g,''))).toLocaleString('en-US')};$('paid').oninput();
+
+const REPLIES=[["A factory says yes", "Thank you, that helps. To introduce you properly, could you send me:\n\n1. The name, email and phone of the person who decides on the equipment\n2. A rough list: machine, make, model, year if known, and whether it still runs\n3. Any photos you already have\n4. The date it must be out of the building\n5. Whether any of it is leased or has a loan against it\n\nHave you already spoken with any dealers or auction companies? If so, tell me which ones so I don't introduce you twice.\n\nAre you happy for me to share this with used-machinery buyers? I'll tell you which ones before I introduce you."], ["A factory asks how you get paid", "Fair question. You pay me nothing. If you sell to a company I introduce, that company pays me a finder's fee under an agreement between me and them. Assume they take it into account when they price an offer, so compare it with any others you get. You deal with them directly, you can say no to any offer, and I never hold your money or equipment."], ["A factory asks what it's worth", "I'm not an appraiser, so I won't guess at a number. The buyers I introduce make their own offers after seeing the list, photos or the machines themselves. If you need a value for tax, a lender or insurance, an independent machinery appraiser is the right person. Would you like me to pass your list along so you can see what they offer?"], ["Anyone says no", "Understood, and thank you for letting me know. I won't contact you again. I wish you and your team well."], ["A buyer confirms terms", "Thank you. Please send your finder's fee agreement so I can review it before I name a company. I'd like it to cover:\n\n- The rate and what it is calculated on\n- Payment within 30 days of your purchase closing\n- Credit for later purchases from the same seller for 12 months\n- What happens if you believe you already know the seller\n\nOnce we have both signed it, I'll introduce you directly to the decision-maker."], ["A buyer says they already know the lead", "Thanks for telling me. So we both have a clear record, could you send the date you first had contact with them about this equipment? If you were already in talks, I'll drop my claim on this one. If you had only seen the news and had not spoken with the decision-maker, I'd ask that my introduction count, since I'm bringing you their agreement to talk and an equipment list."]];
+$('replies').replaceChildren(...REPLIES.map(([t,x])=>{const c=el('details',null,'item'),a=el('div',null,'acts'),b=el('button','Copy reply');b.onclick=async()=>{try{await navigator.clipboard.writeText(x);b.textContent='Copied'}catch{b.textContent='Select the text to copy it'}};a.append(b);c.append(el('summary',t),el('pre',x),a);return c}));
 
 async function start(saved){edits=saved?.edits||{};off=new Set(saved?.off||[]);window.claude?.hot?.snapshot?.(()=>({edits,off:[...off]}));
   const timer=setTimeout(()=>{if(!ready)$('lead').textContent='Still loading. If this stays, reload the page while signed in to Claude.'},10000);

@@ -48,9 +48,10 @@ def plant_intro(plants, today):
             news = f"that operations there were due to end in {max(dates):%B}"
         else:
             news = "about the closing"
+    wish = "I wish you well with it" if all(x.get("signal") == "owner_run" for x in plants) else "I'm sorry for everyone affected"
     tags = set().union(*(x["machinery"] for x in plants))
     body = (f"Hello,\n\nCould you pass this to whoever is handling equipment at your {where} {noun}?\n\n"
-            f"I read {news}, and I'm sorry for everyone affected. If any "
+            f"I read {news}, and {wish}. If any "
             f"{machinery_text(tags)} will be sold rather than moved, I can introduce you to companies that buy used machinery and whole plants, "
             "so you can compare their offers with any you already have.\n\n"
             "To be clear about my role: I'm an independent finder, not a buyer. There is no charge to you. If you sell to a company "
@@ -61,16 +62,17 @@ def plant_intro(plants, today):
     return f"Equipment at your {where} {noun}" if len(places) == 1 else f"Equipment at your {len(places)} facilities", body + SIGN + OPT_OUT
 
 
-def follow_up(subject, first_sent):
-    body = (f"Hello,\n\nI wrote on {first_sent} about surplus equipment. If someone else handles this, I'd be grateful "
+def follow_up(subject, first_sent, topic="surplus equipment"):
+    body = (f"Hello,\n\nI wrote on {first_sent} about {topic}. If someone else handles this, I'd be grateful "
             "for a pointer to them. If it's already arranged, no reply is needed and I won't write again.")
     return "Re: " + subject, body + SIGN + OPT_OUT
 
 
 def call_script(plant):
+    news = ("I read that you're winding down, and I wish you well" if plant.get("signal") == "owner_run"
+            else f"I read about the changes at the {plant['city']} plant, and I'm sorry for everyone affected")
     return (f"Ask for: the person handling equipment at the {plant['city']}, {plant['state']} plant.\n\n"
-            f"\"Hi, my name is {NAME}. I'm an independent equipment finder. I read about the changes at the {plant['city']} plant, and I'm sorry "
-            "for everyone affected. Is someone already handling the sale of the equipment? If not, I can introduce you to companies that "
+            f"\"Hi, my name is {NAME}. I'm an independent equipment finder. {news}. Is someone already handling the sale of the equipment? If not, I can introduce you to companies that "
             "buy used machinery and whole plants. It costs you nothing. The buyer may pay me a finder's fee. Who's the right person, and what's the best "
             "email for them?\"\n\nWrite down the name and email, and ask if it's fine to email them. If they say no, press They said no and nobody there is contacted again.")
 

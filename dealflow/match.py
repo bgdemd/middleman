@@ -38,6 +38,8 @@ def score(plant, today):
         add(15, "company email published")
     elif plant["phone"]:
         add(10, "company phone published")
+    if plant.get("signal") == "owner_run":
+        add(20, "small owner-run shop, so fewer dealers know")
     if plant["verified"] == "page_read":
         add(5, "source page read")
     return pts, why
