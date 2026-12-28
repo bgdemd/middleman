@@ -19,6 +19,8 @@ def score(plant, today):
             add(0, "closed over 45 days ago, machinery may be gone")
         elif days < 0:
             add(18, f"closed {-days} days ago")
+        elif days <= 14:
+            add(36, f"closes in {days} days" if days else "closes today")
         elif days <= 120:
             add(30, f"closes in {days} days")
         elif days <= 270:
