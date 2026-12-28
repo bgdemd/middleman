@@ -104,6 +104,8 @@ def build(plants, payers, state, suppressed, today):
             continue
         if not x["buyers"]:
             held.append({"id": x["id"], "title": name, "reason": "no fee-paying buyer fits"})
+        elif x["verified"] != "page_read":
+            held.append({"id": x["id"], "title": name, "reason": "closing seen only in a headline, source page not read yet", "score": x["score"], "source": x["source_url"]})
         elif email:
             by_email[email.lower()].append(x)
         elif digits(x["phone"]):

@@ -230,3 +230,8 @@ def test_past_closing_is_worded_as_past(leads):
     live = ids(build(*leads, {}, [], TODAY)[0])
     assert "were due to end in December" in live["plant-info-fromthegroundupsnacks-com"]["body"]
     assert "Pendleton, OR facilities" in live["plant-info-keystonerv-com"]["body"]
+
+
+def test_headline_only_plants_are_held(leads):
+    unread = {p["id"] for p in leads[0] if p["verified"] != "page_read"}
+    assert unread and not unread & plant_ids(build(*leads, {}, [], TODAY)[0])
