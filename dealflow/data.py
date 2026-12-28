@@ -42,7 +42,7 @@ def load(data_dir):
     """Return (plants, payers, problems)."""
     data_dir, problems = Path(data_dir), []
     plants, payers, seen = [], [], set()
-    for n, r in enumerate(_rows(data_dir / "plants.csv", ["company", "machinery", "source_url", "event"]), 2):
+    for n, r in enumerate(_rows(data_dir / "plants.csv", ["company", "city", "state", "machinery", "machinery_basis", "source_url", "event", "closing_date", "employees", "email", "phone", "verified", "product"]), 2):
         try:
             r["id"] = slug(r["company"], r["city"], r["state"])
             r["machinery"] = _tags(r["machinery"])
@@ -54,7 +54,7 @@ def load(data_dir):
         except ValueError as e:
             problems.append(f"plants.csv line {n}: {e}")
     seen = set()
-    for n, r in enumerate(_rows(data_dir / "payers.csv", ["name", "tier", "buys", "source_url"]), 2):
+    for n, r in enumerate(_rows(data_dir / "payers.csv", ["name", "tier", "buys", "source_url", "contact_url", "email", "phone", "fee_terms_quote"]), 2):
         try:
             r["id"] = slug(r["name"])
             r["buys"] = _tags(r["buys"])

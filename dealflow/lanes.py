@@ -19,6 +19,8 @@ def load_lanes(folder):
         try:
             data = json.loads(path.read_text(encoding="utf-8"))
             lane, name, drafts_ = slug(data["lane"]), data["name"], data["items"]
+            if not isinstance(name, str) or not name.strip() or not isinstance(drafts_, list):
+                raise ValueError("name must be text and items a list")
         except (ValueError, KeyError, TypeError) as e:
             problems.append(f"{path.name}: {type(e).__name__} {e}")
             continue
@@ -43,7 +45,10 @@ def _item(lane, name, d):
         raise ValueError(f"channel must be one of {sorted(KINDS)}")
     if d["role"] not in ("payer", "source"):
         raise ValueError("role must be payer or source")
-    to, phone = d.get("to", ""), d.get("phone", "")
+    to, phone = d.get("to") or "", d.get("phone") or ""
+    texts = (to, phone, d["key"], d["title"], d["company"], d["subject"], d["body"], d["source"], d.get("topic") or "")
+    if not all(isinstance(t, str) for t in texts):
+        raise ValueError("key, title, company, to, phone, subject, body, source and topic must be text")
     if kind == "lane_email" and (not EMAIL.match(to) or PRESS.search(to.split("@")[0])):
         raise ValueError(f"bad or press-only email {to!r}")
     if kind == "lane_call" and not phone:
@@ -57,4 +62,4 @@ def _item(lane, name, d):
         raise ValueError("; ".join(issues))
     return {"id": f"{lane}-{slug(d['key'])}", "kind": kind, "lane": name, "role": d["role"], "title": d["title"], "to": to, "phone": phone,
             "score": d["score"], "why": [str(w) for w in d["why"]], "subject": d["subject"], "body": d["body"], "source": d["source"],
-            "topic": d.get("topic", ""), "plants": [], "companies": [d["company"]], "payer": "", "parent": ""}
+            "topic": d.get("topic") or "", "plants": [], "companies": [d["company"]], "payer": "", "parent": ""}

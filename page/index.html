@@ -57,17 +57,26 @@ const textOf=i=>edits[i.id]??fill(i.body);
 const okMe=()=>!!(me.name?.trim()&&me.address?.trim().length>9);
 const complete=t=>okMe()&&t.includes(me.name)&&t.includes(me.address)&&!t.includes('[ADD')&&/no thanks/i.test(t);
 // Always read before writing: another tab may have recorded an opt-out, and that is final.
-const put=async(i,data)=>{const s=await db.doc('state/'+i.id).get(),old=s.exists?s.data():{};
+const put=async(i,data,seen)=>{const s=await db.doc('state/'+i.id).get(),old=s.exists?s.data():{};
+  if(seen&&(old.status||'ready')!==seen){state[i.id]=old;draw();throw new Error(i.title+' changed on another screen, so nothing was saved. Check it and try again.')}
   if(old.status==='opted_out'&&data.status!=='opted_out'){state[i.id]=old;throw new Error(i.title+' said no thanks, so this stays closed.')}
-  const {status:_,...item}=i,next={...old,...data,item:old.item||item};await db.doc('state/'+i.id).set(next);state[i.id]=next};
+  const {status:_,...item}=i,next={...old,...data,item:data.status==='sending'||!old.item?item:old.item};await db.doc('state/'+i.id).set(next);state[i.id]=next};
 const reload=async()=>{const s=await db.collection('state').limit(1000).get();s.docs.forEach(d=>state[d.id]=d.data())};
-const saidNo=i=>Object.values(state).some(s=>s.status==='opted_out'&&((i.to&&s.item?.to===i.to)||(i.phone&&s.item?.phone===i.phone)));
+const SHARED=['gmail.com','yahoo.com','outlook.com','hotmail.com','aol.com','icloud.com','comcast.net'];
+const dom=e=>(e||'').toLowerCase().split('@')[1]||'',tel=p=>(p||'').replace(/\D/g,'').slice(-10),firm=c=>c.toLowerCase().replace(/\(.*?\)/g,'').replace(/[^a-z0-9]/g,'');
+const saidNo=i=>Object.values(state).some(s=>{if(s.status!=='opted_out'||!s.item)return false;const o=s.item,a=(i.to||'').toLowerCase(),b=(o.to||'').toLowerCase(),d=dom(b);
+  return (a&&a===b)||(d&&!SHARED.includes(d)&&(dom(a)===d||dom(a).endsWith('.'+d)))||(tel(i.phone)&&tel(i.phone)===tel(o.phone))||(i.companies||[]).some(c=>(o.companies||[]).some(x=>firm(x)===firm(c)))||(i.plants||[]).some(x=>(o.plants||[]).includes(x))});
+// The same limits as the engine, checked again at the moment of sending.
+const PER_LANE=10,TOTAL=25,overLimit=i=>{const t=Object.values(state).filter(s=>s.sent_on===today()&&EMAIL.includes(s.item?.kind)&&s.status!=='ready');
+  if(t.length>=TOTAL)return `That is ${TOTAL} emails today, the daily limit.`;
+  return i.kind!=='introduction'&&t.filter(s=>s.item.kind!=='introduction'&&laneOf(s.item)===laneOf(i)).length>=PER_LANE?`That is ${PER_LANE} emails today for ${laneOf(i)}, the daily limit.`:''};
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const parent=i=>i.parent&&state[i.parent]?{...state[i.parent].item,id:i.parent}:null;
 const stopped=i=>saidNo(i)||(i.kind==='follow_up'&&state[i.parent]?.status!=='sent');
-const replies=async i=>{const r=await mcp.callTool('Gmail','search_threads',{query:'from:'+(/@(gmail|yahoo|outlook|hotmail|aol|icloud)\./.test(i.to)?i.to:i.to.split('@')[1])+' after:'+(state[i.id]?.sent_on||today()).replaceAll('-','/'),pageSize:5});return !!r?.payload?.threads?.length};
+const replies=async i=>{const r=await mcp.callTool('Gmail','search_threads',{query:'from:'+(SHARED.includes(dom(i.to))?i.to:dom(i.to))+' after:'+(state[i.id]?.sent_on||today()).replaceAll('-','/'),pageSize:5});return !!r?.payload?.threads?.length};
 const link=(t,u)=>{const a=el('a',t,'btn');if(/^https:\/\//.test(u)){a.href=u;a.target='_blank';a.rel='noopener'}return a};
 const btn=(t,f,c)=>{const b=el('button',t,c);b.disabled=busy;b.onclick=async()=>{b.disabled=true;try{await f(b)}catch(e){$('note').textContent='That did not save: '+(e.message||e.code||e);b.disabled=false}};return b};
-const move=(i,status,extra)=>async()=>{await put(i,{status,...extra});draw()};
+const move=(i,status,extra)=>async()=>{await put(i,{status,...extra},st(i));draw()};
 const compose=i=>'https://mail.google.com/mail/?view=cm&fs=1&to='+encodeURIComponent(i.to)+'&su='+encodeURIComponent(i.subject)+'&body='+encodeURIComponent(textOf(i));
 
 async function send(i){
@@ -76,10 +85,14 @@ async function send(i){
   await reload();
   if(st(i)!=='ready')throw new Error(i.title+' was already handled on another screen.');
   if(stopped(i))throw new Error(i.title+' replied or said no thanks, so nothing was sent.');
+  const over=overLimit(i);if(over)throw new Error(over+' The rest will be here tomorrow.');
+  const q=await db.doc('queue/'+i.id).get();if(!q.exists||q.data().to!==i.to||q.data().body!==i.body)throw new Error(i.title+' was updated or withdrawn. Reload the page.');
   const p=i.kind==='follow_up'&&parent(i);
   if(p&&await replies(p)){await put(p,{status:'replied'});return false}
   // Record the attempt first, so a lost answer can never cause a second send.
-  await put(i,{status:'sending',sent_on:today()});
+  // The claim is then read back, so two open screens can't both send.
+  const claim=Math.random().toString(36).slice(2);await put(i,{status:'sending',sent_on:today(),claim,at:Date.now()},'ready');
+  await wait(700);const c=await db.doc('state/'+i.id).get();if(c.data()?.claim!==claim)throw new Error(i.title+' is being sent from another screen.');
   let r;
   try{r=await mcp.callTool('Gmail','send_message',{to:[i.to],subject:i.subject,body,...(p&&state[i.parent].thread?{replyThreadId:state[i.parent].thread}:{})})}
   catch(e){const never=NEVER.includes(e.code);await put(i,{status:never?'ready':'check'});
@@ -93,9 +106,9 @@ $('all').onclick=async()=>{
   if(!okMe()){$('note').textContent='Save your name and postal address first.';$('name').focus();return}
   const list=picked();
   if(!armed){armed=true;$('note').textContent='';bar();return}
-  armed=false;busy=true;draw();let n=0;
-  try{for(const i of list){$('note').textContent=`Sending ${n+1} of ${list.length}…`;if(await send(i))n++}
-    $('note').textContent=`${n} sent from your Gmail.`}
+  armed=false;busy=true;draw();let n=0,capped=0;
+  try{for(const i of list){if(overLimit(i)){capped++;continue}$('note').textContent=`Sending ${n+1} of ${list.length}…`;if(await send(i))n++}
+    $('note').textContent=`${n} sent from your Gmail.`+(capped?` ${capped} kept for tomorrow because of the daily limit.`:'')}
   catch(e){$('note').textContent=`${n} sent, then stopped. ${e.message}`}
   busy=false;draw()};
 $('cancel').onclick=()=>{armed=false;bar()};
@@ -109,16 +122,18 @@ function draft(i){const d=el('details'),s=el('summary',isCall(i)?'Read the scrip
 const copy=i=>btn('Copy message',async b=>{await navigator.clipboard.writeText(textOf(i));b.textContent='Copied';b.disabled=false});
 function emailCard(i){const c=el('article',null,'item'),a=el('div',null,'acts');c.append(head(i,true),why(i),draft(i));
   const o=link('Open in Gmail instead',compose(i));o.onclick=e=>{if(!complete(textOf(i))){e.preventDefault();$('note').textContent=okMe()?'Fill in the [ADD …] parts of the message first.':'Save your name and postal address first.';return}
-    o.href=compose(i);off.add(i.id);armed=false;const c=$('pick-'+i.id);if(c)c.checked=false;bar();$('note').textContent='After you send it in Gmail, press "I sent it myself".'};
+    if(stopped(i)||overLimit(i)){e.preventDefault();$('note').textContent=overLimit(i)||i.title+' said no thanks.';return}
+    o.href=compose(i);armed=false;setTimeout(()=>move(i,'opened',{sent_on:today()})().catch(x=>{$('note').textContent=x.message}),0)};
   a.append(o,btn('I sent it myself',move(i,'sent',{sent_on:today()})),btn('Skip',move(i,'skipped')),link('Source',i.source));c.append(a);return c}
 function manualCard(i){const c=el('article',null,'item'),a=el('div',null,'acts');c.append(head(i),why(i),draft(i));
-  if(isCall(i))a.append(btn('Called, they are open to it',move(i,'replied',{sent_on:today()})),btn('Called, no answer',move(i,'sent',{sent_on:today()})),btn('They said no',move(i,'opted_out')));
+  if(isCall(i))a.append(btn('Called, they are open to it',move(i,'replied',{sent_on:today()})),btn('Called, no answer',move(i,'sent',{sent_on:today()})),btn('They said no',move(i,'opted_out',{sent_on:today()})));
   else a.append(copy(i),link('Open their form',i.source),btn('Submitted',move(i,'sent',{sent_on:today()})));
   a.append(btn('Skip',move(i,'skipped')));if(isCall(i))a.append(link('Source',i.source));c.append(a);return c}
-const SAY={sent:'Waiting for a reply',sending:'Send interrupted: look in your Sent folder',check:'Unclear: look in your Sent folder',replied:'They replied',agreed:'Agreed',won:'Fee earned'};
+const SAY={opened:'Opened in Gmail. Did you send it?',sent:'Waiting for a reply',sending:'Send interrupted: look in your Sent folder',check:'Unclear: look in your Sent folder',replied:'They replied',agreed:'Agreed',won:'Fee earned'};
 function movingCard(i){const c=el('article',null,'item'),s=state[i.id],a=el('div',null,'acts'),buyer=i.kind.startsWith('buyer')||i.role==='payer';
   c.append(head(i),el('p',SAY[s.status]+(s.sent_on?' · sent '+s.sent_on:'')));
-  if(s.status==='sending'||s.status==='check')a.append(btn('It was sent',move(i,'sent')),btn('It was not sent',move(i,'ready')));
+  if(['sending','check','opened'].includes(s.status)){a.append(btn('It was sent',move(i,'sent')));
+    if(s.status!=='sending'||Date.now()-(s.at||0)>3e5)a.append(btn('It was not sent',move(i,'ready')));else a.append(el('span','Still in progress. You can reset it in 5 minutes.','soft'))}
   else{if(s.status==='sent')a.append(btn('They replied',move(i,'replied')));
     if(['sent','replied'].includes(s.status))a.append(btn(buyer?'Terms confirmed in writing':i.kind.startsWith('intro')?'Buyer credited me':i.role==='source'?'They said yes':'Seller said yes',move(i,'agreed')));
     if(s.status==='agreed'&&(i.kind.startsWith('intro')||i.role))a.append(btn('Fee paid',move(i,'won')));

@@ -6,7 +6,9 @@ Nothing to install: copy this folder, then run the commands below. The approval 
 ## What it does
 Finds US factories that are closing, pairs them with machinery buyers that publicly say they pay finders, and prepares every email for one approval. The finder never buys, holds or auctions anything.
 
-    python3 -m dealflow run                  # rebuild the queue into out/
+    python3 -m dealflow run                  # rebuild the queue into out/; needs data/state.json, or --first-run
+    python3 -m dealflow import-state FILE    # what the person has done, from the page
+    python3 -m dealflow sync FILE            # page writes needed after a run
     python3 -m dealflow fee 250000           # King Surplus published schedule
     python3 -m dealflow agreement "Me" "Buyer Inc"
     python3 -m dealflow invoice 001 "Me" "Buyer Inc" "Plant X" 11000 "5%/4% of $250,000"
@@ -14,16 +16,16 @@ Finds US factories that are closing, pairs them with machinery buyers that publi
 
 Standard library only (pytest for tests). Python 3.10+.
 
-- `data/plants.csv` closing plants, each with a source link. `data/payers.csv` buyers. `data/payer_rules.json` region, exclusivity and fee schedule. `data/suppressed.txt` (optional) one address or domain a line.
+- `data/plants.csv` closing plants, each with a source link. `data/payers.csv` buyers. `data/payer_rules.json` region, exclusivity and fee schedule. `data/suppressed.txt` (optional) one address, domain or phone number a line.
 - `data/lanes/*.json` finished drafts for other kinds of deal, in the format of `docs/LANES.md`. Copy each thread's `lane.json` here.
 - `data/state.json` what the person has done, exported from the approval page. The engine only reads it.
 - `page/index.html` the approval page. It uses an artifact database (`queue`, `state`, `meta/board`, `settings/me`) and the viewer's Gmail connector.
 
 ## Daily job
-1. Export the page's `state` collection to `data/state.json` as `{id: data}`.
-2. Search for new closing plants and contacts. Append only rows read on a source page. Never guess an email.
-3. `python3 -m pytest -q` if code changed, then `python3 -m dealflow run`.
-4. Export the `queue` collection to a file, run `python3 -m dealflow sync FILE`, apply the writes it prints, then write `out/board.json` to `meta/board`. Never write to `state` or `settings`.
+1. Search for new closing plants and contacts. Append only rows read on a source page. Never guess an email.
+2. `python3 -m pytest -q` if code changed. Then, right before the run, export the page's `state` collection to a file (all rows: follow the cursor, 100 a page unless you ask for more) and `python3 -m dealflow import-state FILE` (`--empty` only if the page really has no state).
+   `python3 -m dealflow run`. Exit code 1 means some rows were rejected: the queue is still good, but fix the rows it names.
+3. Export the `queue` collection to a file, run `python3 -m dealflow sync FILE` (`--empty` if the page has none; at most 50 writes a call), apply the writes it prints, then write `out/board.json` to `meta/board`. Never write to `state` or `settings`.
 
 ## Rules built in
 Real name, postal address, solicitation notice and opt-out in every email. Opt-outs are permanent and cover the whole company. Ten emails and five calls per lane a day, 25 emails in total. One follow-up. Buyers never see a plant's name until the seller agrees and the buyer confirms terms. No press inboxes. Text that claims a buyer, promises a result or fakes urgency is blocked.

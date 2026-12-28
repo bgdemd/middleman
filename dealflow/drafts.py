@@ -37,6 +37,8 @@ def plant_intro(plants, today):
     p = plants[0]
     places = sorted({f"{x['city']}, {x['state']}" for x in plants})
     where = places[0] if len(places) == 1 else "; ".join(places[:-1]) + "; and " + places[-1]
+    if len(places) == 2:
+        where = " and ".join(places)
     noun = "facility" if len(places) == 1 and p["sites"] == 1 else "facilities"
     if any(x["event"] == "line_shutdown" for x in plants):
         news = "that some production units there are shutting down"
@@ -50,9 +52,13 @@ def plant_intro(plants, today):
             news = "about the closing"
     wish = "I wish you well with it" if all(x.get("signal") == "owner_run" for x in plants) else "I'm sorry for everyone affected"
     tags = set().union(*(x["machinery"] for x in plants))
-    body = (f"Hello,\n\nCould you pass this to whoever is handling equipment at your {where} {noun}?\n\n"
-            f"I read {news}, and {wish}. If any "
-            f"{machinery_text(tags)} will be sold rather than moved, I can introduce you to companies that buy used machinery and whole plants, "
+    news = (len(plants) == 1 and p.get("news_text")) or news
+    wish = (len(plants) == 1 and p.get("wish_text")) or wish
+    offer = (len(plants) == 1 and p.get("offer_text")) or f"If any {machinery_text(tags)} will be sold rather than moved"
+    site = (len(plants) == 1 and p.get("site_text")) or f"{where} {noun}"
+    body = (f"Hello,\n\nCould you pass this to whoever is handling equipment at your {site}?\n\n"
+            f"I read {news}, and {wish}. {offer}, "
+            "I can introduce you to companies that buy used machinery and whole plants, "
             "so you can compare their offers with any you already have.\n\n"
             "To be clear about my role: I'm an independent finder, not a buyer. There is no charge to you. If you sell to a company "
             "I introduce, that company may pay me a finder's fee. You would deal with them directly, and I won't share your details "
@@ -68,10 +74,12 @@ def follow_up(subject, first_sent, topic="surplus equipment"):
     return "Re: " + subject, body + SIGN + OPT_OUT
 
 
-def call_script(plant):
+def call_script(plant, plants=None):
+    cities = " and ".join(sorted({x["city"] for x in plants or [plant]}))
+    word = plant.get("site_word") or ("plant" if " and " not in cities else "plants")
     news = ("I read that you're winding down, and I wish you well" if plant.get("signal") == "owner_run"
-            else f"I read about the changes at the {plant['city']} plant, and I'm sorry for everyone affected")
-    return (f"Ask for: the person handling equipment at the {plant['city']}, {plant['state']} plant.\n\n"
+            else f"I read about the changes at the {cities} {word}, and I'm sorry for everyone affected")
+    return (f"Ask for: the person handling equipment at the {cities}, {plant['state']} {word}.\n\n"
             f"\"Hi, my name is {NAME}. I'm an independent equipment finder. {news}. Is someone already handling the sale of the equipment? If not, I can introduce you to companies that "
             "buy used machinery and whole plants. It costs you nothing. The buyer may pay me a finder's fee. Who's the right person, and what's the best "
             "email for them?\"\n\nWrite down the name and email, and ask if it's fine to email them. If they say no, press They said no and nobody there is contacted again.")
@@ -114,7 +122,7 @@ def problems(kind, subject, body):
         out.append("missing opt-out")
     if "business solicitation" not in body:
         out.append("missing solicitation notice")
-    if len(subject) > 90:
+    if len(subject.removeprefix("Re: ")) > 90:
         out.append("subject too long")
     leftover = set(re.findall(r"\{\{\w+\}\}", subject + body)) - {NAME, ADDRESS}
     if leftover:

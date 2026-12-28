@@ -1,5 +1,7 @@
 import datetime as dt
 import json
+import subprocess
+import sys
 import shutil
 from pathlib import Path
 
@@ -284,3 +286,57 @@ def test_lane_opt_out_follow_up_and_shared_inbox(tmp_path):
 def test_retiring_owner_is_not_condoled(leads):
     base = dict(leads[0][0], signal="owner_run")
     assert "sorry" not in drafts.plant_intro([base], TODAY)[1] + drafts.call_script(base)
+
+
+def test_no_in_one_lane_stops_equipment_follow_up(leads, tmp_path):
+    state = act(leads, JL, "sent")
+    no = {"kind": "lane_form", "to": "", "phone": "", "companies": ["J.L. Clark LLC"], "plants": [], "source": "https://x.com"}
+    state["cars-x"] = {"status": "opted_out", "item": no}
+    assert not any("J.L." in i["title"] for i in build(*leads, state, [], dt.date(2027, 1, 5))[0])
+
+
+@pytest.mark.parametrize("line", ["@cars0.com", "www.cars0.com", "https://cars0.com/x", "cars0.com", "(617) 555-0100", "INFO@cars0.com"])
+def test_suppressed_formats(tmp_path, line):
+    items, _ = lane_file(tmp_path, phone="617.555.0100")
+    assert build([], [], {}, [line], TODAY, items)[0] == []
+
+
+def test_suppression_covers_forms_and_subdomains_and_reports_junk(tmp_path):
+    items, _ = lane_file(tmp_path, channel="form", to="", source="https://shop.acme.com/sell")
+    live, held = build([], [], {}, ["acme.com"], TODAY, items)
+    assert live == []
+    assert any("not understood" in h["reason"] for h in build([], [], {}, ["??"], TODAY, [])[1])
+
+
+@pytest.mark.parametrize("change", [{"to": None}, {"phone": 5}, {"company": 7}])
+def test_wrong_types_are_reported_not_fatal(tmp_path, change):
+    items, problems = lane_file(tmp_path, **change)
+    assert items == [] and problems
+
+
+@pytest.mark.parametrize("text", ['{"lane": "x", "name": "X", "items": null}', '{"lane": "x", "name": null, "items": []}', "[]", "{"])
+def test_broken_lane_file_is_reported(tmp_path, text):
+    (tmp_path / "x.json").write_text(text)
+    items, problems = load_lanes(tmp_path)
+    assert items == [] and len(problems) == 1
+
+
+def test_same_phone_is_called_once(tmp_path):
+    items, _ = lane_file(tmp_path, n=2, channel="call", to="", phone="617-555-0100")
+    assert len(build([], [], {}, [], TODAY, items)[0]) == 1
+
+
+def cli(*args):
+    return subprocess.run([sys.executable, "-m", "dealflow", *map(str, args)], cwd=HERE.parent, capture_output=True, text=True)
+
+
+def test_cli_refuses_missing_or_odd_state(tmp_path):
+    base = ["run", "--out", tmp_path / "out", "--state", tmp_path / "s.json"]
+    assert cli(*base).returncode != 0
+    (tmp_path / "s.json").write_text('{"a": {"version": 1, "data": {"status": "opted_out"}}}')
+    assert cli(*base).returncode != 0
+    (tmp_path / "e.txt").write_text(json.dumps({"id": "a", "version": 1, "data": {"status": "skipped"}}))
+    assert cli("import-state", tmp_path / "e.txt", "--state", tmp_path / "s.json").returncode == 0
+    assert cli(*base).returncode == 0
+    (tmp_path / "bad.txt").write_text("oops")
+    assert cli("sync", tmp_path / "bad.txt").returncode != 0 and cli("sync").returncode != 0

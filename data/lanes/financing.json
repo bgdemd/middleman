@@ -1,0 +1,101 @@
+{
+ "lane": "financing",
+ "name": "Equipment financing",
+ "items": [
+  {
+   "key": "amur-affiliate-terms",
+   "channel": "email",
+   "role": "payer",
+   "title": "Amur Equipment Finance",
+   "company": "Amur Equipment Finance",
+   "to": "Affiliate@GoAmur.com",
+   "phone": "(888) 272-1154",
+   "subject": "Is the 3% affiliate program still open?",
+   "body": "Hello,\n\nYour affiliate page says you pay a 3% commission on every referred customer you finance. I'm an individual in Massachusetts, new to this, with no company and no lending or broker licence. I would only introduce a business that is buying equipment. I would not quote rates, collect documents, negotiate, or charge the business anything.\n\nBefore I apply, could you tell me:\n1. Is the 3% rate still current, and what amount is it calculated on?\n2. Do you accept an individual without a company?\n3. When are you able to pay after funding, and is any of it ever taken back?\n4. Which states can you not pay an unlicensed referrer for?\n5. Could you send the current agreement?\n\nThanks,\n{{NAME}}\n{{ADDRESS}}\n\nThis is a business solicitation. If you would rather not hear from me, reply \"no thanks\" and I won't write again.",
+   "source": "https://e.goamur.com/AffiliateProgram",
+   "why": [
+    "Publishes 3% of referred customers it finances",
+    "Page is dated 2021, so the rate needs confirming",
+    "Direct lender, not a middleman"
+   ],
+   "score": 85,
+   "topic": "your affiliate program"
+  },
+  {
+   "key": "trifecta-referral-terms",
+   "channel": "email",
+   "role": "payer",
+   "title": "Trifecta Business Group",
+   "company": "Trifecta Business Group",
+   "to": "referral@trifectabusinessgroup.com",
+   "phone": "1.877.977.3015",
+   "subject": "Can an individual join your referral program?",
+   "body": "Hello,\n\nYour partner page describes a 20% share of the broker fee you collect on a first funding. I'm an individual in Massachusetts, new to this, with no company and no lending or broker licence. I would only introduce a business that is buying equipment. I would not quote rates, collect documents, negotiate, or charge the business anything.\n\nCould you tell me:\n1. Can an individual join on the 20% terms?\n2. What does that 20% usually come to on an $80,000 equipment deal?\n3. When can a fee be held or taken back?\n4. Besides California, which states are excluded for an unlicensed referrer?\n5. Could you send the agreement to read first?\n\nThanks,\n{{NAME}}\n{{ADDRESS}}\n\nThis is a business solicitation. If you would rather not hear from me, reply \"no thanks\" and I won't write again.",
+   "source": "https://trifectabusinessgroup.com/partners?role=",
+   "why": [
+    "Publishes 20% of the broker fee it collects",
+    "Pays 3 to 5 business days after funding",
+    "Does not say whether individuals qualify; no California deals"
+   ],
+   "score": 70,
+   "topic": "your referral program"
+  },
+  {
+   "key": "kellian-referral-terms",
+   "channel": "email",
+   "role": "payer",
+   "title": "Kellian Business Finance",
+   "company": "Kellian Business Finance",
+   "to": "brianmoland@kellianbusinessfinance.com",
+   "phone": "509.309.8977",
+   "subject": "Question about your lease referral program",
+   "body": "Hello,\n\nYour referral page says partners earn 20% of the lease fee on completed deals they refer. I'm an individual in Massachusetts, new to this, with no company and no lending or broker licence. I would only introduce a business that is buying equipment. I would not quote rates, collect documents, negotiate, or charge the business anything.\n\nCould you tell me:\n1. Can an individual in Massachusetts join?\n2. Do you finance equipment for Massachusetts and New York businesses?\n3. How soon after funding do you pay, and can a fee be taken back?\n4. Are there states where you can't pay an unlicensed referrer?\n5. Could you send the agreement?\n\nThanks,\n{{NAME}}\n{{ADDRESS}}\n\nThis is a business solicitation. If you would rather not hear from me, reply \"no thanks\" and I won't write again.",
+   "source": "https://www.kellianbusinessfinance.com/referral-partner-signup",
+   "why": [
+    "Publishes 20% of the lease fee",
+    "Says that is typically $500 to $1,000 on a $50,000 lease",
+    "Broker in Spokane, so Massachusetts coverage needs confirming"
+   ],
+   "score": 60,
+   "topic": "your referral program"
+  },
+  {
+   "key": "fortis-referral-terms",
+   "channel": "email",
+   "role": "payer",
+   "title": "Fortis Equipment Funding",
+   "company": "Fortis Equipment Funding",
+   "to": "referrals@fortisef.com",
+   "phone": "800-943-6773",
+   "subject": "Question about your $250 referral reward",
+   "body": "Hello,\n\nYour referral page offers a $250 gift card for each successful equipment financing referral. I'm an individual in Massachusetts, new to this, with no company and no lending or broker licence. I would only introduce a business that is buying equipment. I would not quote rates, collect documents, negotiate, or charge the business anything.\n\nCould you tell me:\n1. Can someone who isn't a customer refer businesses?\n2. Is there a higher rate or a cash option for people who refer regularly?\n3. Which states are excluded, and could you send the full terms?\n\nThanks,\n{{NAME}}\n{{ADDRESS}}\n\nThis is a business solicitation. If you would rather not hear from me, reply \"no thanks\" and I won't write again.",
+   "source": "https://www.fortisequipmentfunding.com/referrals",
+   "why": [
+    "Publishes a $250 gift card per funded referral",
+    "Small, but simple",
+    "Full terms are not on the page"
+   ],
+   "score": 40,
+   "topic": "your referral program"
+  },
+  {
+   "key": "equipmentloan-affiliate-call",
+   "channel": "call",
+   "role": "payer",
+   "title": "EquipmentLoan.com",
+   "company": "EquipmentLoan.com",
+   "to": "",
+   "phone": "888-629-3416",
+   "subject": "Partner program questions",
+   "body": "Hi, I'm {{NAME}}. I'm looking at your partner program, the one that pays 1% of the equipment price. I'm an individual in Massachusetts with no company and no licence, and I'd only introduce buyers.\n\n1. Can I join from Massachusetts as an individual?\n2. Which buyer states can't you accept from an unlicensed partner?\n3. Which lenders do you use, and how many partners did you pay this year?\n4. May I write to equipment dealers one at a time about it, or do you need to approve that?\n\nIf the answers are good, apply at https://equipmentloan.com/affiliates. Read the partner agreement before ticking the box.",
+   "source": "https://equipmentloan.com/affiliates",
+   "why": [
+    "Publishes 1% of equipment price, open to individuals 18 and over",
+    "Pays within 10 business days after funding",
+    "Marketplace, not a lender; track record not verified"
+   ],
+   "score": 80,
+   "topic": "your partner program"
+  }
+ ]
+}

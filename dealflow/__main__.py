@@ -18,7 +18,14 @@ def run(a):
     plants, payers, problems = load(a.data)
     lane_items, lane_problems = load_lanes(Path(a.data) / "lanes")
     problems += lane_problems
-    state = json.loads(Path(a.state).read_text()) if Path(a.state).exists() else {}
+    if Path(a.state).exists():
+        state = json.loads(Path(a.state).read_text())
+        if not isinstance(state, dict) or not all(isinstance(v, dict) and v.get("status") for v in state.values()):
+            sys.exit(f"{a.state} is not in the expected shape. Rebuild it with import-state.")
+    elif a.first_run:
+        state = {}
+    else:
+        sys.exit(f"{a.state} is missing, so opt-outs and sent mail are unknown. Run import-state, or add --first-run if nothing was ever sent.")
     sup = Path(a.data) / "suppressed.txt"
     live, held = build(plants, payers, state, sup.read_text().splitlines() if sup.exists() else [], a.today, lane_items)
     out = Path(a.out)
@@ -38,15 +45,34 @@ def run(a):
     return 1 if problems else 0
 
 
-def sync(a):
-    """Compare the page's exported queue with out/docs and print the exact database writes needed."""
-    live = {}
-    for line in Path(a.export).read_text().splitlines():
+def exported(path):
+    """Rows of a database export: one JSON object a line. Any unreadable line is an error, never skipped."""
+    rows = {}
+    for n, line in enumerate(Path(path).read_text().splitlines(), 1):
+        if not line.strip():
+            continue
         try:
             d = json.loads(line)
-            live[d["id"]] = (d["version"], d["data"])
-        except (ValueError, KeyError):
-            continue
+            rows[d["id"]] = d["version"], d["data"]
+        except (ValueError, KeyError, TypeError):
+            sys.exit(f"{path} line {n} is not an exported row. Nothing was done.")
+    return rows
+
+
+def import_state(a):
+    rows = {} if a.empty else exported(a.export)
+    if not rows and not a.empty:
+        sys.exit("The export is empty. If the page's state collection really is empty, use --empty.")
+    Path(a.state).write_text(json.dumps({k: v[1] for k, v in rows.items()}, indent=1))
+    print(f"{len(rows)} saved to {a.state}")
+    return 0
+
+
+def sync(a):
+    """Compare the page's exported queue with out/docs and print the exact database writes needed."""
+    live = {} if a.empty else exported(a.export)
+    if not live and not a.empty:
+        sys.exit("The export is empty. If the page's queue really is empty, use --empty.")
     docs = (Path(a.out) / "docs").resolve()
     want = {f.stem: json.loads(f.read_text()) for f in docs.glob("*.json")}
     files = [{"op": "set", "path": f"queue/{k}", "file_path": str(docs / f"{k}.json"), **({"ifVersion": live[k][0]} if k in live else {})}
@@ -64,8 +90,14 @@ def main():
     r.add_argument("--state", default=ROOT / "data" / "state.json")
     r.add_argument("--out", default=ROOT / "out")
     r.add_argument("--today", type=dt.date.fromisoformat, default=dt.datetime.now(ZoneInfo("America/New_York")).date())
+    r.add_argument("--first-run", action="store_true")
+    m = sub.add_parser("import-state", help="save the page's exported state collection")
+    m.add_argument("export", nargs="?", default="/dev/null")
+    m.add_argument("--state", default=ROOT / "data" / "state.json")
+    m.add_argument("--empty", action="store_true")
     y = sub.add_parser("sync", help="list the page writes needed after a run")
-    y.add_argument("export")
+    y.add_argument("export", nargs="?", default="/dev/null")
+    y.add_argument("--empty", action="store_true")
     y.add_argument("--out", default=ROOT / "out")
     f = sub.add_parser("fee", help="King Surplus fee for a purchase amount")
     f.add_argument("paid", type=float)
@@ -80,6 +112,8 @@ def main():
     a = ap.parse_args()
     if a.cmd == "run":
         return run(a)
+    if a.cmd == "import-state":
+        return import_state(a)
     if a.cmd == "sync":
         return sync(a)
     if a.cmd == "fee":
@@ -87,7 +121,7 @@ def main():
     elif a.cmd == "agreement":
         print(paperwork.agreement(a.finder, a.buyer))
     else:
-        print(paperwork.invoice(a.number, a.finder, a.buyer, a.lead, a.amount, a.basis, dt.date.today()))
+        print(paperwork.invoice(a.number, a.finder, a.buyer, a.lead, a.amount, a.basis, dt.datetime.now(ZoneInfo("America/New_York")).date()))
     return 0
 
 

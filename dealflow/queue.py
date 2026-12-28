@@ -7,9 +7,10 @@ Keeping the item means a changed contact or a removed lead can't restart or hide
 import datetime as dt
 import re
 from collections import defaultdict
+from urllib.parse import urlparse
 
 from . import drafts
-from .data import slug, usable_email
+from .data import EMAIL, slug, usable_email
 from .match import buyers_for, score, usable
 
 DAILY_NEW = 10           # first-contact and follow-up emails offered per lane per day
@@ -30,12 +31,29 @@ def company_key(name):
     return re.sub(r"[^a-z0-9]", "", re.sub(r"\(.*?\)", "", name.lower()))
 
 
+def host(url):
+    return (urlparse(url).hostname or "").lower().removeprefix("www.")
+
+
 class Blocklist:
-    """Everyone who said no, plus suppressed.txt. Matches address, company domain, phone or company."""
+    """Everyone who said no, plus suppressed.txt. Matches address, domain and its subdomains, phone or company."""
 
     def __init__(self, lines, state):
-        self.mail = {s.strip().lower() for s in lines if s.strip()}
-        self.phones, self.companies, self.plants = set(), set(), set()
+        self.mail, self.domains = set(), set()
+        self.phones, self.companies, self.plants, self.bad = set(), set(), set(), []
+        for raw in lines:
+            s = raw.strip().lower()
+            if not s or s.startswith("#"):
+                continue
+            s = host(s) if "://" in s else s.removeprefix("www.").removeprefix("@")
+            if EMAIL.match(s):
+                self.mail.add(s)
+            elif re.fullmatch(r"[a-z0-9-]+(\.[a-z0-9-]+)+", s) and re.search(r"[a-z]", s):
+                self.domains.add(s)
+            elif len(digits(s)) == 10 and not re.search(r"[a-z]", s):
+                self.phones.add(digits(s))
+            else:
+                self.bad.append(raw.strip())
         for s in state.values():
             if s.get("status") != "opted_out":
                 continue
@@ -44,23 +62,32 @@ class Blocklist:
             if to:
                 self.mail.add(to)
                 if to.split("@")[-1] not in SHARED_MAIL:
-                    self.mail.add(to.split("@")[-1])
+                    self.domains.add(to.split("@")[-1])
             if digits(item.get("phone")):
                 self.phones.add(digits(item["phone"]))
             self.companies.update(company_key(c) for c in item.get("companies", []))
             self.plants.update(item.get("plants", []))
 
-    def hits(self, email="", phone="", company="", plant_id=""):
+    def domain(self, name):
+        return bool(name) and any(name == d or name.endswith("." + d) for d in self.domains)
+
+    def hits(self, email="", phone="", companies=(), plant_ids=(), url=""):
         e = email.lower()
-        return bool((e and (e in self.mail or e.split("@")[-1] in self.mail)) or (digits(phone) and digits(phone) in self.phones)
-                    or (company and company_key(company) in self.companies) or plant_id in self.plants)
+        return bool((e and (e in self.mail or self.domain(e.split("@")[-1]))) or (digits(phone) and digits(phone) in self.phones)
+                    or self.companies & {company_key(c) for c in companies} or self.plants & set(plant_ids) or self.domain(host(url)))
+
+    def blocks(self, item):
+        own_site = item["source"] if item["kind"].startswith("lane") else ""
+        return self.hits(item.get("to", ""), item.get("phone", ""), item.get("companies", []), item.get("plants", []), own_site)
 
 
 def build(plants, payers, state, suppressed, today, lane_items=()):
     block = Blocklist(suppressed, state)
     acted = {k: v for k, v in state.items() if v.get("status", "ready") != "ready"}
     contacted = {pid for v in acted.values() if v.get("item", {}).get("kind") in FIRST_CONTACT for pid in v["item"].get("plants", [])}
+    was_called = {digits(v["item"].get("phone")) for v in acted.values() if v.get("item", {}).get("kind") in CALLS}
     items, held = [], []
+    held += [{"id": "suppressed", "title": b, "reason": "line in suppressed.txt not understood"} for b in block.bad]
 
     def add(kind, item_id, title, to, phone, score_, why, subject, body, source, plant_ids=(), companies=(), **extra):
         if item_id in acted:
@@ -77,7 +104,7 @@ def build(plants, payers, state, suppressed, today, lane_items=()):
     for p in payers:
         if p["rules"].get("auction") and not usable(p):
             held.append({"id": p["id"], "title": p["name"], "reason": "runs auctions, so get a lawyer's OK on state auction rules first", "source": p["source_url"]})
-        if not usable(p) or block.hits(p["email"], p["phone"], p["name"]):
+        if not usable(p) or block.hits(p["email"], p["phone"], [p["name"]], url=p["contact_url"]):
             continue
         item_id = "terms-" + p["id"]
         if state.get(item_id, {}).get("status") == "agreed":
@@ -102,9 +129,11 @@ def build(plants, payers, state, suppressed, today, lane_items=()):
         x["score"], x["why"] = score(x, today)
         x["buyers"] = [b["name"] for b in buyers_for(x, payers)]
         email, name = usable_email(x), f"{x['company']}, {x['city']}, {x['state']}"
-        if x["id"] in contacted or block.hits(email, x["phone"], x["company"], x["id"]):
+        if x["id"] in contacted or block.hits(email, x["phone"], [x["company"]], [x["id"]], x.get("contact_url", "")):
             continue
-        if not x["buyers"]:
+        if x.get("hold"):
+            held.append({"id": x["id"], "title": name, "reason": x["hold"], "source": x["source_url"]})
+        elif not x["buyers"]:
             held.append({"id": x["id"], "title": name, "reason": "no fee-paying buyer fits"})
         elif x["verified"] != "page_read":
             held.append({"id": x["id"], "title": name, "reason": "closing seen only in a headline, source page not read yet", "score": x["score"], "source": x["source_url"]})
@@ -122,19 +151,23 @@ def build(plants, payers, state, suppressed, today, lane_items=()):
             where = "; ".join(f"{x['city']}, {x['state']}" for x in group)
             why = best["why"] + [f"Buyers that fit: {', '.join(best['buyers'][:4])}"]
             if kind == "call":
-                item_id, to, subject, body = "call-" + best["id"], "", f"Call {best['company']}", drafts.call_script(best)
+                if digits(best["phone"]) in was_called:
+                    held.append({"id": best["id"], "title": f"{best['company']}, {where}", "reason": "that number was already called"})
+                    continue
+                item_id, to, subject, body = "call-" + best["id"], "", f"Call {best['company']}", drafts.call_script(best, group)
             else:
                 item_id, to = "plant-" + slug(usable_email(best)), usable_email(best)
                 subject, body = drafts.plant_intro(group, today)
                 if item_id in acted:  # same inbox, but a plant that wasn't in the first message
                     held.append({"id": best["id"], "title": f"{best['company']}, {where}", "reason": "same inbox as an earlier message, so mention it in that conversation"})
                     continue
-            add(kind, item_id, f"{best['company']} ({where})", to, best["phone"], best["score"], why, subject, body, best["source_url"],
+            names = " and ".join(sorted({x["company"] for x in group}))
+            add(kind, item_id, f"{names} ({where})", to, best["phone"], best["score"], why, subject, body, best["source_url"],
                 [x["id"] for x in group], [x["company"] for x in group])
 
     for key, s in acted.items():
         item = s.get("item", {})
-        if item.get("kind") not in FIRST_CONTACT or block.hits(item.get("to", ""), item.get("phone", "")) or set(item["plants"]) & block.plants:
+        if item.get("kind") not in FIRST_CONTACT or block.blocks(item):
             continue
         common = dict(plant_ids=item["plants"], companies=item["companies"], parent=key)
         if s["status"] == "sent" and item["kind"] == "plant_email" and s.get("sent_on"):
@@ -167,18 +200,24 @@ def build(plants, payers, state, suppressed, today, lane_items=()):
                     ["Seller agreed", f"{p['name']} confirmed terms"], subject, body, p["contact_url"] or p["source_url"], payer=p["id"], **common)
 
     # Other lanes arrive as finished drafts. One company is contacted by one lane only.
+    called = {digits(i["phone"]) for i in items if i["kind"] in CALLS} | was_called
     known = {i["to"].lower() for i in items if i["to"]} | {v["item"].get("to", "").lower() for v in acted.values() if v.get("item")} - {""}
     for x in sorted(lane_items, key=lambda i: (-i["score"], i["id"])):
-        if x["id"] in acted or block.hits(x["to"], x["phone"], x["companies"][0]):
+        if x["id"] in acted or block.blocks(x):
+            continue
+        if x["kind"] == "lane_call" and digits(x["phone"]) in called:
+            held.append({"id": x["id"], "title": x["title"], "reason": "that number is already on the call list"})
             continue
         if x["to"] and x["to"].lower() in known:
             held.append({"id": x["id"], "title": x["title"], "reason": "another message already goes to this inbox"})
             continue
+        if x["kind"] == "lane_call":
+            called.add(digits(x["phone"]))
         known.add(x["to"].lower())
         items.append(x)
     for key, s in acted.items():
         item = s.get("item", {})
-        if item.get("kind") != "lane_email" or s["status"] != "sent" or not s.get("sent_on") or block.hits(item["to"], item["phone"], item["companies"][0]):
+        if item.get("kind") != "lane_email" or s["status"] != "sent" or not s.get("sent_on") or block.blocks(item):
             continue
         sent = dt.date.fromisoformat(s["sent_on"])
         if (today - sent).days >= FOLLOW_UP_DAYS:
@@ -190,9 +229,10 @@ def build(plants, payers, state, suppressed, today, lane_items=()):
     used = defaultdict(int)
     for v in acted.values():
         item = v.get("item", {})
-        if v.get("sent_on") == str(today) and item.get("kind") in COUNTED | CALLS:
+        if v.get("sent_on") == str(today) and item.get("kind") in COUNTED | CALLS | {"introduction"}:
             bucket = "call" if item["kind"] in CALLS else "mail"
-            used[bucket, item.get("lane", "Equipment")] += 1
+            if item["kind"] != "introduction":
+                used[bucket, item.get("lane", "Equipment")] += 1
             used[bucket] += 1
     live = []
     for i in items:
@@ -203,6 +243,8 @@ def build(plants, payers, state, suppressed, today, lane_items=()):
                 continue
             used[bucket, i["lane"]] += 1
             used[bucket] += 1
+        elif i["kind"] == "introduction":  # never held back, but it uses up the total
+            used["mail"] += 1
         live.append(i)
     held.sort(key=lambda h: -h.get("score", 0))
     return live, held
