@@ -22,7 +22,7 @@ Standard library only (pytest for tests). Python 3.10+.
 - `page/index.html` the approval page. It uses an artifact database (`queue`, `state`, `meta/board`, `settings/me`) and the viewer's Gmail connector.
 
 ## Daily job
-1. Search for new closing plants and contacts. Append only rows read on a source page. Never guess an email.
+1. Search for new closing plants and contacts. Append only rows read on a source page. Never guess an email. Before a plant goes on the page, search its name and city with "equipment auction"; if a sale is announced, put that in the `hold` column.
 2. `python3 -m pytest -q` if code changed. Then, right before the run, export the page's `state` collection to a file (all rows: follow the cursor, 100 a page unless you ask for more) and `python3 -m dealflow import-state FILE` (`--empty` only if the page really has no state).
    `python3 -m dealflow run`. Exit code 1 means some rows were rejected: the queue is still good, but fix the rows it names.
 3. Export the `queue` collection to a file, run `python3 -m dealflow sync FILE` (`--empty` if the page has none; at most 50 writes a call), apply the writes it prints, then write `out/board.json` to `meta/board`. Never write to `state` or `settings`.
