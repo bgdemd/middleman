@@ -11,7 +11,7 @@ from urllib.parse import urlparse
 
 from . import drafts
 from .data import EMAIL, slug, usable_email
-from .match import buyers_for, score, usable
+from .match import buyers_for, fits, score, usable
 
 DAILY_NEW = 10           # first-contact and follow-up emails offered per lane per day
 DAILY_TOTAL = 25         # across all lanes, so a personal Gmail account is not flagged
@@ -100,24 +100,27 @@ def build(plants, payers, state, suppressed, today, lane_items=()):
                       "body": body, "source": source, "plants": list(plant_ids), "companies": sorted(set(companies)), "lane": "Equipment", "payer": "", "parent": "", **extra})
 
     # Buyers first: without agreed terms there is no fee.
+    # An "ask" buyer publishes no fee, so it counts as a fee payer only after it agrees to one.
+    payers = [{**p, "tier": "fee_agreed"} if p["tier"] == "ask" and state.get("terms-" + p["id"], {}).get("status") == "agreed" else p for p in payers]
     agreed = []
     for p in payers:
         if p["rules"].get("auction") and not usable(p):
             held.append({"id": p["id"], "title": p["name"], "reason": "runs auctions, so get a lawyer's OK on state auction rules first", "source": p["source_url"]})
-        if not usable(p) or block.hits(p["email"], p["phone"], [p["name"]], url=p["contact_url"]):
+        asking = p["tier"] == "ask"
+        if not (usable(p) or asking) or block.hits(p["email"], p["phone"], [p["name"]], url=p["contact_url"]):
             continue
         item_id = "terms-" + p["id"]
         if state.get(item_id, {}).get("status") == "agreed":
             agreed.append(p)
-        fits = sum(p in buyers_for(x, payers) for x in plants)
-        if not fits:
+        fit = sum(fits(x, p) for x in plants)
+        if not fit:
             continue
-        why = [f"Fits {fits} of {len(plants)} plants", p["fee_terms_quote"] or "No amount published"]
+        why = [f"Fits {fit} of {len(plants)} plants", p["fee_terms_quote"] or ("Buys outright but publishes no finder's fee, so this only asks" if asking else "No amount published")]
         if p["rules"].get("exclusive"):
             why.append("Wants leads nobody else has seen, so use it only for a lead you give to no one else")
         email = usable_email(p)
-        subject, body = drafts.buyer_terms(p)
-        rank = 100 + fits + (50 if p["rules"].get("schedule") else 0) - (110 if p["rules"].get("exclusive") else 0)
+        subject, body = drafts.buyer_ask(p) if asking else drafts.buyer_terms(p)
+        rank = 50 + min(fit, 20) if asking else 100 + fit + (50 if p["rules"].get("schedule") else 0) - (110 if p["rules"].get("exclusive") else 0)
         add("buyer_terms" if email else "buyer_form", item_id, p["name"], email, p["phone"], rank, why, subject, body,
             p["contact_url"] or p["source_url"], companies=[p["name"]], payer=p["id"])
 
@@ -178,14 +181,14 @@ def build(plants, payers, state, suppressed, today, lane_items=()):
                     [f"No reply logged since {sent}", "Last message to this company"], subject, body, item["source"], **common)
         if s["status"] == "agreed":
             group = [index[p] for p in item["plants"] if p in index]
-            fits = [p for p in agreed if any(p in buyers_for(x, payers) for x in group)]
+            takers = [p for p in agreed if any(p in buyers_for(x, payers) for x in group)]
             intro = lambda p: f"lead-{p['id']}-{key}"
             gone = [p for p in payers if intro(p) in acted and acted[intro(p)]["status"] != "skipped"]
-            open_to = [p for p in fits if not p["rules"].get("exclusive")]
+            open_to = [p for p in takers if not p["rules"].get("exclusive")]
             if any(p["rules"].get("exclusive") for p in gone):
                 continue
             if not open_to and not gone:
-                open_to = fits[:1]
+                open_to = takers[:1]
             for p in open_to:
                 email = usable_email(p)
                 reg = f"register-{p['id']}-{key}"

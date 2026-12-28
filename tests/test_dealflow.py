@@ -340,3 +340,28 @@ def test_cli_refuses_missing_or_odd_state(tmp_path):
     assert cli(*base).returncode == 0
     (tmp_path / "bad.txt").write_text("oops")
     assert cli("sync", tmp_path / "bad.txt").returncode != 0 and cli("sync").returncode != 0
+
+
+def asker(leads, status=None):
+    """Leads where one outright buyer publishes no fee, plus the state after its answer."""
+    plants, payers = leads
+    p = dict(payers[0], id="acme-buys", name="Acme Buys", tier="ask", email="buy@acmebuys.com", phone="", rules={}, buys={"general"}, fee_terms_quote="")
+    leads = (plants, payers + [p])
+    return leads, act(leads, "terms-acme-buys", status) if status else {}
+
+
+def test_unpublished_buyer_is_asked_without_claiming_a_fee(leads):
+    leads, _ = asker(leads)
+    plants, payers = leads
+    everything = build(plants, payers, {}, [], TODAY)
+    ask = ids(everything[0])["terms-acme-buys"]
+    assert ask["kind"] == "buyer_terms" and "I didn't see a finder's fee" in ask["body"] and "published finder's fee" not in ask["body"]
+    assert all("Acme Buys" not in buyers_for_name for buyers_for_name in ([b["name"] for b in buyers_for(x, payers)] for x in plants))
+    assert "terms-acme-buys" not in ids(build(plants, payers, {}, ["acmebuys.com"], TODAY)[0])
+
+
+@pytest.mark.parametrize("status,gets_lead", [("sent", False), ("opted_out", False), ("agreed", True)])
+def test_unpublished_buyer_gets_leads_only_after_agreeing(leads, status, gets_lead):
+    leads, state = asker(leads, status)
+    state = {**state, **act(leads, JL, "agreed")}
+    assert any(i["payer"] == "acme-buys" for i in intros(leads, state)) is gets_lead

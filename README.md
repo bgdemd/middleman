@@ -30,5 +30,7 @@ Standard library only (pytest for tests). Python 3.10+.
 ## Rules built in
 Real name, postal address, solicitation notice and opt-out in every email. Opt-outs are permanent and cover the whole company. Ten emails and five calls per lane a day, 25 emails in total. One follow-up. Buyers never see a plant's name until the seller agrees and the buyer confirms terms. No press inboxes. Text that claims a buyer, promises a result or fakes urgency is blocked.
 
+Buyer tiers in `payers.csv`: `fee_published` pays a published fee. `ask` buys machinery outright but publishes no fee, so it only gets a question, and gets leads only after its item is marked agreed. `buyer_only` is on file and never contacted.
+
 ## Not established
 Whether every state treats a one-off finder of machinery as unlicensed. Buyers marked with no published amount pay only what they agree in writing.

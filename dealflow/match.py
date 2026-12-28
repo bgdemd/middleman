@@ -46,13 +46,19 @@ def score(plant, today):
 
 
 def usable(payer):
-    """Publishes a fee, terms confirmed on its page, and not an auction firm awaiting a legal check.
+    """Publishes a fee or agreed one with us, terms confirmed, and not an auction firm awaiting a legal check.
 
     Several states regulate soliciting for auctions or paying unlicensed people for it (NC G.S. 85B-1,
     225 ILCS 407/20-15), so auction firms stay out until payer_rules.json says "legal_ok": true.
     """
     rules = payer["rules"]
-    return payer["tier"] == "fee_published" and not rules.get("unconfirmed") and (not rules.get("auction") or bool(rules.get("legal_ok")))
+    return payer["tier"] in ("fee_published", "fee_agreed") and not rules.get("unconfirmed") and (not rules.get("auction") or bool(rules.get("legal_ok")))
+
+
+def fits(plant, payer):
+    """Does this buyer take this kind of machinery in this state?"""
+    states = payer["rules"].get("states")
+    return (not states or plant["state"] in states) and bool(plant["machinery"] & payer["buys"] or payer["buys"] & {"general", "whole_plant"})
 
 
 def buyers_for(plant, payers):
@@ -60,14 +66,9 @@ def buyers_for(plant, payers):
     out = []
     for p in payers:
         rules = p["rules"]
-        if not usable(p):
-            continue
-        if rules.get("states") and plant["state"] not in rules["states"]:
+        if not usable(p) or not fits(plant, p):
             continue
         exact = plant["machinery"] & p["buys"] - {"general"}
-        broad = p["buys"] & {"general", "whole_plant"}
-        if not exact and not broad:
-            continue
         rank = (bool(rules.get("exclusive")), not rules.get("schedule"), not exact, p["name"])
         out.append((rank, p))
     return [p for _, p in sorted(out, key=lambda x: x[0])]

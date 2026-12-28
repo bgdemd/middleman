@@ -33,6 +33,21 @@ def buyer_terms(payer):
     return "Finder's fee terms for plant-closing leads", body + SIGN + OPT_OUT
 
 
+def buyer_ask(payer):
+    """For a company whose site says it buys machinery but publishes no finder's fee."""
+    body = (f"Hello,\n\nYour site says you buy used {machinery_text(payer['buys'])} ({payer['source_url']}). I'm an independent equipment finder. "
+            "I track announced plant closings around the US and contact the people in charge of the equipment.\n\n"
+            "I didn't see a finder's fee on your site, so I'd like to ask: do you pay one when an introduction leads to you buying equipment outright?\n\n"
+            "If so, could you tell me:\n"
+            "1. The fee or percentage, and what it is calculated on\n"
+            "2. When it is paid after a purchase closes\n"
+            "3. Which machinery types and regions you want most right now\n"
+            "4. Any paperwork you need from me first\n\n"
+            "To be upfront, I start from public closing notices. I would only bring you a lead once the person in charge has agreed to be introduced and has told me "
+            "what is for sale. I don't take title or handle money. You would deal with the seller directly. If you don't pay for introductions, a one-line no is fine.")
+    return "Do you pay a finder's fee for equipment you buy?", body + SIGN + OPT_OUT
+
+
 def plant_intro(plants, today):
     p = plants[0]
     places = sorted({f"{x['city']}, {x['state']}" for x in plants})
