@@ -148,8 +148,15 @@ def build(plants, payers, state, suppressed, today):
             if not open_to and not gone:
                 open_to = fits[:1]
             for p in open_to:
-                subject, body = drafts.buyer_lead(p, group, item["to"] or item["phone"])
                 email = usable_email(p)
+                reg = f"register-{p['id']}-{key}"
+                if p["rules"].get("register_first") and state.get(reg, {}).get("status") != "agreed":
+                    subject, body = drafts.register_lead(p, group)
+                    add("introduction" if email else "introduction_form", reg, f"Register {item['title']} with {p['name']}", email, p["phone"], 200,
+                        ["Seller agreed", "This buyer wants leads registered without the company name first"], subject, body,
+                        p["contact_url"] or p["source_url"], payer=p["id"], **common)
+                    continue
+                subject, body = drafts.buyer_lead(p, group, item["to"] or item["phone"])
                 add("introduction" if email else "introduction_form", intro(p), f"Introduce {item['title']} to {p['name']}", email, p["phone"], 200,
                     ["Seller agreed", f"{p['name']} confirmed terms"], subject, body, p["contact_url"] or p["source_url"], payer=p["id"], **common)
 

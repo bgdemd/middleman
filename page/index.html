@@ -38,7 +38,7 @@ ul{margin:8px 0;padding-left:20px}pre{white-space:pre-wrap;font:inherit;margin:0
 <div class="bar"><button id="all" class="main" disabled>Send selected</button><button id="cancel" hidden>Cancel</button><span id="note" class="msg" role="status"></span></div><div id="todo"></div></section>
 <section><h2>Forms and calls</h2><p class="soft">These companies publish no usable email, so each needs a minute from you.</p><div id="manual"></div></section>
 <section><h2>In progress</h2><div class="acts"><button id="check">Check Gmail for replies</button><span id="checked" class="soft" role="status"></span></div><div id="moving"></div></section>
-<section><h2>What a deal could pay</h2><p>King Surplus is the one buyer here with a full published fee table. The fee depends on what it pays the seller, and is due only if a deal closes.</p>
+<section><h2>What a deal could pay</h2><p>King Surplus is the one buyer here with a full published fee table. The fee depends on what it pays the seller, and is due only if a deal closes. King won't pay for a public notice alone. You earn it by getting the seller's yes, an equipment list and a direct introduction.</p>
 <div class="grid"><label>King pays the seller ($)<input id="paid" inputmode="numeric" value="250000"></label><div><span class="soft">Your fee</span><h2 id="fee" style="margin:0"></h2></div></div></section>
 <section><h2>Waiting on a contact or a match</h2><div id="held"></div></section>
 </main><script>{
@@ -52,7 +52,7 @@ const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',yea
 const fill=t=>t.replaceAll('{{NAME}}',me.name||'[your name]').replaceAll('{{ADDRESS}}',me.address||'[your postal address]');
 const textOf=i=>edits[i.id]??fill(i.body);
 const okMe=()=>!!(me.name?.trim()&&me.address?.trim().length>9);
-const complete=t=>okMe()&&t.includes(me.name)&&t.includes(me.address)&&/no thanks/i.test(t);
+const complete=t=>okMe()&&t.includes(me.name)&&t.includes(me.address)&&!t.includes('[ADD')&&/no thanks/i.test(t);
 // Always read before writing: another tab may have recorded an opt-out, and that is final.
 const put=async(i,data)=>{const s=await db.doc('state/'+i.id).get(),old=s.exists?s.data():{};
   if(old.status==='opted_out'&&data.status!=='opted_out'){state[i.id]=old;throw new Error(i.title+' said no thanks, so this stays closed.')}
@@ -69,7 +69,7 @@ const compose=i=>'https://mail.google.com/mail/?view=cm&fs=1&to='+encodeURICompo
 
 async function send(i){
   const body=textOf(i);
-  if(!complete(body))throw new Error('Save your name and postal address first, and keep both plus the "no thanks" line in the message.');
+  if(!complete(body))throw new Error('Fill in any [ADD …] parts, save your name and postal address, and keep both plus the "no thanks" line in the message.');
   await reload();
   if(st(i)!=='ready')throw new Error(i.title+' was already handled on another screen.');
   if(stopped(i))throw new Error(i.title+' replied or said no thanks, so nothing was sent.');
@@ -85,7 +85,7 @@ async function send(i){
   try{await put(i,{status:'sent',thread:String(r?.payload?.threadId||'')})}
   catch(e){throw new Error('The last email went out but was not recorded. Mark it "It was sent" under In progress.')}
   return true}
-const picked=()=>items.filter(i=>EMAIL.includes(i.kind)&&st(i)==='ready'&&!stopped(i)&&!off.has(i.id));
+const picked=()=>items.filter(i=>EMAIL.includes(i.kind)&&st(i)==='ready'&&!stopped(i)&&!off.has(i.id)&&!textOf(i).includes('[ADD'));
 $('all').onclick=async()=>{
   if(!okMe()){$('note').textContent='Save your name and postal address first.';$('name').focus();return}
   const list=picked();
@@ -102,10 +102,10 @@ function head(i,box){const t=el('div',null,'top');if(box){const c=el('input');c.
   const d=el('div');d.append(el('h3',i.title),el('div',[i.to,i.phone].filter(Boolean).join(' · '),'soft'));t.append(d);return t}
 function why(i){const u=el('ul',null,'soft');i.why.forEach(w=>u.append(el('li',w)));return u}
 function draft(i){const d=el('details'),s=el('summary',i.kind==='call'?'Read the script':'Read or edit the message');d.append(s,el('p',i.subject));
-  const t=el('textarea');t.id='body-'+i.id;t.setAttribute('aria-label','Message to '+i.title);t.value=textOf(i);t.disabled=busy;t.oninput=()=>{edits[i.id]=t.value;armed=false;bar()};d.append(t);if(i.id in edits)d.open=true;return d}
+  const t=el('textarea');t.id='body-'+i.id;t.setAttribute('aria-label','Message to '+i.title);t.value=textOf(i);t.disabled=busy;t.oninput=()=>{edits[i.id]=t.value;armed=false;bar()};d.append(t);if(t.value.includes('[ADD'))d.append(el('p','Fill in the [ADD …] parts before this can be sent.','msg'));if(i.id in edits||t.value.includes('[ADD'))d.open=true;return d}
 const copy=i=>btn('Copy message',async b=>{await navigator.clipboard.writeText(textOf(i));b.textContent='Copied';b.disabled=false});
 function emailCard(i){const c=el('article',null,'item'),a=el('div',null,'acts');c.append(head(i,true),why(i),draft(i));
-  const o=link('Open in Gmail instead',compose(i));o.onclick=e=>{if(!complete(textOf(i))){e.preventDefault();$('note').textContent='Save your name and postal address first.';$('name').focus();return}
+  const o=link('Open in Gmail instead',compose(i));o.onclick=e=>{if(!complete(textOf(i))){e.preventDefault();$('note').textContent=okMe()?'Fill in the [ADD …] parts of the message first.':'Save your name and postal address first.';return}
     o.href=compose(i);off.add(i.id);armed=false;const c=$('pick-'+i.id);if(c)c.checked=false;bar();$('note').textContent='After you send it in Gmail, press "I sent it myself".'};
   a.append(o,btn('I sent it myself',move(i,'sent',{sent_on:today()})),btn('Skip',move(i,'skipped')),link('Source',i.source));c.append(a);return c}
 function manualCard(i){const c=el('article',null,'item'),a=el('div',null,'acts');c.append(head(i),why(i),draft(i));

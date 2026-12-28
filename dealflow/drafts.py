@@ -20,12 +20,15 @@ def machinery_text(tags):
 def buyer_terms(payer):
     body = (f"Hello,\n\nI'm an independent equipment finder. I track announced plant closings around the US and I'd like to "
             f"send you leads under your published finder's fee program ({payer['source_url']}).\n\n"
+            "To be upfront, I start from public closing notices. I would only bring you a lead once the person in charge of the equipment has agreed "
+            "to be introduced and has told me what is for sale.\n\n"
             "Before I name a company, could you confirm in writing:\n"
-            "1. The fee or percentage, and what it is calculated on\n"
-            "2. When it is paid after a deal closes\n"
-            "3. How long a lead stays credited to me, including follow-on deals with the same seller\n"
-            "4. Which regions and machinery types you want most right now\n"
-            "5. Any paperwork you need from me, such as an agreement or W-9\n\n"
+            "1. That a lead like that qualifies, even though the closing itself was public\n"
+            "2. The fee or percentage, and what it is calculated on\n"
+            "3. When it is paid after a deal closes\n"
+            "4. How long a lead stays credited to me, including follow-on deals with the same seller\n"
+            "5. Which regions and machinery types you want most right now\n"
+            "6. Any paperwork you need from me, such as an agreement or W-9\n\n"
             "I don't take title or handle money. You would deal with the seller directly.")
     return "Finder's fee terms for plant-closing leads", body + SIGN + OPT_OUT
 
@@ -72,7 +75,17 @@ def buyer_lead(payer, plants, contact):
     """Sent only after the seller agrees and this buyer has confirmed terms."""
     lines = [f"- {p['company']}, {p['city']}, {p['state']}: {p['product']}. Public notice: {p['source_url']}" for p in plants]
     return "Lead under our finder's fee terms", ("Hello,\n\nUnder the finder's fee terms you confirmed, here is a lead. The seller has agreed to be "
-            "introduced:\n\n" + "\n".join(lines) + f"\n\nSeller contact: {contact}\n\nPlease confirm by reply that this lead is new to you and is credited to me.") + SIGN + OPT_OUT
+            "introduced:\n\n" + "\n".join(lines) + f"\n\nDecision-maker: [ADD NAME AND DIRECT CONTACT] (first reached at {contact})"
+            "\nEquipment for sale: [ADD EQUIPMENT LIST]\n\nPlease confirm by reply that this lead is new to you and is credited to me.") + SIGN + OPT_OUT
+
+
+def register_lead(payer, plants):
+    """For buyers whose terms say to register before naming the company."""
+    states = ", ".join(sorted({p["state"] for p in plants}))
+    tags = set().union(*(p["machinery"] for p in plants))
+    return "Registering an opportunity", (f"Hello,\n\nI'd like to register an opportunity under your finder's program ({payer['source_url']}) before I name the company.\n\n"
+            f"- Location: {states}\n- Type: closing or relocating plant with {machinery_text(tags)}\n- Equipment: [ADD EQUIPMENT LIST]\n"
+            "- The decision-maker has agreed to be introduced\n\nPlease send the acknowledgement and the agreement. I'll make the introduction once both are in place.") + SIGN + OPT_OUT
 
 
 BANNED = [

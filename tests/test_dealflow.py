@@ -129,8 +129,12 @@ def intros(leads, state):
 def test_introduction_needs_both_sides(leads):
     seller, buyer = act(leads, JL, "agreed"), act(leads, "terms-king", "agreed")
     assert intros(leads, seller) == [] and intros(leads, buyer) == []
-    both = intros(leads, {**seller, **buyer})
-    assert len(both) == 1 and "J.L. Clark" in both[0]["body"] and both[0]["to"] == "acquisitions@kingsurplus.com"
+    state = {**seller, **buyer}
+    (reg,) = intros(leads, state)
+    assert reg["id"].startswith("register-") and "J.L. Clark" not in reg["body"] + reg["subject"]
+    state[reg["id"]] = {"status": "agreed", "sent_on": str(TODAY), "item": reg}
+    (lead,) = intros(leads, state)
+    assert "J.L. Clark" in lead["body"] and lead["to"] == "acquisitions@kingsurplus.com" and "[ADD" in lead["body"]
 
 
 def test_introduction_after_a_call_and_to_a_form_only_buyer(leads):
@@ -157,7 +161,7 @@ def test_opted_out_buyer_gets_no_introduction(leads):
 
 def test_introduction_lists_only_plants_the_seller_agreed_to(leads):
     plants, payers = leads
-    state = {**act(leads, JL, "agreed"), **act(leads, "terms-king", "agreed")}
+    state = {**act(leads, JL, "agreed"), **act(leads, "terms-kd", "agreed")}
     extra = dict(next(p for p in plants if p["company"].startswith("J.L.")), id="new", city="Newtown")
     (one,) = intros((plants + [extra], payers), state)
     assert "Newtown" not in one["body"]

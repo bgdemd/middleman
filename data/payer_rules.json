@@ -1,7 +1,33 @@
 {
-  "king-surplus": {"schedule": "king"},
-  "jones-swenson-auctions": {"states": ["TX"]},
-  "backes-auctioneers": {"states": ["IL", "IN", "IA", "KS", "MI", "MN", "MO", "NE", "ND", "OH", "SD", "WI"]},
-  "miedema-asset-management-group": {"exclusive": true},
-  "manufacturing-solutions": {"unconfirmed": true}
+  "king-surplus": {
+    "schedule": "king",
+    "register_first": true
+  },
+  "jones-swenson-auctions": {
+    "states": [
+      "TX"
+    ]
+  },
+  "backes-auctioneers": {
+    "states": [
+      "IL",
+      "IN",
+      "IA",
+      "KS",
+      "MI",
+      "MN",
+      "MO",
+      "NE",
+      "ND",
+      "OH",
+      "SD",
+      "WI"
+    ]
+  },
+  "miedema-asset-management-group": {
+    "exclusive": true
+  },
+  "manufacturing-solutions": {
+    "unconfirmed": true
+  }
 }
