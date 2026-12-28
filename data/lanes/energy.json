@@ -1,0 +1,212 @@
+{
+  "lane": "energy",
+  "name": "Energy",
+  "items": [
+    {
+      "key": "pratt-terms",
+      "channel": "email",
+      "role": "payer",
+      "title": "Pratt Power Partners",
+      "company": "Pratt Power Partners",
+      "to": "info@prattpowerpartners.com",
+      "phone": "",
+      "subject": "Referring Texas businesses to you",
+      "body": "Hello,\n\nI'm an independent finder and I'd like to introduce Texas businesses to you for electricity supply. Your referral page says a partner can simply send a customer's contact information and your team handles the rest. (https://prattpowerpartners.com/referral-partner-program/)\n\nI'm new to energy and don't have a client list yet. I would find businesses that use a lot of power and email them one at a time.\n\nBefore I start, could you confirm in writing:\n1. That an individual working remotely from Massachusetts can take part, referring Texas businesses only\n2. Your Texas PUC broker registration number, and that I would act as your agent under it, so I don't need my own\n3. My share, and what I would earn in total on a business using 3 million kWh a year that signs for 36 months. Is that paid upfront or monthly, and does it continue on renewals?\n4. Whether I may send individual, non-bulk emails to Texas businesses that name your company, and any wording you require\n5. How long a referral stays credited to me\n6. That everything can be done by email. I pass on contacts who have agreed to be introduced, and your team does the calls, quotes and contracts\n\nIf there is an agreement or W-9 to complete, please send it by email.\n\n{{NAME}}\nIndependent business finder\n{{ADDRESS}}\n\nThis is a business solicitation. If you would rather not hear from me, reply \"no thanks\" and I won't write again.",
+      "source": "https://prattpowerpartners.com/referral-partner-program/",
+      "why": [
+        "Its site lists Texas broker registration BR210139",
+        "Only needs the customer's contact details; its team does the rest",
+        "Pays for as long as the client stays, but the share isn't published",
+        "The 4 business leads unlock when this one is marked agreed. Only do that if the share is 30% or more"
+      ],
+      "score": 64,
+      "topic": "referring Texas businesses to you",
+      "payout": "Unknown until it tells you its share"
+    },
+    {
+      "key": "keystone-terms",
+      "channel": "email",
+      "role": "payer",
+      "title": "Keystone Energy Advisors",
+      "company": "Keystone Energy Advisors",
+      "to": "sales@keystonenergygroup.com",
+      "phone": "",
+      "subject": "Referring Texas businesses to you",
+      "body": "Hello,\n\nI'm an independent finder and I'd like to introduce Texas businesses to you for electricity supply. Your partner page lists a free Referral Partner option with a 30% share. (https://keystonenergy.com/partner)\n\nI'm new to energy and don't have a client list yet. I would find businesses that use a lot of power and email them one at a time.\n\nBefore I start, could you confirm in writing:\n1. That an individual working remotely from Massachusetts can take part, referring Texas businesses only\n2. Your Texas PUC broker registration number, and that I would act as your agent under it, so I don't need my own\n3. My share, and what I would earn in total on a business using 3 million kWh a year that signs for 36 months. Is that paid upfront or monthly, and does it continue on renewals?\n4. Whether I may send individual, non-bulk emails to Texas businesses that name your company, and any wording you require\n5. How long a referral stays credited to me\n6. That everything can be done by email. I pass on contacts who have agreed to be introduced, and your team does the calls, quotes and contracts\n\nIf there is an agreement or W-9 to complete, please send it by email.\n\n{{NAME}}\nIndependent business finder\n{{ADDRESS}}\n\nThis is a business solicitation. If you would rather not hear from me, reply \"no thanks\" and I won't write again.",
+      "source": "https://keystonenergy.com/partner",
+      "why": [
+        "Publishes a 30% share for free referral partners",
+        "Says it pays 4 weeks after the supplier accepts, once the supplier has paid",
+        "Texas registration number not found on its pages, so the email asks for it"
+      ],
+      "score": 62,
+      "topic": "referring Texas businesses to you",
+      "payout": "30% of the broker fee. $5,000 needs a customer using roughly 1.9 to 5.6 million kWh a year on a 3-year contract"
+    },
+    {
+      "key": "energy-by-5-terms",
+      "channel": "email",
+      "role": "payer",
+      "title": "5 (Energy by 5)",
+      "company": "5 (Energy by 5)",
+      "to": "email5@energyby5.com",
+      "phone": "",
+      "subject": "Referring Texas businesses to you",
+      "body": "Hello,\n\nI'm an independent finder and I'd like to introduce Texas businesses to you for electricity supply. Your Commercial Referral Partner posting describes independent partners who earn commission for introductions that lead to new clients. (https://jobs.lever.co/energy-by-5/694b671a-1eac-4edd-8ef1-cdd5a7be3cb8)\n\nI'm new to energy and don't have a client list yet. I would find businesses that use a lot of power and email them one at a time.\n\nBefore I start, could you confirm in writing:\n1. That an individual working remotely from Massachusetts can take part, referring Texas businesses only\n2. Your Texas PUC broker registration number, and that I would act as your agent under it, so I don't need my own\n3. My share, and what I would earn in total on a business using 3 million kWh a year that signs for 36 months. Is that paid upfront or monthly, and does it continue on renewals?\n4. Whether I may send individual, non-bulk emails to Texas businesses that name your company, and any wording you require\n5. How long a referral stays credited to me\n6. That everything can be done by email. I pass on contacts who have agreed to be introduced, and your team does the calls, quotes and contracts\n7. Whether an email introduction is enough, since the posting mentions an initial introduction or call\n\nIf there is an agreement or W-9 to complete, please send it by email.\n\n{{NAME}}\nIndependent business finder\n{{ADDRESS}}\n\nThis is a business solicitation. If you would rather not hear from me, reply \"no thanks\" and I won't write again.",
+      "source": "https://jobs.lever.co/energy-by-5/694b671a-1eac-4edd-8ef1-cdd5a7be3cb8",
+      "why": [
+        "Its site lists Texas broker registration BR190044",
+        "Posting is tagged remote and lists Boston",
+        "Pay isn't published"
+      ],
+      "score": 60,
+      "topic": "referring Texas businesses to you",
+      "payout": "Unknown until it tells you its share"
+    },
+    {
+      "key": "elite-consultants-terms",
+      "channel": "email",
+      "role": "payer",
+      "title": "Elite Energy Consultants",
+      "company": "Elite Energy Consultants",
+      "to": "info@eliteenergyconsultants.com",
+      "phone": "",
+      "subject": "Referring Texas businesses to you",
+      "body": "Hello,\n\nI'm an independent finder and I'd like to introduce Texas businesses to you for electricity supply. Your agent page says agents work under your Texas registration and don't register separately. (https://eliteenergyconsultants.com/partner-with-us/agents/)\n\nI'm new to energy and don't have a client list yet. I would find businesses that use a lot of power and email them one at a time.\n\nBefore I start, could you confirm in writing:\n1. That an individual working remotely from Massachusetts can take part, referring Texas businesses only\n2. Your Texas PUC broker registration number, and that I would act as your agent under it, so I don't need my own\n3. My share, and what I would earn in total on a business using 3 million kWh a year that signs for 36 months. Is that paid upfront or monthly, and does it continue on renewals?\n4. Whether I may send individual, non-bulk emails to Texas businesses that name your company, and any wording you require\n5. How long a referral stays credited to me\n6. That everything can be done by email. I pass on contacts who have agreed to be introduced, and your team does the calls, quotes and contracts\n7. Whether you have a referral-only option, where I introduce the business and your team does the selling\n\nIf there is an agreement or W-9 to complete, please send it by email.\n\n{{NAME}}\nIndependent business finder\n{{ADDRESS}}\n\nThis is a business solicitation. If you would rather not hear from me, reply \"no thanks\" and I won't write again.",
+      "source": "https://eliteenergyconsultants.com/partner-with-us/agents/",
+      "why": [
+        "Says agents work under its registration, BR230095",
+        "Its agents normally sell, so the email asks for a referral-only version",
+        "Pay isn't published"
+      ],
+      "score": 56,
+      "topic": "referring Texas businesses to you",
+      "payout": "Unknown until it tells you its share"
+    },
+    {
+      "key": "elite-exchange-terms",
+      "channel": "email",
+      "role": "payer",
+      "title": "Elite Energy Exchange",
+      "company": "Elite Energy Exchange",
+      "to": "info@eliteenergyexchange.com",
+      "phone": "",
+      "subject": "Referring Texas businesses to you",
+      "body": "Hello,\n\nI'm an independent finder and I'd like to introduce Texas businesses to you for electricity supply. Your referral page says anyone who can refer commercial customers can take part. (https://www.eliteenergyexchange.com/partners/referral-partners)\n\nI'm new to energy and don't have a client list yet. I would find businesses that use a lot of power and email them one at a time.\n\nBefore I start, could you confirm in writing:\n1. That an individual working remotely from Massachusetts can take part, referring Texas businesses only\n2. Your Texas PUC broker registration number, and that I would act as your agent under it, so I don't need my own\n3. My share, and what I would earn in total on a business using 3 million kWh a year that signs for 36 months. Is that paid upfront or monthly, and does it continue on renewals?\n4. Whether I may send individual, non-bulk emails to Texas businesses that name your company, and any wording you require\n5. How long a referral stays credited to me\n6. That everything can be done by email. I pass on contacts who have agreed to be introduced, and your team does the calls, quotes and contracts\n\nIf there is an agreement or W-9 to complete, please send it by email.\n\n{{NAME}}\nIndependent business finder\n{{ADDRESS}}\n\nThis is a business solicitation. If you would rather not hear from me, reply \"no thanks\" and I won't write again.",
+      "source": "https://www.eliteenergyexchange.com/partners/referral-partners",
+      "why": [
+        "Open to anyone who can refer commercial customers",
+        "Pays for as long as the customer uses the energy",
+        "Usually wants a copy of the customer's bill",
+        "No Texas registration number on the page, so the email asks for it"
+      ],
+      "score": 54,
+      "topic": "referring Texas businesses to you",
+      "payout": "Unknown until it tells you its share"
+    },
+    {
+      "key": "energybot-terms",
+      "channel": "email",
+      "role": "payer",
+      "title": "EnergyBot",
+      "company": "EnergyBot",
+      "to": "operations@energybot.com",
+      "phone": "",
+      "subject": "Referring Texas businesses to you",
+      "body": "Hello,\n\nI'm an independent finder and I'd like to introduce Texas businesses to you for electricity supply. Your channel partner page lists a monthly 50/50 revenue split on commercial accounts. (https://www.energybot.com/channel-partners.html)\n\nI'm new to energy and don't have a client list yet. I would find businesses that use a lot of power and email them one at a time.\n\nBefore I start, could you confirm in writing:\n1. That an individual working remotely from Massachusetts can take part, referring Texas businesses only\n2. Your Texas PUC broker registration number, and that I would act as your agent under it, so I don't need my own\n3. My share, and what I would earn in total on a business using 3 million kWh a year that signs for 36 months. Is that paid upfront or monthly, and does it continue on renewals?\n4. Whether I may send individual, non-bulk emails to Texas businesses that name your company, and any wording you require\n5. How long a referral stays credited to me\n6. That everything can be done by email. I pass on contacts who have agreed to be introduced, and your team does the calls, quotes and contracts\n7. What the 50/50 split is calculated on\n\nIf there is an agreement or W-9 to complete, please send it by email.\n\n{{NAME}}\nIndependent business finder\n{{ADDRESS}}\n\nThis is a business solicitation. If you would rather not hear from me, reply \"no thanks\" and I won't write again.",
+      "source": "https://www.energybot.com/channel-partners.html",
+      "why": [
+        "Publishes a 50/50 monthly split on commercial accounts",
+        "Tracks referrals with a link or code",
+        "Doesn't say whether individuals can join or show a Texas registration number on that page"
+      ],
+      "score": 54,
+      "topic": "referring Texas businesses to you",
+      "payout": "Half of an unexplained base, so unknown"
+    },
+    {
+      "key": "lead-houston-poly",
+      "channel": "email",
+      "role": "source",
+      "title": "Houston Poly",
+      "company": "Houston Poly",
+      "to": "sales@houstonpoly.com",
+      "phone": "",
+      "subject": "Your electricity supply contract",
+      "body": "Hello,\n\nCould you pass this to whoever handles your electricity contract?\n\nI saw that Houston Poly runs 12 film extrusion lines in Tomball with capacity over 35 million pounds a year. I'd like to introduce you to Pratt Power Partners, a Houston electricity broker registered with the Texas PUC (BR210139). They compare supply offers from retail electric providers so you can weigh them against your current contract.\n\nTo be clear about my role: I'm an independent referral partner, not a broker or a supplier. If you sign a contract through Pratt, they pay me a commission. Brokers are usually paid through the supply rate, so ask them how much is included. I can't promise you a lower price.\n\nIf you'd like to hear from them, reply with the right person's name, work email and roughly when your current contract ends. I'll share only that with Pratt, and only if you say yes.\n\n{{NAME}}\nIndependent business finder\n{{ADDRESS}}\n\nThis is a business solicitation. If you would rather not hear from me, reply \"no thanks\" and I won't write again.",
+      "source": "https://houstonpoly.com/capabilities/",
+      "why": [
+        "Its site says it runs 12 film extrusion lines in Tomball with capacity over 35 million pounds a year",
+        "Estimated use: 6.3 to 9.5 million kWh a year at full capacity, from industry averages, not its bills",
+        "Pratt must confirm it can serve the address"
+      ],
+      "score": 50,
+      "topic": "your electricity supply contract",
+      "after": "pratt-terms",
+      "payout": "Estimate only: $11,000 to $17,000, assuming a $0.002/kWh broker fee and a 30% share. No broker has confirmed a share"
+    },
+    {
+      "key": "lead-birch-plastics",
+      "channel": "form",
+      "role": "source",
+      "title": "Birch Plastics",
+      "company": "Birch Plastics",
+      "to": "",
+      "phone": "",
+      "subject": "Your electricity supply contract",
+      "body": "Hello,\n\nCould you pass this to whoever handles your electricity contract?\n\nI saw that Birch Plastics has 40 million pounds a year of extrusion capacity in Houston. I'd like to introduce you to Pratt Power Partners, a Houston electricity broker registered with the Texas PUC (BR210139). They compare supply offers from retail electric providers so you can weigh them against your current contract.\n\nTo be clear about my role: I'm an independent referral partner, not a broker or a supplier. If you sign a contract through Pratt, they pay me a commission. Brokers are usually paid through the supply rate, so ask them how much is included. I can't promise you a lower price.\n\nIf you'd like to hear from them, reply with the right person's name, work email and roughly when your current contract ends. I'll share only that with Pratt, and only if you say yes.\n\n{{NAME}}\nIndependent business finder\n{{ADDRESS}}\n\nThis is a business solicitation. If you would rather not hear from me, reply \"no thanks\" and I won't write again.",
+      "source": "https://birchplastics.com/contact-us/",
+      "why": [
+        "Its site says it has 40 million pounds a year of extrusion capacity in Houston",
+        "Estimated use: 7.2 to 10.8 million kWh a year at full capacity, from industry averages, not its bills",
+        "Pratt must confirm it can serve the address"
+      ],
+      "score": 50,
+      "topic": "your electricity supply contract",
+      "after": "pratt-terms",
+      "payout": "Estimate only: $13,000 to $19,000, assuming a $0.002/kWh broker fee and a 30% share. No broker has confirmed a share"
+    },
+    {
+      "key": "lead-chemplast",
+      "channel": "email",
+      "role": "source",
+      "title": "Chemplast",
+      "company": "Chemplast",
+      "to": "sales@chemplastinc.com",
+      "phone": "",
+      "subject": "Your electricity supply contract",
+      "body": "Hello,\n\nCould you pass this to whoever handles your electricity contract?\n\nI saw that Chemplast runs more than 50 injection molding presses in a 230,000 square foot plant in Stafford. I'd like to introduce you to Pratt Power Partners, a Houston electricity broker registered with the Texas PUC (BR210139). They compare supply offers from retail electric providers so you can weigh them against your current contract.\n\nTo be clear about my role: I'm an independent referral partner, not a broker or a supplier. If you sign a contract through Pratt, they pay me a commission. Brokers are usually paid through the supply rate, so ask them how much is included. I can't promise you a lower price.\n\nIf you'd like to hear from them, reply with the right person's name, work email and roughly when your current contract ends. I'll share only that with Pratt, and only if you say yes.\n\n{{NAME}}\nIndependent business finder\n{{ADDRESS}}\n\nThis is a business solicitation. If you would rather not hear from me, reply \"no thanks\" and I won't write again.",
+      "source": "https://chemplastinc.com/",
+      "why": [
+        "Its site says it runs more than 50 injection molding presses in a 230,000 square foot plant in Stafford",
+        "Estimated use: 3.6 to 7.9 million kWh a year, from industry averages, not its bills",
+        "Pratt must confirm it can serve the address"
+      ],
+      "score": 50,
+      "topic": "your electricity supply contract",
+      "after": "pratt-terms",
+      "payout": "Estimate only: $6,400 to $14,200, assuming a $0.002/kWh broker fee and a 30% share. No broker has confirmed a share"
+    },
+    {
+      "key": "lead-valley-cold",
+      "channel": "email",
+      "role": "source",
+      "title": "Valley International Cold Storage",
+      "company": "Valley International Cold Storage",
+      "to": "info@valleycold.com",
+      "phone": "",
+      "subject": "Your electricity supply contract",
+      "body": "Hello,\n\nCould you pass this to whoever handles your electricity contract?\n\nI saw that Valley International Cold Storage has over 200,000 square feet of cold storage and packaging space in Harlingen. I'd like to introduce you to Pratt Power Partners, a Houston electricity broker registered with the Texas PUC (BR210139). They compare supply offers from retail electric providers so you can weigh them against your current contract.\n\nTo be clear about my role: I'm an independent referral partner, not a broker or a supplier. If you sign a contract through Pratt, they pay me a commission. Brokers are usually paid through the supply rate, so ask them how much is included. I can't promise you a lower price.\n\nIf you'd like to hear from them, reply with the right person's name, work email and roughly when your current contract ends. I'll share only that with Pratt, and only if you say yes.\n\n{{NAME}}\nIndependent business finder\n{{ADDRESS}}\n\nThis is a business solicitation. If you would rather not hear from me, reply \"no thanks\" and I won't write again.",
+      "source": "https://valleycold.com/",
+      "why": [
+        "Its site says it has over 200,000 square feet of cold storage and packaging space in Harlingen",
+        "Estimated use: about 5.8 million kWh a year, from industry averages, not its bills",
+        "Pratt must confirm it can serve the address"
+      ],
+      "score": 50,
+      "topic": "your electricity supply contract",
+      "after": "pratt-terms",
+      "payout": "Estimate only: about $10,400, assuming a $0.002/kWh broker fee and a 30% share. No broker has confirmed a share"
+    }
+  ]
+}

@@ -33,15 +33,15 @@ def score(plant, today):
         add(8, "work is moving, so machines may move too")
     n = plant["employees"]
     if n:
-        add(15 if n >= 100 else 10 if n >= 50 else 5, f"{n} employees")
+        add(40 if n >= 250 else 30 if n >= 100 else 15 if n >= 50 else 0, f"{n} employees, a rough sign of how much machinery there is")
     if plant["machinery"] - {"general"}:
         add(10, "machinery type known" if plant["machinery_basis"] == "stated" else "machinery type inferred from product")
     if usable_email(plant):
         add(15, "company email published")
-    elif plant["phone"]:
-        add(10, "company phone published")
+    elif plant.get("form_url"):
+        add(5, "company web form published")
     if plant.get("signal") == "owner_run":
-        add(20, "small owner-run shop, so fewer dealers know")
+        add(5, "owner-run shop, so fewer dealers know")
     if plant["verified"] == "page_read":
         add(5, "source page read")
     return pts, why

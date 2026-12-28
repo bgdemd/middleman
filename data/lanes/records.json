@@ -1,0 +1,92 @@
+{
+  "lane": "records",
+  "name": "Company records",
+  "items": [
+    {
+      "key": "micro1-company-referral-terms",
+      "channel": "email",
+      "role": "payer",
+      "title": "micro1",
+      "company": "micro1",
+      "to": "support@micro1.ai",
+      "phone": "",
+      "subject": "Questions before I refer a company",
+      "body": "Hello,\n\nI'm an individual in Massachusetts with no company or licence. Before I refer any business to your company data program, could you confirm in writing:\n\n1. Is the reward still $50,000 for an enterprise deal of $200,000 to $699,000, and 7.5% outside that range?\n2. May an individual referrer email a business I don't already know, one at a time, to ask whether it's interested? I would say that you may pay me.\n3. Do you accept companies that are winding down but not bankrupt? Is a building contractor or a distributor a fit?\n4. After you approve the data, how long until the referrer is paid, and can the reward be taken back?\n5. Who is responsible for employee and customer privacy: you, the company, or both?\n\nI won't send anyone your way until I have your answers.\n\n{{NAME}}\n{{ADDRESS}}\n\nThis is a business solicitation. If you would rather not hear from me, reply \"no thanks\" and I won't write again.",
+      "source": "https://www.micro1.ai/company-referral",
+      "why": [
+        "Publishes $50,000 on deals of $200,000 to $699,000",
+        "Referrers must be 18 or older",
+        "No confirmed payment to a referrer found"
+      ],
+      "score": 95,
+      "topic": "your company referral program",
+      "payout": "$50,000 on deals of $200,000 to $699,000, otherwise 7.5%, so $5,000 needs about $67,000. One market source puts typical deals at $10,000 to $100,000"
+    },
+    {
+      "key": "clemens-construction-records",
+      "channel": "email",
+      "role": "source",
+      "title": "Clemens Construction Company",
+      "company": "Clemens Construction Company",
+      "to": "info@clemensconstruction.com",
+      "phone": "",
+      "subject": "A question about your company's records",
+      "body": "Hello,\n\nI read that Clemens is winding down after about 47 years. I'm sorry to see it.\n\nSome AI companies now pay businesses for a licence to use old work records, such as project files, procedures and internal messages. One is micro1. It says it looks for companies with 30 or more full-time employees and removes personal information when relevant.\n\nI'm independent and don't work for micro1. If you signed a deal, micro1 may pay me a referral reward. You would pay me nothing. I can't say whether they would accept you or what they would offer.\n\nThese records can include private details about employees and customers, and client contracts may limit what you can share. Please have your lawyer look at it before you agree to anything.\n\nWould the right person like me to send the details? If so, who should I write to?\n\n{{NAME}}\n{{ADDRESS}}\n\nThis is a business solicitation. If you would rather not hear from me, reply \"no thanks\" and I won't write again.",
+      "source": "https://www.inquirer.com/real-estate/clemens-construction-company-closure-real-estate-downturn-20261113.html",
+      "why": [
+        "Whole company winding down over four to six months from November 9",
+        "No bankruptcy filing reported",
+        "Current headcount not found; needs 30 or more",
+        "Email read on the company's contact page"
+      ],
+      "score": 85,
+      "topic": "licensing your company's records",
+      "after": "micro1-company-referral-terms",
+      "payout": "Unknown. 7.5% if micro1 accepts it, so $5,000 needs a deal of about $67,000"
+    },
+    {
+      "key": "healy-long-jevin-records",
+      "channel": "email",
+      "role": "source",
+      "title": "Healy Long & Jevin",
+      "company": "Healy Long & Jevin",
+      "to": "concrete@healylongjevin.com",
+      "phone": "",
+      "subject": "A question about your company's records",
+      "body": "Hello,\n\nI read that Healy Long & Jevin is closing after 48 years. I'm sorry to see it.\n\nSome AI companies now pay businesses for a licence to use old work records, such as project files, procedures and internal messages. One is micro1. It says it looks for companies with 30 or more full-time employees and removes personal information when relevant.\n\nI'm independent and don't work for micro1. If you signed a deal, micro1 may pay me a referral reward. You would pay me nothing. I can't say whether they would accept you or what they would offer.\n\nThese records can include private details about employees and customers, and client contracts may limit what you can share. Please have your lawyer look at it before you agree to anything.\n\nWould the right person like me to send the details? If so, who should I write to?\n\n{{NAME}}\n{{ADDRESS}}\n\nThis is a business solicitation. If you would rather not hear from me, reply \"no thanks\" and I won't write again.",
+      "source": "https://www.inquirer.com/real-estate/commercial/healy-long-jevin-contractor-closing-real-estate-slowdown-20261223.html",
+      "why": [
+        "Closure confirmed in December 2026",
+        "140 employees in 2017; current number not found",
+        "Bankruptcy not mentioned in the article",
+        "Email read on the company's site"
+      ],
+      "score": 80,
+      "topic": "licensing your company's records",
+      "after": "micro1-company-referral-terms",
+      "payout": "Unknown. 7.5% if micro1 accepts it, so $5,000 needs a deal of about $67,000"
+    },
+    {
+      "key": "empire-merchants-north-records",
+      "channel": "email",
+      "role": "source",
+      "title": "Empire Merchants North",
+      "company": "Empire Merchants North",
+      "to": "info@empirenorth.com",
+      "phone": "",
+      "subject": "A question about your company's records",
+      "body": "Hello,\n\nI read that Empire Merchants North is closing. I'm sorry to see it.\n\nSome AI companies now pay businesses for a licence to use old work records, such as project files, procedures and internal messages. One is micro1. It says it looks for companies with 30 or more full-time employees and removes personal information when relevant.\n\nI'm independent and don't work for micro1. If you signed a deal, micro1 may pay me a referral reward. You would pay me nothing. I can't say whether they would accept you or what they would offer.\n\nThese records can include private details about employees and customers, and client contracts may limit what you can share. Please have your lawyer look at it before you agree to anything.\n\nWould the right person like me to send the details? If so, who should I write to?\n\n{{NAME}}\n{{ADDRESS}}\n\nThis is a business solicitation. If you would rather not hear from me, reply \"no thanks\" and I won't write again.",
+      "source": "https://storeclosurewatch.com/roundup/2026-12-05-week/",
+      "why": [
+        "More than 250 workers in Coxsackie and 118 in Lyons",
+        "Liquidating; closure planned by February 28, 2027",
+        "Check for a bankruptcy filing before sending",
+        "Email read on the company's contact page"
+      ],
+      "score": 75,
+      "topic": "licensing your company's records",
+      "after": "micro1-company-referral-terms",
+      "payout": "Unknown. 7.5% if micro1 accepts it, so $5,000 needs a deal of about $67,000"
+    }
+  ]
+}

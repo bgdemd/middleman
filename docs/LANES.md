@@ -22,6 +22,8 @@ Save to `/mnt/project-files/<your folder>/lane.json`, then message the equipment
       "source": "https://page-you-actually-read",
       "why": ["Publishes a $300 referral fee", "Accepts individuals"],
       "score": 80,
+      "payout": "$5,000 on a $100,000 order (5%)",
+      "low": false,
       "topic": "your referral program"
     }
   ]
@@ -29,7 +31,10 @@ Save to `/mnt/project-files/<your folder>/lane.json`, then message the equipment
 ```
 
 - `key` stable for ever. Changing it makes a second first contact possible.
-- `channel` `email`, `form` (body is pasted into the form at `source`) or `call` (body is the script; needs `phone`).
+- `channel` `email`, or `form` (body is pasted into the form at `source`). Prefer email: forms cost the user time. Phone calls are not accepted; leave phone-only companies out.
+- `payout` what one deal could pay the user and what that needs, in plain words. If the pay isn't published, start with "Unknown". Label estimates and assumptions.
+- `low` true if one deal can't plausibly reach $5,000. It then sits in a closed section at the bottom and is never sent unless ticked.
+- `hold` (optional) a reason to keep the item off the page.
 - `role` `payer` if they would pay Brock, `source` if they have the lead, goods or customer.
 - `score` 0 to 100. `topic` finishes the sentence "I wrote on January 5 about ...".
 - `after` (optional) the `key` of another item in your file. This item stays locked on the page until that one is marked agreed, then unlocks at once.
@@ -45,4 +50,4 @@ Missing `{{NAME}}`, `{{ADDRESS}}`, "business solicitation" or "won't write again
 - Licence risk: leave out anything where an unlicensed person can't be paid, and say so in your reply to Brock.
 
 ## Limits
-Ten emails and five calls per lane a day, 25 emails in total. One follow-up after 7 days. A "no" to one lane blocks that company in all lanes.
+Twenty emails per lane a day, 25 emails in total. One follow-up after 7 days. A "no" to one lane blocks that company in all lanes.

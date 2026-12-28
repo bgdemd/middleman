@@ -4,22 +4,23 @@
   "items": [
     {
       "key": "truelook-program",
-      "channel": "call",
+      "channel": "form",
       "role": "payer",
       "title": "TrueLook jobsite cameras",
       "company": "TrueLook",
       "to": "",
-      "phone": "833-878-3566",
-      "subject": "Call TrueLook about its referral program",
-      "body": "Ask for: whoever runs the referral program.\n\n\"Hi, my name is {{NAME}}. I'm an independent finder, not a customer. I'd like to refer builders through your referral program. Before I start: can someone like me take part, and may I contact builders by email and phone? What does the bonus pay by order size? How long does a referral stay credited to me? And can you email me those answers?\"\n\nWrite down the person's name and email. If they say no to outside finders, don't send the camera emails.",
-      "source": "https://www.truelook.com/referral-program",
+      "phone": "",
+      "subject": "Question about your referral program",
+      "body": "Hello,\n\nI'm an independent finder, not a customer. I'd like to refer builders through your referral program (https://www.truelook.com/referral-program).\n\nCould you tell me by email:\n1. Whether someone like me can take part\n2. Whether I may email builders one at a time and name TrueLook\n3. What the bonus pays by order size\n4. How long a referral stays credited to me\n\n{{NAME}}\nIndependent business finder\n{{ADDRESS}}\n\nThis is a business solicitation. If you would rather not hear from me, reply \"no thanks\" and I won't write again.",
+      "source": "https://www.truelook.com/get-a-quote",
       "why": [
         "Pays $200 when a referral completes a meeting, up to $5,000 in total",
-        "Make this call before sending any camera email",
         "The bonus rates above $200 aren't published"
       ],
-      "score": 98,
-      "topic": "your referral program"
+      "score": 40,
+      "topic": "your referral program",
+      "payout": "$200 a meeting. Larger bonuses up to $5,000 exist but aren't explained",
+      "low": true
     },
     {
       "key": "alconost-program",
@@ -37,8 +38,10 @@
         "Its page says it wants clients spending $20,000 to $100,000 a year",
         "No ready prospects yet"
       ],
-      "score": 95,
-      "topic": "your partner program"
+      "score": 80,
+      "topic": "your partner program",
+      "payout": "$2,000 to $10,000 in the first year on its usual $20,000 to $100,000 client. $5,000 needs a $50,000 client",
+      "low": false
     },
     {
       "key": "servicetitan-program",
@@ -55,8 +58,10 @@
         "Advertises $500 when a referred company attends a demo",
         "Its linked terms cover customers only, so get a written yes first"
       ],
-      "score": 90,
-      "topic": "your referral partner program"
+      "score": 70,
+      "topic": "your referral partner program",
+      "payout": "$500 a demo, and up to $10,000 if a company with 30 or more technicians signs. Its page describes this for customers, so you may not qualify",
+      "low": false
     },
     {
       "key": "artisan-pro-program",
@@ -74,46 +79,52 @@
         "20% is only about $35 a month on a three-person account",
         "Very new company with no independent track record found, so test with one or two demos"
       ],
-      "score": 84,
-      "topic": "your sales partner role"
+      "score": 20,
+      "topic": "your sales partner role",
+      "payout": "$100 a demo plus about $35 a month",
+      "low": true
     },
     {
       "key": "sourcepass-program",
-      "channel": "call",
+      "channel": "form",
       "role": "payer",
       "title": "Sourcepass managed IT",
       "company": "Sourcepass",
       "to": "",
-      "phone": "877-678-8080",
-      "subject": "Call Sourcepass about its referral reward",
-      "body": "Ask for: whoever handles referrals or partnerships.\n\n\"Hi, my name is {{NAME}}. I'm an independent finder, not a client. Your referral page lists rewards of $1,000 to $5,000. Can someone who isn't a client earn those? If so, may I contact companies by email and phone, and how long does a referral stay credited to me? Could you email me the terms?\"\n\nWrite down the person's name and email.",
-      "source": "https://sourcepass.com/referrals",
+      "phone": "",
+      "subject": "Referral reward for someone who isn't a client",
+      "body": "Hello,\n\nI'm an independent finder, not a client. Your referral page (https://sourcepass.com/referrals) lists rewards of $1,000 to $5,000.\n\nCould you tell me by email:\n1. Whether someone who isn't a client can earn them\n2. Whether I may write to companies myself, one at a time\n3. How long a referral stays credited to me\n4. When the reward is paid\n\n{{NAME}}\nIndependent business finder\n{{ADDRESS}}\n\nThis is a business solicitation. If you would rather not hear from me, reply \"no thanks\" and I won't write again.",
+      "source": "https://www.sourcepass.com/sales",
       "why": [
         "Pays $1,000 to $5,000 by company size, after the client's first monthly invoice",
         "Lists Massachusetts among its locations",
         "Doesn't say whether non-clients qualify"
       ],
-      "score": 88,
-      "topic": "your referral reward"
+      "score": 78,
+      "topic": "your referral reward",
+      "payout": "$5,000 for a client with 100 or more users, less for smaller ones",
+      "low": false
     },
     {
       "key": "all-energy-solar-program",
-      "channel": "call",
+      "channel": "form",
       "role": "payer",
       "title": "All Energy Solar (commercial)",
       "company": "All Energy Solar",
       "to": "",
-      "phone": "1-800-620-3370",
-      "subject": "Call All Energy Solar about commercial referrals",
-      "body": "Ask for: the commercial team.\n\n\"Hi, my name is {{NAME}}. I'm an independent finder, not a customer. I'm calling about your commercial referral rewards of $1,000 to $5,000. Can someone like me take part? Do you install commercial systems in Massachusetts? Do the 2026 rates continue in 2027, and when are they paid? Could you email me the terms?\"\n\nWrite down the person's name and email.",
-      "source": "https://www.allenergysolar.com/resources/commercial-referral-program-2026/",
+      "phone": "",
+      "subject": "Commercial referral rewards",
+      "body": "Hello,\n\nI'm an independent finder, not a customer. I'm writing about your commercial referral rewards of $1,000 to $5,000 (https://www.allenergysolar.com/resources/commercial-referral-program-2026/).\n\nCould you tell me by email:\n1. Whether someone like me can take part\n2. Whether you install commercial systems in Massachusetts\n3. Whether the 2026 rates continue in 2027, and when they are paid\n\n{{NAME}}\nIndependent business finder\n{{ADDRESS}}\n\nThis is a business solicitation. If you would rather not hear from me, reply \"no thanks\" and I won't write again.",
+      "source": "https://www.allenergysolar.com/company/contact-us/",
       "why": [
         "Pays $1,000, $2,500 or $5,000 by system size",
         "Slow: a partner page says the check comes about a month after installation",
         "2027 rates not confirmed"
       ],
-      "score": 72,
-      "topic": "your commercial referral rewards"
+      "score": 68,
+      "topic": "your commercial referral rewards",
+      "payout": "$5,000 on its largest systems, less on smaller ones",
+      "low": false
     },
     {
       "key": "decode-program",
@@ -130,28 +141,32 @@
         "10% of paid invoices for 12 months; its $100,000 minimum would pay $10,000",
         "Slow, and needs contacts among executives"
       ],
-      "score": 65,
-      "topic": "your referral partnership"
+      "score": 96,
+      "topic": "your referral partnership",
+      "payout": "$10,000 on its smallest $100,000 project (10%)",
+      "low": false
     },
     {
       "key": "erland-newton-cameras",
-      "channel": "call",
+      "channel": "form",
       "role": "source",
       "title": "Erland Construction (Newton senior living)",
       "company": "Erland Construction",
       "to": "",
       "phone": "781-272-9440",
-      "subject": "Call Erland about jobsite cameras",
-      "body": "Call TrueLook first.\n\nAsk for: whoever chooses jobsite cameras for the Sunrise Senior Living project in Newton.\n\n\"Hi, my name is {{NAME}}. I'm independent, and I'm calling to offer an introduction to TrueLook, a jobsite camera company. They pay me $200 if you take a meeting, and more if you buy. You pay me nothing. Have you already chosen cameras for the Newton job?\"\n\nIf they're interested: \"May I share your name and work email with TrueLook?\" Write down both. If they say no, press They said no.",
-      "source": "https://nerej.com/erland-selected-for-new-sunrise-senior-living-community",
+      "subject": "Jobsite camera",
+      "body": "Parked.\n\n{{NAME}}\nIndependent business finder\n{{ADDRESS}}\n\nThis is a business solicitation. If you would rather not hear from me, reply \"no thanks\" and I won't write again.",
+      "source": "https://www.erland.com",
       "why": [
         "Selected in November for a 108,000 sq ft, 22-month private project",
-        "No camera vendor seen, but not ruled out",
-        "Call TrueLook first"
+        "No camera vendor seen, but not ruled out"
       ],
       "score": 80,
       "topic": "",
-      "after": "truelook-program"
+      "after": "truelook-program",
+      "payout": "$200 if they meet TrueLook. A larger bonus is possible but not explained",
+      "low": true,
+      "hold": "can only be phoned, so it is parked"
     },
     {
       "key": "brx-lebanon-cameras",
@@ -168,12 +183,13 @@
         "$55 million package closed in September; first phase of a 26-acre housing project is under construction",
         "The address is on BRX's own contact page, though on a sister domain",
         "Pays $200 if they meet TrueLook",
-        "No camera vendor seen, but not ruled out",
-        "Call TrueLook first"
+        "No camera vendor seen, but not ruled out"
       ],
       "score": 78,
       "topic": "a jobsite camera for The Brickyard",
-      "after": "truelook-program"
+      "after": "truelook-program",
+      "payout": "$200 if they meet TrueLook. A larger bonus is possible but not explained",
+      "low": true
     },
     {
       "key": "lonicera-greenwich-cameras",
@@ -190,12 +206,13 @@
         "Groundbreaking reported October 2 on a 120-unit building due in 2028",
         "Developed with the town's housing trust, so ask whether public money limits referral fees",
         "Pays $200 if they meet TrueLook",
-        "No camera vendor seen, but not ruled out",
-        "Call TrueLook first"
+        "No camera vendor seen, but not ruled out"
       ],
       "score": 70,
       "topic": "a jobsite camera for Benedict Court",
-      "after": "truelook-program"
+      "after": "truelook-program",
+      "payout": "$200 if they meet TrueLook. A larger bonus is possible but not explained",
+      "low": true
     },
     {
       "key": "callahan-norwood-cameras",
@@ -212,12 +229,13 @@
         "145 apartments, due late 2027",
         "Broke ground in June, so cameras may already be up",
         "Pays $200 if they meet TrueLook",
-        "No camera vendor seen, but not ruled out",
-        "Call TrueLook first"
+        "No camera vendor seen, but not ruled out"
       ],
       "score": 56,
       "topic": "a jobsite camera for the Lenox Street project",
-      "after": "truelook-program"
+      "after": "truelook-program",
+      "payout": "$200 if they meet TrueLook. A larger bonus is possible but not explained",
+      "low": true
     },
     {
       "key": "lauring-lodge-cameras",
@@ -234,12 +252,13 @@
         "Announced December 4, on a remote property",
         "Small job, so the budget may be thin",
         "Pays $200 if they meet TrueLook",
-        "No camera vendor seen, but not ruled out",
-        "Call TrueLook first"
+        "No camera vendor seen, but not ruled out"
       ],
       "score": 58,
       "topic": "a jobsite camera for the East Lodge project",
-      "after": "truelook-program"
+      "after": "truelook-program",
+      "payout": "$200 if they meet TrueLook. A larger bonus is possible but not explained",
+      "low": true
     },
     {
       "key": "elberon-elizabeth-cameras",
@@ -256,12 +275,13 @@
         "Broke ground this fall on a 146,000 sq ft building",
         "Goes to the development manager's address on Elberon's contact page",
         "Pays $200 if they meet TrueLook",
-        "No camera vendor seen, but not ruled out",
-        "Call TrueLook first"
+        "No camera vendor seen, but not ruled out"
       ],
       "score": 76,
       "topic": "a jobsite camera for the FreezPak project",
-      "after": "truelook-program"
+      "after": "truelook-program",
+      "payout": "$200 if they meet TrueLook. A larger bonus is possible but not explained",
+      "low": true
     }
   ]
 }

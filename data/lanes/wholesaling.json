@@ -1,0 +1,228 @@
+{
+  "lane": "wholesaling",
+  "name": "Real estate wholesaling",
+  "items": [
+    {
+      "key": "flash-home-buyers-criteria",
+      "channel": "email",
+      "role": "payer",
+      "title": "Flash Home Buyers",
+      "company": "Flash Home Buyers",
+      "to": "Info@FlashHomeBuyers.com",
+      "phone": "",
+      "subject": "What houses do you buy from wholesalers?",
+      "body": "Hello,\n\nYour partnerships page says you welcome opportunities from wholesalers in Greater Houston. I'm an individual based in Massachusetts, new to this, and not a licensed agent. My plan is to sign a purchase contract as the buyer and assign that contract for a fee, with written disclosure to the owner and to you. I don't have a property under contract today. I'd rather learn what you want first.\n\nCould you tell me by email:\n1. Do you take a contract by assignment, and do you close with your own money?\n2. Which zip codes, size and price range do you want most?\n3. How do you set your top price, for example a percentage of the repaired value less repairs?\n4. What do you need to see to decide, and how fast can you answer in writing?\n5. Can you give proof of funds that I may show a listing agent, with your name on it?\n6. How large a deposit do you put down when you take an assignment?\n\nEmail works best for me.\n\nThanks,\n{{NAME}}\n{{ADDRESS}}\n\nThis is a business solicitation. If you would rather not hear from me, reply \"no thanks\" and I won't write again.",
+      "source": "https://flashhomebuyers.com/partnerships/",
+      "why": [
+        "Asks Houston wholesalers for deals",
+        "Publishes what it buys: repaired value under $600,000, built 1940 or later",
+        "Doesn't say if it takes assignments, so the email asks"
+      ],
+      "score": 90,
+      "topic": "the houses you buy from wholesalers",
+      "payout": "Unknown: your fee is whatever a buyer pays above your contract price"
+    },
+    {
+      "key": "absolute-properties-criteria",
+      "channel": "email",
+      "role": "payer",
+      "title": "Absolute Properties",
+      "company": "Absolute Properties",
+      "to": "info@absolutepropertieshtx.com",
+      "phone": "",
+      "subject": "What houses do you buy from wholesalers?",
+      "body": "Hello,\n\nYour wholesaler page says you buy contracts and off-market deals in Houston. I'm an individual based in Massachusetts, new to this, and not a licensed agent. My plan is to sign a purchase contract as the buyer and assign that contract for a fee, with written disclosure to the owner and to you. I don't have a property under contract today. I'd rather learn what you want first.\n\nCould you tell me by email:\n1. Do you take a contract by assignment, and do you close with your own money?\n2. Which zip codes, size and price range do you want most?\n3. How do you set your top price, for example a percentage of the repaired value less repairs?\n4. What do you need to see to decide, and how fast can you answer in writing?\n5. Can you give proof of funds that I may show a listing agent, with your name on it?\n6. How large a deposit do you put down when you take an assignment?\n\nEmail works best for me.\n\nThanks,\n{{NAME}}\n{{ADDRESS}}\n\nThis is a business solicitation. If you would rather not hear from me, reply \"no thanks\" and I won't write again.",
+      "source": "https://www.absolutepropertieshtx.com/wholesalers",
+      "why": [
+        "Says it buys contracts and fixer-uppers in Houston",
+        "Calls itself a direct end buyer",
+        "Price rules aren't on the page"
+      ],
+      "score": 88,
+      "topic": "the houses you buy from wholesalers",
+      "payout": "Unknown: your fee is whatever a buyer pays above your contract price"
+    },
+    {
+      "key": "direct-home-buyers-criteria",
+      "channel": "email",
+      "role": "payer",
+      "title": "Direct Home Buyers USA",
+      "company": "Direct Home Buyers USA",
+      "to": "info@directhomebuyersusa.com",
+      "phone": "",
+      "subject": "What houses do you buy from wholesalers?",
+      "body": "Hello,\n\nYour opportunities page says you can close with cash on assignments in Arizona. I'm an individual based in Massachusetts, new to this, and not a licensed agent. My plan is to sign a purchase contract as the buyer and assign that contract for a fee, with written disclosure to the owner and to you. I don't have a property under contract today. I'd rather learn what you want first.\n\nCould you tell me by email:\n1. Do you take a contract by assignment, and do you close with your own money?\n2. Which zip codes, size and price range do you want most?\n3. How do you set your top price, for example a percentage of the repaired value less repairs?\n4. What do you need to see to decide, and how fast can you answer in writing?\n5. Can you give proof of funds that I may show a listing agent, with your name on it?\n6. How large a deposit do you put down when you take an assignment?\n\nEmail works best for me.\n\nThanks,\n{{NAME}}\n{{ADDRESS}}\n\nThis is a business solicitation. If you would rather not hear from me, reply \"no thanks\" and I won't write again.",
+      "source": "https://www.directhomebuyersusa.com/opportunities",
+      "why": [
+        "Arizona buyer that accepts assignments in writing",
+        "Says it answers every submission within 24 hours",
+        "No price limits published"
+      ],
+      "score": 89,
+      "topic": "the houses you buy from wholesalers",
+      "payout": "Unknown: your fee is whatever a buyer pays above your contract price"
+    },
+    {
+      "key": "mck-investment-criteria",
+      "channel": "email",
+      "role": "payer",
+      "title": "MCK Investment LLC",
+      "company": "MCK Investment LLC",
+      "to": "matthew@mckinvestmentllc.com",
+      "phone": "",
+      "subject": "What houses do you buy from wholesalers?",
+      "body": "Hello,\n\nYour site invites wholesalers to send Arizona homes, mostly from $100,000 to $500,000. I'm an individual based in Massachusetts, new to this, and not a licensed agent. My plan is to sign a purchase contract as the buyer and assign that contract for a fee, with written disclosure to the owner and to you. I don't have a property under contract today. I'd rather learn what you want first.\n\nCould you tell me by email:\n1. Do you take a contract by assignment, and do you close with your own money?\n2. Which zip codes, size and price range do you want most?\n3. How do you set your top price, for example a percentage of the repaired value less repairs?\n4. What do you need to see to decide, and how fast can you answer in writing?\n5. Can you give proof of funds that I may show a listing agent, with your name on it?\n6. How large a deposit do you put down when you take an assignment?\n\nEmail works best for me.\n\nThanks,\n{{NAME}}\n{{ADDRESS}}\n\nThis is a business solicitation. If you would rather not hear from me, reply \"no thanks\" and I won't write again.",
+      "source": "https://www.mckinvestmentllc.com/submit-a-deal/",
+      "why": [
+        "Buys in Phoenix and Tucson, mostly $100,000 to $500,000",
+        "Invites wholesalers",
+        "Doesn't say if it takes assignments"
+      ],
+      "score": 78,
+      "topic": "the houses you buy from wholesalers",
+      "payout": "Unknown: your fee is whatever a buyer pays above your contract price"
+    },
+    {
+      "key": "az-9618-n-13th-ave",
+      "channel": "email",
+      "role": "source",
+      "title": "9618 N 13th Avenue, Phoenix (MLS 7116635)",
+      "company": "Barrett Real Estate",
+      "to": "info@barrettre.com",
+      "phone": "",
+      "subject": "Is this listing open to an assignable contract? 9618 N 13th Avenue",
+      "body": "Hello,\n\nI'm writing about your listing at 9618 N 13th Avenue, Phoenix (MLS 7116635), asking $235,000. Could you pass this to the listing agent? I'm an individual based in Massachusetts. I'm not a licensed agent and I don't represent anyone.\n\nI want to be clear about how I work. I would sign as the buyer and then try to assign my contract to a cash buyer for a fee. I would tell the owner that in writing before anything is signed. I might not find someone to take it over, so any contract would need a set date by which I could cancel. This is a question, not an offer.\n\nWould the owner consider that? If so, could you tell me by email:\n1. Is the property still available, and may a buyer assign the contract?\n2. What repairs does it need, and are there recent photos or an inspection report?\n3. Are there any tenants, liens, code violations or title problems?\n4. What proof of funds and deposit does the owner want with an offer?\n5. What recent nearby sales would you look at?\n\nIf assignment is not welcome, a one-line no is fine.\n\nThanks,\n{{NAME}}\n{{ADDRESS}}\n\nThis is a business solicitation. If you would rather not hear from me, reply \"no thanks\" and I won't write again.",
+      "source": "https://www.immovingtoarizona.com/property/7116635/",
+      "why": [
+        "Listing says as-is and cash only",
+        "11 days on market when read",
+        "Office inbox: listing agent isn't named"
+      ],
+      "score": 82,
+      "topic": "your listing at 9618 N 13th Avenue",
+      "payout": "Unknown until a cash buyer prices it. You could lose a deposit if no buyer takes over the contract",
+      "after": "direct-home-buyers-criteria"
+    },
+    {
+      "key": "az-3112-w-taylor-st",
+      "channel": "email",
+      "role": "source",
+      "title": "3112 W Taylor Street, Phoenix (MLS 7114749)",
+      "company": "Gentry Real Estate",
+      "to": "natalie@azflip.com",
+      "phone": "",
+      "subject": "Is this listing open to an assignable contract? 3112 W Taylor Street",
+      "body": "Hello,\n\nI'm writing about your listing at 3112 W Taylor Street, Phoenix (MLS 7114749), asking $279,000. If this isn't your listing, could you point me to the right agent? I'm an individual based in Massachusetts. I'm not a licensed agent and I don't represent anyone.\n\nI want to be clear about how I work. I would sign as the buyer and then try to assign my contract to a cash buyer for a fee. I would tell the owner that in writing before anything is signed. I might not find someone to take it over, so any contract would need a set date by which I could cancel. This is a question, not an offer.\n\nWould the owner consider that? If so, could you tell me by email:\n1. Is the property still available, and may a buyer assign the contract?\n2. What repairs does it need, and are there recent photos or an inspection report?\n3. Are there any tenants, liens, code violations or title problems?\n4. What proof of funds and deposit does the owner want with an offer?\n5. What recent nearby sales would you look at?\n\nIf assignment is not welcome, a one-line no is fine.\n\nThanks,\n{{NAME}}\n{{ADDRESS}}\n\nThis is a business solicitation. If you would rather not hear from me, reply \"no thanks\" and I won't write again.",
+      "source": "https://www.immovingtoarizona.com/property/7114749/",
+      "why": [
+        "Listing says investor special",
+        "Agent matched by the listing's phone number, so confirm"
+      ],
+      "score": 70,
+      "topic": "your listing at 3112 W Taylor Street",
+      "payout": "Unknown until a cash buyer prices it. You could lose a deposit if no buyer takes over the contract",
+      "after": "direct-home-buyers-criteria"
+    },
+    {
+      "key": "az-2664-n-43rd-ave-d",
+      "channel": "email",
+      "role": "source",
+      "title": "2664 N 43rd Avenue Unit D, Phoenix (MLS 7110319)",
+      "company": "AZ Prime Property Management",
+      "to": "info@azprimepropertymanagement.com",
+      "phone": "",
+      "subject": "Is this listing open to an assignable contract? 2664 N 43rd Avenue Unit D",
+      "body": "Hello,\n\nI'm writing about your listing at 2664 N 43rd Avenue Unit D, Phoenix (MLS 7110319), asking $117,000. Could you pass this to the listing agent? I'm an individual based in Massachusetts. I'm not a licensed agent and I don't represent anyone.\n\nI want to be clear about how I work. I would sign as the buyer and then try to assign my contract to a cash buyer for a fee. I would tell the owner that in writing before anything is signed. I might not find someone to take it over, so any contract would need a set date by which I could cancel. This is a question, not an offer.\n\nWould the owner consider that? If so, could you tell me by email:\n1. Is the property still available, and may a buyer assign the contract?\n2. What repairs does it need, and are there recent photos or an inspection report?\n3. Are there any tenants, liens, code violations or title problems?\n4. What proof of funds and deposit does the owner want with an offer?\n5. What recent nearby sales would you look at?\n\nIf assignment is not welcome, a one-line no is fine.\n\nThanks,\n{{NAME}}\n{{ADDRESS}}\n\nThis is a business solicitation. If you would rather not hear from me, reply \"no thanks\" and I won't write again.",
+      "source": "https://www.immovingtoarizona.com/property/7110319/",
+      "why": [
+        "Listing says investor special, 32 days on market",
+        "Tenant in place and possible HOA rules"
+      ],
+      "score": 66,
+      "topic": "your listing at 2664 N 43rd Avenue Unit D",
+      "payout": "Unknown until a cash buyer prices it. You could lose a deposit if no buyer takes over the contract",
+      "after": "direct-home-buyers-criteria"
+    },
+    {
+      "key": "tx-3210-mckinley-ave",
+      "channel": "email",
+      "role": "source",
+      "title": "3210 McKinley Ave, Fort Worth",
+      "company": "Helen Painter Group",
+      "to": "melanie@helenpainter.com",
+      "phone": "",
+      "subject": "Is this listing open to an assignable contract? 3210 McKinley Ave",
+      "body": "Hello Melanie,\n\nI'm writing about your listing at 3210 McKinley Ave, Fort Worth, asking $185,000. I'm an individual based in Massachusetts. I'm not a licensed agent and I don't represent anyone.\n\nI want to be clear about how I work. I would sign as the buyer and then try to assign my contract to a cash buyer for a fee. I would tell the owner that in writing before anything is signed. I might not find someone to take it over, so any contract would need a set date by which I could cancel. This is a question, not an offer.\n\nWould the owner consider that? If so, could you tell me by email:\n1. Is the property still available, and may a buyer assign the contract?\n2. What repairs does it need, and are there recent photos or an inspection report?\n3. Are there any tenants, liens, code violations or title problems?\n4. What proof of funds and deposit does the owner want with an offer?\n5. What recent nearby sales would you look at?\n\nIf assignment is not welcome, a one-line no is fine.\n\nThanks,\n{{NAME}}\n{{ADDRESS}}\n\nThis is a business solicitation. If you would rather not hear from me, reply \"no thanks\" and I won't write again.",
+      "source": "https://www.houzeo.com/homes/3210-mckinley-ave-fort-worth-tx-76106/hzid_c7e80622",
+      "why": [
+        "Listing says fixer-upper, sold as-is",
+        "Was under contract on December 21 and came back"
+      ],
+      "score": 80,
+      "topic": "your listing at 3210 McKinley Ave",
+      "payout": "Unknown until a cash buyer prices it. You could lose a deposit if no buyer takes over the contract",
+      "after": "flash-home-buyers-criteria"
+    },
+    {
+      "key": "tx-6718-weston-st",
+      "channel": "email",
+      "role": "source",
+      "title": "6718 Weston St, Houston",
+      "company": "Lion Drive Realty",
+      "to": "eric@susprod.com",
+      "phone": "",
+      "subject": "Is this listing open to an assignable contract? 6718 Weston St",
+      "body": "Hello,\n\nI'm writing about your listing at 6718 Weston St, Houston, asking $99,000. Could you pass this to Keaton Reed, the listing agent? I'm an individual based in Massachusetts. I'm not a licensed agent and I don't represent anyone.\n\nI want to be clear about how I work. I would sign as the buyer and then try to assign my contract to a cash buyer for a fee. I would tell the owner that in writing before anything is signed. I might not find someone to take it over, so any contract would need a set date by which I could cancel. This is a question, not an offer.\n\nWould the owner consider that? If so, could you tell me by email:\n1. Is the property still available, and may a buyer assign the contract?\n2. What repairs does it need, and are there recent photos or an inspection report?\n3. Are there any tenants, liens, code violations or title problems?\n4. What proof of funds and deposit does the owner want with an offer?\n5. What recent nearby sales would you look at?\n\nIf assignment is not welcome, a one-line no is fine.\n\nThanks,\n{{NAME}}\n{{ADDRESS}}\n\nThis is a business solicitation. If you would rather not hear from me, reply \"no thanks\" and I won't write again.",
+      "source": "https://www.houzeo.com/homes/6718-weston-st-houston-tx-77021/hzid_bf4a8eff",
+      "why": [
+        "Houston, as-is, needs renovation",
+        "Listing last updated December 3, so it may be gone",
+        "Brokerage address, not the agent's own"
+      ],
+      "score": 72,
+      "topic": "your listing at 6718 Weston St",
+      "payout": "Unknown until a cash buyer prices it. You could lose a deposit if no buyer takes over the contract",
+      "after": "flash-home-buyers-criteria"
+    },
+    {
+      "key": "tx-13311-mystic-wood-dr",
+      "channel": "email",
+      "role": "source",
+      "title": "13311 Mystic Wood Dr, Houston",
+      "company": "NB Elite Realty",
+      "to": "info@nbeliterealty.com",
+      "phone": "",
+      "subject": "Is this listing open to an assignable contract? 13311 Mystic Wood Dr",
+      "body": "Hello,\n\nI'm writing about your listing at 13311 Mystic Wood Dr, Houston, asking $170,000. Could you pass this to Ryan Felix, the listing agent? I'm an individual based in Massachusetts. I'm not a licensed agent and I don't represent anyone.\n\nI want to be clear about how I work. I would sign as the buyer and then try to assign my contract to a cash buyer for a fee. I would tell the owner that in writing before anything is signed. I might not find someone to take it over, so any contract would need a set date by which I could cancel. This is a question, not an offer.\n\nWould the owner consider that? If so, could you tell me by email:\n1. Is the property still available, and may a buyer assign the contract?\n2. What repairs does it need, and are there recent photos or an inspection report?\n3. Are there any tenants, liens, code violations or title problems?\n4. What proof of funds and deposit does the owner want with an offer?\n5. What recent nearby sales would you look at?\n\nIf assignment is not welcome, a one-line no is fine.\n\nThanks,\n{{NAME}}\n{{ADDRESS}}\n\nThis is a business solicitation. If you would rather not hear from me, reply \"no thanks\" and I won't write again.",
+      "source": "https://www.houzeo.com/homes/13311-mystic-wood-dr-houston-tx-77038/hzid_5d5e76ec",
+      "why": [
+        "Houston, sold as-is",
+        "Repairs aren't described"
+      ],
+      "score": 62,
+      "topic": "your listing at 13311 Mystic Wood Dr",
+      "payout": "Unknown until a cash buyer prices it. You could lose a deposit if no buyer takes over the contract",
+      "after": "flash-home-buyers-criteria"
+    },
+    {
+      "key": "tx-3829-winfield-ave",
+      "channel": "email",
+      "role": "source",
+      "title": "3829 Winfield Ave, Fort Worth",
+      "company": "OnePlus Realty Group",
+      "to": "info@oneplusrealtygroup.com",
+      "phone": "",
+      "subject": "Is this listing open to an assignable contract? 3829 Winfield Ave",
+      "body": "Hello,\n\nI'm writing about your listing at 3829 Winfield Ave, Fort Worth, asking $150,000. Could you pass this to Jesus Castillo, the listing agent? I'm an individual based in Massachusetts. I'm not a licensed agent and I don't represent anyone.\n\nI want to be clear about how I work. I would sign as the buyer and then try to assign my contract to a cash buyer for a fee. I would tell the owner that in writing before anything is signed. I might not find someone to take it over, so any contract would need a set date by which I could cancel. This is a question, not an offer.\n\nWould the owner consider that? If so, could you tell me by email:\n1. Is the property still available, and may a buyer assign the contract?\n2. What repairs does it need, and are there recent photos or an inspection report?\n3. Are there any tenants, liens, code violations or title problems?\n4. What proof of funds and deposit does the owner want with an offer?\n5. What recent nearby sales would you look at?\n\nIf assignment is not welcome, a one-line no is fine.\n\nThanks,\n{{NAME}}\n{{ADDRESS}}\n\nThis is a business solicitation. If you would rather not hear from me, reply \"no thanks\" and I won't write again.",
+      "source": "https://www.houzeo.com/homes/3829-winfield-ave-fort-worth-tx-76109/hzid_eabc2970",
+      "why": [
+        "Pitched to investors for renovation or rental",
+        "May be an investor resale: a sale shows on December 22"
+      ],
+      "score": 58,
+      "topic": "your listing at 3829 Winfield Ave",
+      "payout": "Unknown until a cash buyer prices it. You could lose a deposit if no buyer takes over the contract",
+      "after": "flash-home-buyers-criteria"
+    }
+  ]
+}

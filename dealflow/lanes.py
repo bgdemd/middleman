@@ -8,8 +8,8 @@ from pathlib import Path
 from . import drafts
 from .data import EMAIL, PRESS, slug
 
-KINDS = {"email": "lane_email", "form": "lane_form", "call": "lane_call"}
-NEEDED = ("key", "channel", "role", "title", "company", "subject", "body", "source", "why", "score")
+KINDS = {"email": "lane_email", "form": "lane_form"}  # nothing here may ask for a phone call
+NEEDED = ("key", "channel", "role", "title", "company", "subject", "body", "source", "why", "score", "payout")
 
 
 def load_lanes(folder):
@@ -51,20 +51,19 @@ def _item(lane, name, d):
     if d["role"] not in ("payer", "source"):
         raise ValueError("role must be payer or source")
     to, phone = d.get("to") or "", d.get("phone") or ""
-    texts = (to, phone, d["key"], d["title"], d["company"], d["subject"], d["body"], d["source"], d.get("topic") or "")
+    texts = (to, phone, d["key"], d["title"], d["company"], d["subject"], d["body"], d["source"], d.get("topic") or "", d["payout"], d.get("hold") or "")
     if not all(isinstance(t, str) for t in texts):
-        raise ValueError("key, title, company, to, phone, subject, body, source and topic must be text")
+        raise ValueError("key, title, company, to, phone, subject, body, source, topic, payout and hold must be text")
     if kind == "lane_email" and (not EMAIL.match(to) or PRESS.search(to.split("@")[0])):
         raise ValueError(f"bad or press-only email {to!r}")
-    if kind == "lane_call" and not phone:
-        raise ValueError("a call needs a phone")
     if not d["source"].startswith("https://"):
         raise ValueError("source must be an https link")
     if not isinstance(d["why"], list) or not 0 <= d["score"] <= 100:
         raise ValueError("why must be a list and score 0 to 100")
-    issues = drafts.problems("call" if kind == "lane_call" else kind, d["subject"], d["body"])
+    issues = drafts.problems(kind, d["subject"], d["body"])
     if issues:
         raise ValueError("; ".join(issues))
     return {"id": f"{lane}-{slug(d['key'])}", "kind": kind, "lane": name, "role": d["role"], "title": d["title"], "to": to, "phone": phone,
             "score": d["score"], "why": [str(w) for w in d["why"]], "subject": d["subject"], "body": d["body"], "source": d["source"],
-            "topic": d.get("topic") or "", "plants": [], "companies": [d["company"]], "payer": "", "parent": ""}
+            "topic": d.get("topic") or "", "plants": [], "companies": [d["company"]], "payer": "", "parent": "",
+            "payout": d["payout"], "low": d.get("low") is True, **({"hold": d["hold"]} if d.get("hold") else {})}

@@ -11,7 +11,7 @@ from dealflow import drafts, fees, paperwork
 from dealflow.data import load, slug, usable_email
 from dealflow.lanes import load_lanes
 from dealflow.match import buyers_for
-from dealflow.queue import DAILY_NEW, DAILY_TOTAL, build, start_here
+from dealflow.queue import DAILY_NEW, DAILY_TOTAL, build
 
 HERE = Path(__file__).resolve().parent
 DATA = HERE / "fixtures"   # frozen, so new leads can't break tests
@@ -93,7 +93,7 @@ def test_opt_out_survives_a_new_contact_or_channel(leads):
 def test_phone_opt_out_covers_the_whole_company(leads):
     plants, payers = leads
     uni = [p for p in plants if p["company"] == "Silgan Unicep"]
-    state = act((uni[:1], payers), "call-", "opted_out")
+    state = act((uni[:1], payers), "form-", "opted_out")
     assert not plant_ids(build([dict(p, email="new@unicep.com") for p in uni], payers, state, [], TODAY)[0])
 
 
@@ -101,7 +101,7 @@ def test_changed_contact_does_not_restart_a_conversation(leads):
     plants, payers = leads
     state = act(leads, JL, "sent")
     moved = [dict(p, email="info@jlclark.com") if p["company"].startswith("J.L.") else p for p in plants]
-    assert not any(i["kind"] in ("plant_email", "call") and "J.L." in i["title"] for i in build(moved, payers, state, [], TODAY)[0])
+    assert not any(i["kind"] in ("plant_email", "plant_form") and "J.L." in i["title"] for i in build(moved, payers, state, [], TODAY)[0])
 
 
 def test_daily_cap_counts_what_was_already_sent(leads):
@@ -142,12 +142,12 @@ def test_introduction_needs_both_sides(leads):
     assert "J.L. Clark" in lead["body"] and lead["to"] == "acquisitions@kingsurplus.com" and "[ADD" in lead["body"]
 
 
-def test_introduction_after_a_call_and_to_a_form_only_buyer(leads):
+def test_introduction_after_a_web_form_and_to_a_form_only_buyer(leads):
     plants, payers = leads
     leads = ([dict(p, machinery={"electrical"}) if p["company"].startswith("Autokiniton") else p for p in plants], payers)
-    state = {**act(leads, "call-autokiniton", "agreed"), **act(leads, "terms-integrated", "agreed")}
+    state = {**act(leads, "form-autokiniton", "agreed"), **act(leads, "terms-integrated", "agreed")}
     (one,) = intros(leads, state)
-    assert one["kind"] == "introduction_form" and one["to"] == "" and "734-397-6300" in one["body"]
+    assert one["kind"] == "introduction_form" and one["to"] == "" and "autokiniton.com" in one["body"]
 
 
 def test_exclusive_buyer_never_shares_a_lead(leads):
@@ -247,12 +247,12 @@ def test_live_data_loads_and_every_message_is_clean():
     lanes, lane_problems = load_lanes(LIVE / "lanes")
     assert problems == [] and lane_problems == []
     for i in build(plants, payers, {}, [], TODAY, lanes)[0]:
-        assert drafts.problems(i["kind"].replace("lane_call", "call"), i["subject"], i["body"]) == []
+        assert drafts.problems(i["kind"], i["subject"], i["body"]) == []
 
 
 def lane_file(folder, lane="cars", n=1, **change):
     item = {"key": "k", "channel": "email", "role": "payer", "title": "Acme", "company": "Acme", "to": "info@acme0.com", "subject": "Terms",
-            "body": "Hello" + drafts.SIGN + drafts.OPT_OUT, "source": "https://acme.com", "why": ["x"], "score": 50, "topic": "your program"}
+            "body": "Hello" + drafts.SIGN + drafts.OPT_OUT, "source": "https://acme.com", "why": ["x"], "score": 50, "payout": "Unknown", "topic": "your program"}
     items = [{**item, "key": f"k{i}", "company": f"Acme{i}{lane}", "to": f"info@{lane}{i}.com", **change} for i in range(n)]
     (folder / f"{lane}.json").write_text(json.dumps({"lane": lane, "name": lane.title(), "items": items}))
     return load_lanes(folder)
@@ -267,7 +267,7 @@ def test_bad_lane_items_are_rejected(tmp_path, change):
 
 def test_lane_limits_and_total(tmp_path):
     for lane in ("cars", "sales", "homes"):
-        items, _ = lane_file(tmp_path, lane, 15)
+        items, _ = lane_file(tmp_path, lane, DAILY_NEW + 2)
     live, held = build([], [], {}, [], TODAY, items)
     assert len(live) == DAILY_TOTAL and max(sum(i["lane"] == n for i in live) for n in ("Cars", "Sales", "Homes")) == DAILY_NEW
 
@@ -285,7 +285,7 @@ def test_lane_opt_out_follow_up_and_shared_inbox(tmp_path):
 
 def test_retiring_owner_is_not_condoled(leads):
     base = dict(leads[0][0], signal="owner_run")
-    assert "sorry" not in drafts.plant_intro([base], TODAY)[1] + drafts.call_script(base)
+    assert "sorry" not in drafts.plant_intro([base], TODAY)[1]
 
 
 def test_no_in_one_lane_stops_equipment_follow_up(leads, tmp_path):
@@ -319,11 +319,6 @@ def test_broken_lane_file_is_reported(tmp_path, text):
     (tmp_path / "x.json").write_text(text)
     items, problems = load_lanes(tmp_path)
     assert items == [] and len(problems) == 1
-
-
-def test_same_phone_is_called_once(tmp_path):
-    items, _ = lane_file(tmp_path, n=2, channel="call", to="", phone="617-555-0100")
-    assert len(build([], [], {}, [], TODAY, items)[0]) == 1
 
 
 def cli(*args):
@@ -386,13 +381,24 @@ def test_after_must_name_another_key(tmp_path):
     assert [i.get("after") for i in items] == ["cars-k0"] and len(problems) == 1
 
 
-def test_start_here_puts_dated_then_unlocking_then_paying_first(leads, tmp_path):
-    items, _ = lane_file(tmp_path, n=2)
-    items[1]["after"] = items[0]["id"]
-    plants, payers = leads
-    soon = dict(plants[0], id="soon", company="Soon", email="info@soonshop.com", closing_date=TODAY + dt.timedelta(days=3), signal="owner_run", hold="")
-    past = dict(soon, id="past", company="Past", email="info@pastshop.com", closing_date=TODAY - dt.timedelta(days=3))
-    live, _ = build([*plants, soon, past], payers, {}, [], TODAY, items)
-    start = [s["id"] for s in start_here(live, [*plants, soon, past], {}, TODAY)]
-    assert start[0].startswith("plant-info-soonshop") and start[-2:] == [items[0]["id"], "terms-king-surplus"]
-    assert not any("pastshop" in s for s in start) and set(start) <= set(ids(live))
+def test_nothing_asks_for_a_phone_call(tmp_path):
+    plants, payers, _ = load(LIVE)
+    live, held = build(plants, payers, {}, [], TODAY, load_lanes(LIVE / "lanes")[0])
+    assert not [i["title"] for i in live if "call" in i["kind"] or i["subject"].lower().startswith("call ") or "Ask for:" in i["body"]]
+    assert any("can only be phoned" in h["reason"] for h in held)
+    assert lane_file(tmp_path, channel="call", phone="617-555-0100")[0] == []
+
+
+def test_low_payout_goes_last_and_takes_no_place(tmp_path):
+    good, _ = lane_file(tmp_path, "cars", 3, score=10)
+    low, _ = lane_file(tmp_path, "gems", DAILY_NEW + 9, score=99, low=True)
+    low = [i for i in low if i["lane"] == "Gems"]
+    live = build([], [], {}, [], TODAY, low + good)[0]
+    assert [i["low"] for i in live] == [False] * 3 + [True] * (DAILY_NEW + 9)
+
+
+def test_every_item_says_what_it_could_pay():
+    plants, payers, _ = load(LIVE)
+    live = build(plants, payers, {}, [], TODAY, load_lanes(LIVE / "lanes")[0])[0]
+    assert all(i["payout"] for i in live)
+    assert "$5,000 when it pays the seller $100,000" in ids(live)["terms-king-surplus"]["payout"]

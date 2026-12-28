@@ -89,17 +89,6 @@ def follow_up(subject, first_sent, topic="surplus equipment"):
     return "Re: " + subject, body + SIGN + OPT_OUT
 
 
-def call_script(plant, plants=None):
-    cities = " and ".join(sorted({x["city"] for x in plants or [plant]}))
-    word = plant.get("site_word") or ("plant" if " and " not in cities else "plants")
-    news = ("I read that you're winding down, and I wish you well" if plant.get("signal") == "owner_run"
-            else f"I read about the changes at the {cities} {word}, and I'm sorry for everyone affected")
-    return (f"Ask for: the person handling equipment at the {cities}, {plant['state']} {word}.\n\n"
-            f"\"Hi, my name is {NAME}. I'm an independent equipment finder. {news}. Is someone already handling the sale of the equipment? If not, I can introduce you to companies that "
-            "buy used machinery and whole plants. It costs you nothing. The buyer may pay me a finder's fee. Who's the right person, and what's the best "
-            "email for them?\"\n\nWrite down the name and email, and ask if it's fine to email them. If they say no, press They said no and nobody there is contacted again.")
-
-
 def buyer_lead(payer, plants, contact):
     """Sent only after the seller agrees and this buyer has confirmed terms."""
     lines = [f"- {p['company']}, {p['city']}, {p['state']}: {p['product']}. Public notice: {p['source_url']}" for p in plants]
@@ -129,8 +118,6 @@ BANNED = [
 def problems(kind, subject, body):
     """Reasons a message must not be queued. Empty means clean."""
     out = [why for pattern, why in BANNED if re.search(pattern, subject + "\n" + body, re.I)]
-    if kind == "call":
-        return out
     if NAME not in body or ADDRESS not in body:
         out.append("missing sender name or postal address")
     if "won't write again" not in body:

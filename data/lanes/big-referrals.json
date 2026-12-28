@@ -1,0 +1,106 @@
+{
+  "lane": "big-referrals",
+  "name": "Business sales and construction",
+  "items": [
+    {
+      "key": "acquisitions-direct-terms",
+      "channel": "email",
+      "role": "payer",
+      "title": "Acquisitions Direct",
+      "company": "Acquisitions Direct",
+      "to": "info@acquisitionsdirect.com",
+      "phone": "",
+      "subject": "Questions about your referral program",
+      "body": "Hello,\n\nYour partner page says you pay 15% of your commission when a referred online business sells, and that the average in 2025 was over $8,200.\n\nI'm an individual in Massachusetts with no company and no broker or securities licence. I would only introduce an owner who has agreed to hear from you, then step out. I wouldn't value the business, negotiate or handle money. Before I sign up, could you tell me:\n\n1. Can you pay someone like me, in Massachusetts, and are there states where you can't?\n2. Does it matter whether the deal is a sale of assets or a sale of shares?\n3. What is the smallest business you would take on, and what is your usual commission?\n4. How long does an introduction stay mine, and when are referrers paid?\n5. Do you allow me to email owners I don't already know, one at a time?\n\nIf it fits, please send the agreement for me to read.\n\n{{NAME}}\n{{ADDRESS}}\n\nThis is a business solicitation. If you would rather not hear from me, reply \"no thanks\" and I won't write again.",
+      "source": "https://acquisitionsdirect.com/partner/",
+      "why": [
+        "Publishes 15% of its commission",
+        "Says its 2025 average was over $8,200",
+        "Online businesses worth $250,000 to $30 million"
+      ],
+      "score": 85,
+      "topic": "your referral program",
+      "payout": "15% of its commission. It says its 2025 average was over $8,200"
+    },
+    {
+      "key": "website-properties-terms",
+      "channel": "email",
+      "role": "payer",
+      "title": "Website Properties",
+      "company": "Website Properties",
+      "to": "partners@websiteproperties.com",
+      "phone": "",
+      "subject": "Questions about your referral program",
+      "body": "Hello,\n\nYour referral page gives examples of $5,000 on a $500,000 sale and $33,750 on a $2,750,000 sale.\n\nI'm an individual in Massachusetts with no company and no broker or securities licence. I would only introduce an owner who has agreed to hear from you, then step out. I wouldn't value the business, negotiate or handle money. Before I sign up, could you tell me:\n\n1. Can you pay someone like me, in Massachusetts, and are there states where you can't?\n2. Does it matter whether the deal is a sale of assets or a sale of shares?\n3. What is the smallest business you would take on, and what is your usual commission?\n4. How long does an introduction stay mine, and when are referrers paid?\n5. Do you allow me to email owners I don't already know, one at a time?\n\nIf it fits, please send the agreement for me to read.\n\n{{NAME}}\n{{ADDRESS}}\n\nThis is a business solicitation. If you would rather not hear from me, reply \"no thanks\" and I won't write again.",
+      "source": "https://websiteproperties.com/referral-website-business-program/",
+      "why": [
+        "Its own example: $5,000 on a $500,000 sale",
+        "Pays within 10 business days of closing",
+        "Owner's permission required"
+      ],
+      "score": 80,
+      "topic": "your referral program",
+      "payout": "$5,000 on a $500,000 sale, from its own example"
+    },
+    {
+      "key": "tnt-mergers-terms",
+      "channel": "email",
+      "role": "payer",
+      "title": "TNT Mergers",
+      "company": "TNT Mergers",
+      "to": "gene@tntmergers.com",
+      "phone": "",
+      "subject": "Questions about your referral program",
+      "body": "Hello,\n\nYour referral page says you pay 10% of your commission when a referred owner's business sells.\n\nI'm an individual in Massachusetts with no company and no broker or securities licence. I would only introduce an owner who has agreed to hear from you, then step out. I wouldn't value the business, negotiate or handle money. Before I sign up, could you tell me:\n\n1. Can you pay someone like me, in Massachusetts, and are there states where you can't?\n2. Does it matter whether the deal is a sale of assets or a sale of shares?\n3. What is the smallest business you would take on, and what is your usual commission?\n4. How long does an introduction stay mine, and when are referrers paid?\n5. Do you allow me to email owners I don't already know, one at a time?\n\nIf it fits, please send the agreement for me to read.\n\n{{NAME}}\n{{ADDRESS}}\n\nThis is a business solicitation. If you would rather not hear from me, reply \"no thanks\" and I won't write again.",
+      "source": "https://tntmergers.com/refer-a-business/",
+      "why": [
+        "Its own example: $10,000 on a $100,000 commission",
+        "Takes most kinds of business",
+        "Lists 12 states it excludes; Massachusetts isn't one"
+      ],
+      "score": 75,
+      "topic": "your referral program",
+      "payout": "$10,000 on a $100,000 commission, from its own example"
+    },
+    {
+      "key": "website-closers-terms",
+      "channel": "email",
+      "role": "payer",
+      "title": "WebsiteClosers",
+      "company": "WebsiteClosers",
+      "to": "info@websiteclosers.com",
+      "phone": "",
+      "subject": "Questions about your referral program",
+      "body": "Hello,\n\nYour referral page says you pay a share of your commission when a referred owner's business sells, with 10% as the example.\n\nI'm an individual in Massachusetts with no company and no broker or securities licence. I would only introduce an owner who has agreed to hear from you, then step out. I wouldn't value the business, negotiate or handle money. Before I sign up, could you tell me:\n\n1. Can you pay someone like me, in Massachusetts, and are there states where you can't?\n2. Does it matter whether the deal is a sale of assets or a sale of shares?\n3. What is the smallest business you would take on, and what is your usual commission?\n4. How long does an introduction stay mine, and when are referrers paid?\n5. Do you allow me to email owners I don't already know, one at a time?\n\nIf it fits, please send the agreement for me to read.\n\n{{NAME}}\n{{ADDRESS}}\n\nThis is a business solicitation. If you would rather not hear from me, reply \"no thanks\" and I won't write again.",
+      "source": "https://www.websiteclosers.com/refer-a-business/",
+      "why": [
+        "Example rate is 10% of its commission",
+        "Pays on closing day",
+        "Digital businesses with positive cash flow"
+      ],
+      "score": 70,
+      "topic": "your referral program",
+      "payout": "About 10% of its commission, so $5,000 needs a $50,000 commission"
+    },
+    {
+      "key": "terrapin-construction-terms",
+      "channel": "email",
+      "role": "payer",
+      "title": "Terrapin Construction Group",
+      "company": "Terrapin Construction Group",
+      "to": "info@terrapincg.com",
+      "phone": "",
+      "subject": "Questions about your referral partner program",
+      "body": "Hello,\n\nYour referral page says you pay project-specific commissions on work you win, set in a written agreement. I'm an individual in Massachusetts with no company and no contractor's licence. I would introduce the owner of a private commercial project, with their permission, and step out. Before I look for projects, could you tell me:\n\n1. Would you accept someone like me, and what rate would you pay on a $1 million to $5 million project?\n2. Which kinds of project and which states do you most want?\n3. When would I be paid, and how long does an introduction stay mine?\n4. May I email project owners I don't already know, one at a time?\n\nI would leave out government projects.\n\n{{NAME}}\n{{ADDRESS}}\n\nThis is a business solicitation. If you would rather not hear from me, reply \"no thanks\" and I won't write again.",
+      "source": "https://terrapincg.com/referrals",
+      "why": [
+        "Pays monthly as the client is billed",
+        "Projects are generally $1 million to $30 million",
+        "No rate published; 1% is only its calculator's example"
+      ],
+      "score": 70,
+      "topic": "your referral partner program",
+      "payout": "Unknown until it names a rate"
+    }
+  ]
+}

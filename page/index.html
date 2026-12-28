@@ -27,30 +27,28 @@ button.main{background:var(--teal);color:var(--on)}button:disabled{opacity:.5;cu
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;color:var(--teal)}
 .msg{color:var(--claret);font-weight:600}a{color:var(--teal);overflow-wrap:anywhere}
-ul{margin:8px 0;padding-left:20px}pre{white-space:pre-wrap;font:inherit;margin:0}
+.fold{border-top:1px solid var(--line);margin-top:24px}.fold>summary{font-size:18px}.pay{font-weight:600;margin:8px 0 0}ul{margin:8px 0;padding-left:20px}pre{white-space:pre-wrap;font:inherit;margin:0}
 </style></head><body><main>
 <h1>Finder desk</h1>
 <p id="lead">Loading your queue…</p>
-<section><h2>Your details</h2><p class="soft">Commercial email law requires a real postal address in every message. A PO box works.</p>
+<section><h2>Send today's emails</h2><p class="soft">Email law requires your real name and a postal address in every message. A PO box works. You only enter them once.</p>
 <div class="grid"><label>Full name<input id="name" autocomplete="name"></label><label>Postal address<input id="address" autocomplete="street-address"></label></div>
-<div class="acts"><button id="save">Save details</button><span id="saved" class="soft" role="status"></span></div></section>
-<section id="first" hidden><h2>Start here</h2><p class="soft">The few most worth your time today, in order.</p><div id="start"></div></section>
-<section><h2>To approve</h2>
-<div id="lanes" class="acts" style="margin:0 0 12px" role="group" aria-label="Show one kind of deal"></div>
-<div class="bar"><button id="all" class="main" disabled>Send selected</button><button id="cancel" hidden>Cancel</button><span id="note" class="msg" role="status"></span></div><div id="todo"></div></section>
-<section><h2>Forms and calls</h2><p class="soft">These companies publish no usable email, so each needs a minute from you.</p><div id="manual"></div></section>
+<div class="bar"><button id="all" class="main" disabled>Send</button><button id="cancel" hidden>Cancel</button><span id="note" class="msg" role="status"></span></div>
+<div id="lanes" class="acts" role="group" aria-label="Show one kind of deal"></div><div id="todo"></div></section>
 <section><h2>In progress</h2><div class="acts"><button id="check">Check Gmail for replies</button><span id="checked" class="soft" role="status"></span></div><div id="moving"></div></section>
-<section><h2>Replies to use</h2><p class="soft">Written for equipment. After a "no", also press "They said no thanks" under In progress so that company is never contacted again.</p><div id="replies"></div></section>
-<section><h2>What an equipment deal could pay</h2><p>King Surplus is the one buyer here with a full published fee table. The fee depends on what it pays the seller, and is due only if a deal closes. King won't pay for a public notice alone. You earn it by getting the seller's yes, an equipment list and a direct introduction.</p>
-<div class="grid"><label>King pays the seller ($)<input id="paid" inputmode="numeric" value="250000"></label><div><span class="soft">Your fee</span><h2 id="fee" style="margin:0"></h2></div></div></section>
-<section><h2>Waiting on a contact or a match</h2><div id="held"></div></section>
+<details class="fold"><summary id="formsum">Optional: web forms</summary><p class="soft">These companies publish no email. Each one means pasting a message into their form, about a minute.</p><div id="manual"></div></details>
+<details class="fold"><summary id="lowsum">Low payout, under $5,000 a deal</summary><p class="soft">Left out of Send unless you tick them.</p><div id="low"></div></details>
+<details class="fold"><summary>Replies to use</summary><p class="soft">Written for equipment. After a "no", also press "They said no thanks" under In progress so that company is never contacted again.</p><div id="replies"></div></details>
+<details class="fold"><summary>What an equipment deal could pay</summary><p>King Surplus is the one buyer here with a full published fee table. The fee depends on what it pays the seller, and is due only if a deal closes. King won't pay for a public notice alone. You earn it by getting the seller's yes, an equipment list and a direct introduction.</p>
+<div class="grid"><label>King pays the seller ($)<input id="paid" inputmode="numeric" value="250000"></label><div><span class="soft">Your fee</span><h2 id="fee" style="margin:0"></h2></div></div></details>
+<details class="fold"><summary>Parked or waiting</summary><div id="held"></div></details>
 </main><script>{
 const $=i=>document.getElementById(i),el=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e};
-const EMAIL=['buyer_terms','plant_email','follow_up','introduction','lane_email'],isCall=i=>i.kind==='call'||i.kind==='lane_call',laneOf=i=>i.lane||'Equipment';
+const EMAIL=['buyer_terms','plant_email','follow_up','introduction','lane_email'],laneOf=i=>i.lane||'Equipment';
 let lane='';const shown=i=>!lane||laneOf(i)===lane;
 // Gmail certainly did not run for these. Any other failure is unclear and is never retried by itself.
 const NEVER=['needs_reauth','server_not_connected','selection_required','server_not_found','not_in_manifest','blocked_by_policy','self_only','approval_required','bad_request','not_granted','capability_disabled','capability_removed','consent_required','rate_limited'];
-let db,mcp,items=[],state={},board={},me={},edits={},off=new Set(),busy=false,armed=false,ready=false;
+let db,mcp,items=[],state={},board={},me={},edits={},off=new Set(),on=new Set(),busy=false,armed=false,ready=false;
 const st=i=>state[i.id]?.status||'ready';
 const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 const fill=t=>t.replaceAll('{{NAME}}',me.name||'[your name]').replaceAll('{{ADDRESS}}',me.address||'[your postal address]');
@@ -68,7 +66,7 @@ const dom=e=>(e||'').toLowerCase().split('@')[1]||'',tel=p=>(p||'').replace(/\D/
 const saidNo=i=>Object.values(state).some(s=>{if(s.status!=='opted_out'||!s.item)return false;const o=s.item,a=(i.to||'').toLowerCase(),b=(o.to||'').toLowerCase(),d=dom(b);
   return (a&&a===b)||(d&&!SHARED.includes(d)&&(dom(a)===d||dom(a).endsWith('.'+d)))||(tel(i.phone)&&tel(i.phone)===tel(o.phone))||(i.companies||[]).some(c=>(o.companies||[]).some(x=>firm(x)===firm(c)))||(i.plants||[]).some(x=>(o.plants||[]).includes(x))});
 // The same limits as the engine, checked again at the moment of sending.
-const PER_LANE=10,TOTAL=25,overLimit=i=>{const t=Object.values(state).filter(s=>s.sent_on===today()&&EMAIL.includes(s.item?.kind)&&s.status!=='ready');
+const PER_LANE=20,TOTAL=25,overLimit=i=>{const t=Object.values(state).filter(s=>s.sent_on===today()&&EMAIL.includes(s.item?.kind)&&s.status!=='ready');
   if(t.length>=TOTAL)return `That is ${TOTAL} emails today, the daily limit.`;
   return i.kind!=='introduction'&&t.filter(s=>s.item.kind!=='introduction'&&laneOf(s.item)===laneOf(i)).length>=PER_LANE?`That is ${PER_LANE} emails today for ${laneOf(i)}, the daily limit.`:''};
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
@@ -84,7 +82,7 @@ const compose=i=>'https://mail.google.com/mail/?view=cm&fs=1&to='+encodeURICompo
 
 async function send(i){
   const body=textOf(i);
-  if(!complete(body))throw new Error('Fill in any [ADD …] parts, save your name and postal address, and keep both plus the "no thanks" line in the message.');
+  if(!complete(body))throw new Error('Fill in any [ADD …] parts, enter your name and postal address, and keep both plus the "no thanks" line in the message.');
   await reload();
   if(st(i)!=='ready')throw new Error(i.title+' was already handled on another screen.');
   if(stopped(i))throw new Error(i.title+' replied or said no thanks, so nothing was sent.');
@@ -105,9 +103,11 @@ async function send(i){
   try{await put(i,{status:'sent',thread:String(r?.payload?.threadId||'')})}
   catch(e){throw new Error('The last email went out but was not recorded. Mark it "It was sent" under In progress.')}
   return true}
-const picked=()=>items.filter(i=>shown(i)&&EMAIL.includes(i.kind)&&st(i)==='ready'&&!stopped(i)&&!locked(i)&&!off.has(i.id)&&!textOf(i).includes('[ADD'));
+// Low-payout messages go out only if ticked by hand.
+const chosen=i=>i.low?on.has(i.id):!off.has(i.id);
+const picked=()=>items.filter(i=>shown(i)&&EMAIL.includes(i.kind)&&st(i)==='ready'&&!stopped(i)&&!locked(i)&&chosen(i)&&!textOf(i).includes('[ADD'));
 $('all').onclick=async()=>{
-  if(!okMe()){$('note').textContent='Save your name and postal address first.';$('name').focus();return}
+  if(!await saveMe())return;
   const list=picked();
   if(!armed){armed=true;$('note').textContent='';bar();return}
   armed=false;busy=true;draw();let n=0,capped=0;
@@ -116,28 +116,22 @@ $('all').onclick=async()=>{
   catch(e){$('note').textContent=`${n} sent, then stopped. ${e.message}`}
   busy=false;draw()};
 $('cancel').onclick=()=>{armed=false;bar()};
-function bar(){const n=picked().length;$('all').disabled=busy||!ready||!mcp||!n;$('all').textContent=armed?`Yes, send ${n} from my Gmail`:`Send ${n} selected`;$('cancel').hidden=!armed}
+function bar(){const n=picked().length;$('all').disabled=busy||!ready||!mcp||!n;$('all').textContent=armed?`Yes, send ${n} from my Gmail`:`Send ${n} email${n===1?'':'s'}`;$('cancel').hidden=!armed}
 
-const dial=i=>{const a=el('a',i.phone);a.href='tel:'+(tel(i.phone).length===10?'+1'+tel(i.phone):i.phone);return a};
-function contact(i){const d=el('div',null,'soft');[laneOf(i),i.to,i.phone&&dial(i)].filter(Boolean).forEach((x,n)=>d.append(...(n?[' · ']:[]),x));return d}
-function firstCard(f){const i=items.find(x=>x.id===f.id),c=el('article',null,'item'),a=el('div',null,'acts');c.append(el('h3',(isCall(i)?'Call ':EMAIL.includes(i.kind)?'Email ':'Fill in the form for ')+i.title),el('p',f.note,'soft'));
-  if(isCall(i)){const d=dial(i);d.textContent='Call '+i.phone;d.className='btn';a.append(d)}
-  a.append(btn(isCall(i)?'See the script':'See the message',b=>{lane='';armed=false;draw();const t=$('card-'+i.id),s=t?.querySelector('details');if(s)s.open=true;t?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'})}));c.append(a);return c}
-function head(i,box){const t=el('div',null,'top');if(box){const c=el('input');c.type='checkbox';c.checked=!off.has(i.id);c.id='pick-'+i.id;c.setAttribute('aria-label','Include '+i.title);c.disabled=busy;c.onchange=()=>{c.checked?off.delete(i.id):off.add(i.id);armed=false;bar()};t.append(c)}
-  const d=el('div');d.append(el('h3',i.title),contact(i));t.append(d);return t}
+function head(i,box){const t=el('div',null,'top');if(box){const c=el('input');c.type='checkbox';c.checked=chosen(i);c.id='pick-'+i.id;c.setAttribute('aria-label','Include '+i.title);c.disabled=busy;c.onchange=()=>{i.low?(c.checked?on.add(i.id):on.delete(i.id)):(c.checked?off.delete(i.id):off.add(i.id));armed=false;bar()};t.append(c)}
+  const d=el('div');d.append(el('h3',i.title),el('div',[laneOf(i),i.to].filter(Boolean).join(' · '),'soft'));if(i.payout)d.append(el('p','Could pay you: '+i.payout,'pay'));t.append(d);return t}
 function why(i){const u=el('ul',null,'soft');i.why.forEach(w=>u.append(el('li',w)));return u}
-function draft(i){const d=el('details'),s=el('summary',isCall(i)?'Read the script':'Read or edit the message');d.append(s,el('p',i.subject));
+function draft(i){const d=el('details'),s=el('summary','Read or edit the message');d.append(s,el('p',i.subject));
   const t=el('textarea');t.id='body-'+i.id;t.setAttribute('aria-label','Message to '+i.title);t.value=textOf(i);t.disabled=busy;t.oninput=()=>{edits[i.id]=t.value;armed=false;bar()};d.append(t);if(t.value.includes('[ADD'))d.append(el('p','Fill in the [ADD …] parts before this can be sent.','msg'));if(i.id in edits||t.value.includes('[ADD'))d.open=true;return d}
 const copy=i=>btn('Copy message',async b=>{await navigator.clipboard.writeText(textOf(i));b.textContent='Copied';b.disabled=false});
 function emailCard(i){const c=el('article',null,'item'),a=el('div',null,'acts');c.id='card-'+i.id;c.append(head(i,true),why(i),draft(i));
-  const o=link('Open in Gmail instead',compose(i));o.onclick=e=>{if(!complete(textOf(i))){e.preventDefault();$('note').textContent=okMe()?'Fill in the [ADD …] parts of the message first.':'Save your name and postal address first.';return}
+  const o=link('Open in Gmail instead',compose(i));o.onclick=e=>{if(!complete(textOf(i))){e.preventDefault();$('note').textContent=okMe()?'Fill in the [ADD …] parts of the message first.':'Enter your name and postal address first.';return}
     if(stopped(i)||locked(i)||overLimit(i)){e.preventDefault();$('note').textContent=locked(i)?i.title+' is waiting for another company to agree first.':overLimit(i)||i.title+' said no thanks.';return}
     o.href=compose(i);armed=false;setTimeout(()=>move(i,'opened',{sent_on:today()})().catch(x=>{$('note').textContent=x.message}),0)};
   a.append(o,btn('I sent it myself',move(i,'sent',{sent_on:today()})),btn('Skip',move(i,'skipped')),link('Source',i.source));c.append(a);return c}
 function manualCard(i){const c=el('article',null,'item'),a=el('div',null,'acts');c.id='card-'+i.id;c.append(head(i),why(i),draft(i));
-  if(isCall(i))a.append(btn('Called, they are open to it',move(i,'replied',{sent_on:today()})),btn('Called, no answer',move(i,'sent',{sent_on:today()})),btn('They said no',move(i,'opted_out',{sent_on:today()})));
-  else a.append(copy(i),link('Open their form',i.source),btn('Submitted',move(i,'sent',{sent_on:today()})));
-  a.append(btn('Skip',move(i,'skipped')));if(isCall(i))a.append(link('Source',i.source));c.append(a);return c}
+  a.append(copy(i),link('Open their form',i.source),btn('Submitted',move(i,'sent',{sent_on:today()})));
+  a.append(btn('Skip',move(i,'skipped')));c.append(a);return c}
 const SAY={opened:'Opened in Gmail. Did you send it?',sent:'Waiting for a reply',sending:'Send interrupted: look in your Sent folder',check:'Unclear: look in your Sent folder',replied:'They replied',agreed:'Agreed',won:'Fee earned'};
 function movingCard(i){const c=el('article',null,'item'),s=state[i.id],a=el('div',null,'acts'),buyer=i.kind.startsWith('buyer')||i.role==='payer';
   c.append(head(i),el('p',SAY[s.status]+(s.sent_on?' · sent '+s.sent_on:'')));
@@ -153,20 +147,24 @@ function chips(){const names=[...new Set([...items,...Object.values(state).map(s
   $('lanes').replaceChildren(...['',...names].map(n=>{const b=el('button',n||'All deals',n===lane?'main':'');b.disabled=busy;b.setAttribute('aria-pressed',n===lane);b.onclick=()=>{lane=n;armed=false;draw()};return b}))}
 function draw(){chips();
   const need=$('todo'),man=$('manual'),mov=$('moving');
-  const open=items.filter(i=>shown(i)&&st(i)==='ready'&&!stopped(i)),go=open.filter(i=>!locked(i)),e=go.filter(i=>EMAIL.includes(i.kind)),m=go.filter(i=>!EMAIL.includes(i.kind));
+  const open=items.filter(i=>shown(i)&&st(i)==='ready'&&!stopped(i)),go=open.filter(i=>!locked(i)),isMail=i=>EMAIL.includes(i.kind),good=go.filter(i=>!i.low),e=good.filter(isMail),m=good.filter(i=>!isMail(i)),low=go.filter(i=>i.low);
   const p=Object.entries(state).filter(([,s])=>s.status in SAY&&s.item&&!(s.item.kind==='follow_up'&&s.status==='sent')).map(([id,s])=>({...s.item,id})).filter(shown);
-  const top=(board.start||[]).filter(f=>{const i=items.find(x=>x.id===f.id);return i&&st(i)==='ready'&&!stopped(i)&&!locked(i)});$('first').hidden=!top.length;$('start').replaceChildren(...top.map(firstCard));
   need.replaceChildren(...(e.length?e.map(emailCard):[el('p','Nothing waiting. New messages appear after the daily lead search.')]));
   man.replaceChildren(...(m.length?m.map(manualCard):[el('p','Nothing waiting.')]));
+  $('formsum').textContent=`Optional: web forms (${m.length})`;$('lowsum').textContent=`Low payout, under $5,000 a deal (${low.length})`;
+  $('low').replaceChildren(...(low.length?low.map(i=>isMail(i)?emailCard(i):manualCard(i)):[el('p','Nothing here.')]));
   mov.replaceChildren(...(p.length?p.map(movingCard):[el('p','Nothing sent yet.')]));
   const name=id=>items.find(x=>x.id===id)?.title||state[id]?.item?.title||'another company',h=[...open.filter(locked).map(i=>({title:i.title,source:i.source,reason:`waits until ${name(i.after)} is marked "Terms confirmed in writing"`})),...(board.held||[])];$('held').replaceChildren(h.length?(()=>{const u=el('ul');h.forEach(x=>{const l=el('li',x.title+': '+x.reason+' ');if(/^https:\/\//.test(x.source||'')){const a=el('a','source');a.href=x.source;a.target='_blank';a.rel='noopener';l.append(a)}u.append(l)});return u})():el('p','Nothing held back.'));
   $('lead').textContent=ready?`${e.length} email${e.length===1?' is':'s are'} ready for your approval${lane?' in '+lane:''}. Nothing goes out until you press Send. Last updated ${board.built_on||'never'}.`:'Loading your queue…';
   if(ready&&mcp===null)$('note').textContent='Gmail is not available here, so use "Open in Gmail instead" on each message.';
   bar()}
 
-$('save').onclick=async()=>{const n=$('name').value.trim(),a=$('address').value.trim();
-  if(!n||a.length<10){$('saved').textContent='Enter your full name and full postal address.';return}
-  try{await db.doc('settings/me').set({name:n,address:a});me={name:n,address:a};$('saved').textContent='Saved.';draw()}catch(e){$('saved').textContent='Not saved: '+(e.message||e.code)}};
+let saving;const saveMe=()=>saving??=storeMe().finally(()=>{saving=null});
+async function storeMe(){const n=$('name').value.trim(),a=$('address').value.trim();
+  if(!n||a.length<10){$('note').textContent='Enter your full name and full postal address first.';(n?$('address'):$('name')).focus();return false}
+  if(n===me.name&&a===me.address)return true;
+  try{await db.doc('settings/me').set({name:n,address:a});me={name:n,address:a};armed=false;draw();return true}catch(e){$('note').textContent='Your details did not save: '+(e.message||e.code);return false}}
+for(const k of ['name','address'])$(k).onchange=()=>{if(ready&&$('name').value.trim()&&$('address').value.trim().length>9)saveMe()};
 $('check').onclick=async()=>{await reload();const list=Object.entries(state).filter(([,s])=>s.status==='sent'&&s.item?.to&&s.item.kind!=='follow_up').map(([id,s])=>({...s.item,id}));if(!mcp||!list.length){$('checked').textContent=mcp?'Nothing is waiting for a reply.':'Gmail is not available here.';return}
   $('check').disabled=true;let n=0;try{for(const i of list){$('checked').textContent='Checking '+i.title+'…';
     if(await replies(i)){await put(i,{status:'replied'});n++}}
@@ -178,11 +176,11 @@ $('paid').oninput=()=>{$('fee').textContent='$'+Math.round(king(+$('paid').value
 const REPLIES=[["A factory says yes", "Thank you, that helps. To introduce you properly, could you send me:\n\n1. The name, email and phone of the person who decides on the equipment\n2. A rough list: machine, make, model, year if known, and whether it still runs\n3. Any photos you already have\n4. The date it must be out of the building\n5. Whether any of it is leased or has a loan against it\n\nHave you already spoken with any dealers or auction companies? If so, tell me which ones so I don't introduce you twice.\n\nAre you happy for me to share this with used-machinery buyers? I'll tell you which ones before I introduce you."], ["A factory asks how you get paid", "Fair question. You pay me nothing. If you sell to a company I introduce, that company pays me a finder's fee under an agreement between me and them. Assume they take it into account when they price an offer, so compare it with any others you get. You deal with them directly, you can say no to any offer, and I never hold your money or equipment."], ["A factory asks what it's worth", "I'm not an appraiser, so I won't guess at a number. The buyers I introduce make their own offers after seeing the list, photos or the machines themselves. If you need a value for tax, a lender or insurance, an independent machinery appraiser is the right person. Would you like me to pass your list along so you can see what they offer?"], ["Anyone says no", "Understood, and thank you for letting me know. I won't contact you again. I wish you and your team well."], ["A buyer confirms terms", "Thank you. Please send your finder's fee agreement so I can review it before I name a company. I'd like it to cover:\n\n- The rate and what it is calculated on\n- Payment within 30 days of your purchase closing\n- Credit for later purchases from the same seller for 12 months\n- What happens if you believe you already know the seller\n\nOnce we have both signed it, I'll introduce you directly to the decision-maker."], ["A buyer says they already know the lead", "Thanks for telling me. So we both have a clear record, could you send the date you first had contact with them about this equipment? If you were already in talks, I'll drop my claim on this one. If you had only seen the news and had not spoken with the decision-maker, I'd ask that my introduction count, since I'm bringing you their agreement to talk and an equipment list."]];
 $('replies').replaceChildren(...REPLIES.map(([t,x])=>{const c=el('details',null,'item'),a=el('div',null,'acts'),b=el('button','Copy reply');b.onclick=async()=>{try{await navigator.clipboard.writeText(x);b.textContent='Copied'}catch{b.textContent='Select the text to copy it'}};a.append(b);c.append(el('summary',t),el('pre',x),a);return c}));
 
-async function start(saved){edits=saved?.edits||{};off=new Set(saved?.off||[]);window.claude?.hot?.snapshot?.(()=>({edits,off:[...off]}));
+async function start(saved){edits=saved?.edits||{};off=new Set(saved?.off||[]);on=new Set(saved?.on||[]);window.claude?.hot?.snapshot?.(()=>({edits,off:[...off],on:[...on]}));
   const timer=setTimeout(()=>{if(!ready)$('lead').textContent='Still loading. If this stays, reload the page while signed in to Claude.'},10000);
   try{db=await window.claude?.use('db');if(!db)throw new Error('Sign in to Claude to see your queue.');
     const [q,s,b,m]=await Promise.all([db.collection('queue').limit(500).get(),db.collection('state').limit(1000).get(),db.doc('meta/board').get(),db.doc('settings/me').get()]);
-    items=q.docs.map(d=>d.data()).sort((a,b)=>b.score-a.score);s.docs.forEach(d=>state[d.id]=d.data());if(b.exists)board=b.data();
+    items=q.docs.map(d=>d.data()).sort((a,b)=>!!a.low-!!b.low||b.score-a.score);s.docs.forEach(d=>state[d.id]=d.data());if(b.exists)board=b.data();
     if(m.exists){me=m.data();$('name').value=me.name||'';$('address').value=me.address||''}
     items.filter(i=>i.payer==='miedema-asset-management-group').forEach(i=>off.add(i.id));
     ready=true;draw();mcp=await window.claude.use('mcp');draw()}
