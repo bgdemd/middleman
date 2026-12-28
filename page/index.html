@@ -22,7 +22,7 @@ button.main{background:var(--teal);color:var(--on)}button:disabled{opacity:.5;cu
 :focus-visible{outline:3px solid var(--claret);outline-offset:2px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px}
 .bar{position:sticky;top:0;background:var(--bg);padding:12px 0;border-bottom:2px solid var(--ink);display:flex;flex-wrap:wrap;gap:12px;align-items:center;z-index:2}
-.item{background:var(--card);padding:16px;margin-top:12px;border-radius:4px}
+.item{scroll-margin-top:88px;background:var(--card);padding:16px;margin-top:12px;border-radius:4px}
 .top{display:flex;gap:12px;align-items:flex-start}.top>div{flex:1}
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;color:var(--teal)}
@@ -34,6 +34,7 @@ ul{margin:8px 0;padding-left:20px}pre{white-space:pre-wrap;font:inherit;margin:0
 <section><h2>Your details</h2><p class="soft">Commercial email law requires a real postal address in every message. A PO box works.</p>
 <div class="grid"><label>Full name<input id="name" autocomplete="name"></label><label>Postal address<input id="address" autocomplete="street-address"></label></div>
 <div class="acts"><button id="save">Save details</button><span id="saved" class="soft" role="status"></span></div></section>
+<section id="first" hidden><h2>Start here</h2><p class="soft">The few most worth your time today, in order.</p><div id="start"></div></section>
 <section><h2>To approve</h2>
 <div id="lanes" class="acts" style="margin:0 0 12px" role="group" aria-label="Show one kind of deal"></div>
 <div class="bar"><button id="all" class="main" disabled>Send selected</button><button id="cancel" hidden>Cancel</button><span id="note" class="msg" role="status"></span></div><div id="todo"></div></section>
@@ -117,18 +118,23 @@ $('all').onclick=async()=>{
 $('cancel').onclick=()=>{armed=false;bar()};
 function bar(){const n=picked().length;$('all').disabled=busy||!ready||!mcp||!n;$('all').textContent=armed?`Yes, send ${n} from my Gmail`:`Send ${n} selected`;$('cancel').hidden=!armed}
 
+const dial=i=>{const a=el('a',i.phone);a.href='tel:'+(tel(i.phone).length===10?'+1'+tel(i.phone):i.phone);return a};
+function contact(i){const d=el('div',null,'soft');[laneOf(i),i.to,i.phone&&dial(i)].filter(Boolean).forEach((x,n)=>d.append(...(n?[' · ']:[]),x));return d}
+function firstCard(f){const i=items.find(x=>x.id===f.id),c=el('article',null,'item'),a=el('div',null,'acts');c.append(el('h3',(isCall(i)?'Call ':EMAIL.includes(i.kind)?'Email ':'Fill in the form for ')+i.title),el('p',f.note,'soft'));
+  if(isCall(i)){const d=dial(i);d.textContent='Call '+i.phone;d.className='btn';a.append(d)}
+  a.append(btn(isCall(i)?'See the script':'See the message',b=>{lane='';armed=false;draw();const t=$('card-'+i.id),s=t?.querySelector('details');if(s)s.open=true;t?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'})}));c.append(a);return c}
 function head(i,box){const t=el('div',null,'top');if(box){const c=el('input');c.type='checkbox';c.checked=!off.has(i.id);c.id='pick-'+i.id;c.setAttribute('aria-label','Include '+i.title);c.disabled=busy;c.onchange=()=>{c.checked?off.delete(i.id):off.add(i.id);armed=false;bar()};t.append(c)}
-  const d=el('div');d.append(el('h3',i.title),el('div',[laneOf(i),i.to,i.phone].filter(Boolean).join(' · '),'soft'));t.append(d);return t}
+  const d=el('div');d.append(el('h3',i.title),contact(i));t.append(d);return t}
 function why(i){const u=el('ul',null,'soft');i.why.forEach(w=>u.append(el('li',w)));return u}
 function draft(i){const d=el('details'),s=el('summary',isCall(i)?'Read the script':'Read or edit the message');d.append(s,el('p',i.subject));
   const t=el('textarea');t.id='body-'+i.id;t.setAttribute('aria-label','Message to '+i.title);t.value=textOf(i);t.disabled=busy;t.oninput=()=>{edits[i.id]=t.value;armed=false;bar()};d.append(t);if(t.value.includes('[ADD'))d.append(el('p','Fill in the [ADD …] parts before this can be sent.','msg'));if(i.id in edits||t.value.includes('[ADD'))d.open=true;return d}
 const copy=i=>btn('Copy message',async b=>{await navigator.clipboard.writeText(textOf(i));b.textContent='Copied';b.disabled=false});
-function emailCard(i){const c=el('article',null,'item'),a=el('div',null,'acts');c.append(head(i,true),why(i),draft(i));
+function emailCard(i){const c=el('article',null,'item'),a=el('div',null,'acts');c.id='card-'+i.id;c.append(head(i,true),why(i),draft(i));
   const o=link('Open in Gmail instead',compose(i));o.onclick=e=>{if(!complete(textOf(i))){e.preventDefault();$('note').textContent=okMe()?'Fill in the [ADD …] parts of the message first.':'Save your name and postal address first.';return}
     if(stopped(i)||locked(i)||overLimit(i)){e.preventDefault();$('note').textContent=locked(i)?i.title+' is waiting for another company to agree first.':overLimit(i)||i.title+' said no thanks.';return}
     o.href=compose(i);armed=false;setTimeout(()=>move(i,'opened',{sent_on:today()})().catch(x=>{$('note').textContent=x.message}),0)};
   a.append(o,btn('I sent it myself',move(i,'sent',{sent_on:today()})),btn('Skip',move(i,'skipped')),link('Source',i.source));c.append(a);return c}
-function manualCard(i){const c=el('article',null,'item'),a=el('div',null,'acts');c.append(head(i),why(i),draft(i));
+function manualCard(i){const c=el('article',null,'item'),a=el('div',null,'acts');c.id='card-'+i.id;c.append(head(i),why(i),draft(i));
   if(isCall(i))a.append(btn('Called, they are open to it',move(i,'replied',{sent_on:today()})),btn('Called, no answer',move(i,'sent',{sent_on:today()})),btn('They said no',move(i,'opted_out',{sent_on:today()})));
   else a.append(copy(i),link('Open their form',i.source),btn('Submitted',move(i,'sent',{sent_on:today()})));
   a.append(btn('Skip',move(i,'skipped')));if(isCall(i))a.append(link('Source',i.source));c.append(a);return c}
@@ -149,6 +155,7 @@ function draw(){chips();
   const need=$('todo'),man=$('manual'),mov=$('moving');
   const open=items.filter(i=>shown(i)&&st(i)==='ready'&&!stopped(i)),go=open.filter(i=>!locked(i)),e=go.filter(i=>EMAIL.includes(i.kind)),m=go.filter(i=>!EMAIL.includes(i.kind));
   const p=Object.entries(state).filter(([,s])=>s.status in SAY&&s.item&&!(s.item.kind==='follow_up'&&s.status==='sent')).map(([id,s])=>({...s.item,id})).filter(shown);
+  const top=(board.start||[]).filter(f=>{const i=items.find(x=>x.id===f.id);return i&&st(i)==='ready'&&!stopped(i)&&!locked(i)});$('first').hidden=!top.length;$('start').replaceChildren(...top.map(firstCard));
   need.replaceChildren(...(e.length?e.map(emailCard):[el('p','Nothing waiting. New messages appear after the daily lead search.')]));
   man.replaceChildren(...(m.length?m.map(manualCard):[el('p','Nothing waiting.')]));
   mov.replaceChildren(...(p.length?p.map(movingCard):[el('p','Nothing sent yet.')]));

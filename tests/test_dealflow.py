@@ -11,7 +11,7 @@ from dealflow import drafts, fees, paperwork
 from dealflow.data import load, slug, usable_email
 from dealflow.lanes import load_lanes
 from dealflow.match import buyers_for
-from dealflow.queue import DAILY_NEW, DAILY_TOTAL, build
+from dealflow.queue import DAILY_NEW, DAILY_TOTAL, build, start_here
 
 HERE = Path(__file__).resolve().parent
 DATA = HERE / "fixtures"   # frozen, so new leads can't break tests
@@ -384,3 +384,15 @@ def test_locked_item_waits_for_agreement_without_taking_a_place(tmp_path):
 def test_after_must_name_another_key(tmp_path):
     items, problems = lane_file(tmp_path, n=2, after="k0")
     assert [i.get("after") for i in items] == ["cars-k0"] and len(problems) == 1
+
+
+def test_start_here_puts_dated_then_unlocking_then_paying_first(leads, tmp_path):
+    items, _ = lane_file(tmp_path, n=2)
+    items[1]["after"] = items[0]["id"]
+    plants, payers = leads
+    soon = dict(plants[0], id="soon", company="Soon", email="info@soonshop.com", closing_date=TODAY + dt.timedelta(days=3), signal="owner_run", hold="")
+    past = dict(soon, id="past", company="Past", email="info@pastshop.com", closing_date=TODAY - dt.timedelta(days=3))
+    live, _ = build([*plants, soon, past], payers, {}, [], TODAY, items)
+    start = [s["id"] for s in start_here(live, [*plants, soon, past], {}, TODAY)]
+    assert start[0].startswith("plant-info-soonshop") and start[-2:] == [items[0]["id"], "terms-king-surplus"]
+    assert not any("pastshop" in s for s in start) and set(start) <= set(ids(live))

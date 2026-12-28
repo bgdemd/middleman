@@ -169,6 +169,8 @@ def build(plants, payers, state, suppressed, today, lane_items=()):
                 if item_id in acted:  # same inbox, but a plant that wasn't in the first message
                     held.append({"id": best["id"], "title": f"{best['company']}, {where}", "reason": "same inbox as an earlier message, so mention it in that conversation"})
                     continue
+            if best.get("call_hours") and kind == "call":
+                why.append(best["call_hours"])
             names = " and ".join(sorted({x["company"] for x in group}))
             add(kind, item_id, f"{names} ({where})", to, best["phone"], best["score"], why, subject, body, best["source_url"],
                 [x["id"] for x in group], [x["company"] for x in group])
@@ -259,3 +261,23 @@ def build(plants, payers, state, suppressed, today, lane_items=()):
         live.append(i)
     held.sort(key=lambda h: -h.get("score", 0))
     return live, held
+
+
+def start_here(live, plants, state, today, days=7):
+    """The few actions to do first: closings within days, then calls that unlock others, then the best-paying buyer."""
+    index = {p["id"]: p for p in plants}
+    dated = []
+    for i in live:
+        shops = [index[x] for x in i["plants"] if x in index] if i["kind"] in FIRST_CONTACT else []
+        dates = [p["closing_date"] for p in shops if p["closing_date"] and 0 <= (p["closing_date"] - today).days <= days]
+        if dates:
+            small = any(p.get("signal") == "owner_run" for p in shops)
+            dated.append((not small, i["kind"] != "call", min(dates), -i["score"], i["id"], i))
+    out = [{"id": d[4], "note": f"Reported to close by {d[2]:%B} {d[2].day}, so this one can't wait."} for d in sorted(dated, key=lambda d: d[:5])[:2]]
+    waiting = defaultdict(int)
+    for i in live:
+        if locked(i, state):
+            waiting[i["after"]] += 1
+    out += [{"id": i["id"], "note": f"A yes here opens {waiting[i['id']]} more message{'s' if waiting[i['id']] > 1 else ''}."} for i in live if i["id"] in waiting][:1]
+    out += [{"id": i["id"], "note": "Has the clearest published fees. Get its terms in writing before you name a company."} for i in live if i["kind"] == "buyer_terms"][:1]
+    return out

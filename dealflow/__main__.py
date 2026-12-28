@@ -9,7 +9,7 @@ from . import fees, paperwork
 from .data import load
 from .lanes import load_lanes
 from .match import usable
-from .queue import build
+from .queue import build, start_here
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -35,7 +35,7 @@ def run(a):
     for i in live:
         (out / "docs" / f"{i['id']}.json").write_text(json.dumps(i, indent=1))
     board = {"built_on": str(a.today), "lanes": sorted({i["lane"] for i in live}), "plants": len(plants), "buyers": sum(map(usable, payers)),
-             "held": held, "problems": problems}
+             "start": start_here(live, plants, state, a.today), "held": held, "problems": problems}
     (out / "board.json").write_text(json.dumps(board, indent=1))
     print(f"{len(live)} queued, {len(held)} held, {len(problems)} data problems")
     for i in live:
