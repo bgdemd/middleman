@@ -43,12 +43,22 @@ def score(plant, today):
     return pts, why
 
 
+def usable(payer):
+    """Publishes a fee, terms confirmed on its page, and not an auction firm awaiting a legal check.
+
+    Several states regulate soliciting for auctions or paying unlicensed people for it (NC G.S. 85B-1,
+    225 ILCS 407/20-15), so auction firms stay out until payer_rules.json says "legal_ok": true.
+    """
+    rules = payer["rules"]
+    return payer["tier"] == "fee_published" and not rules.get("unconfirmed") and (not rules.get("auction") or bool(rules.get("legal_ok")))
+
+
 def buyers_for(plant, payers):
     """Fee-paying buyers that fit, best first."""
     out = []
     for p in payers:
         rules = p["rules"]
-        if p["tier"] != "fee_published" or rules.get("unconfirmed"):
+        if not usable(p):
             continue
         if rules.get("states") and plant["state"] not in rules["states"]:
             continue

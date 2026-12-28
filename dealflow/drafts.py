@@ -6,7 +6,7 @@ SIGN = f"\n\n{NAME}\nIndependent equipment finder\n{ADDRESS}"
 OPT_OUT = "\n\nThis is a business solicitation. If you would rather not hear from me, reply \"no thanks\" and I won't write again."
 
 LABEL = {"machine_tools": "machine tools", "fabrication": "metal fabrication equipment", "plastics": "plastics machinery",
-         "packaging": "packaging lines", "food": "food processing equipment", "printing": "printing equipment",
+         "packaging": "packaging machinery", "food": "food processing equipment", "printing": "printing equipment",
          "electrical": "electrical equipment", "textile": "textile machinery", "woodworking": "woodworking machinery"}
 
 
@@ -33,28 +33,32 @@ def buyer_terms(payer):
     return "Finder's fee terms for plant-closing leads", body + SIGN + OPT_OUT
 
 
-def plant_intro(plants):
+def plant_intro(plants, today):
     p = plants[0]
     places = sorted({f"{x['city']}, {x['state']}" for x in plants})
     where = places[0] if len(places) == 1 else "; ".join(places[:-1]) + "; and " + places[-1]
-    noun = "facility" if len(places) == 1 else "facilities"
+    noun = "facility" if len(places) == 1 and p["sites"] == 1 else "facilities"
     if any(x["event"] == "line_shutdown" for x in plants):
         news = "that some production units there are shutting down"
     elif any(x["event"] == "consolidation" for x in plants):
         news = "that production there is moving"
     else:
-        news = "about the closing"
+        dates = [x["closing_date"] for x in plants]
+        if all(dates) and max(dates) <= today:
+            news = f"that operations there were due to end in {max(dates):%B}"
+        else:
+            news = "about the closing"
     tags = set().union(*(x["machinery"] for x in plants))
     body = (f"Hello,\n\nCould you pass this to whoever is handling equipment at your {where} {noun}?\n\n"
             f"I read {news}, and I'm sorry for everyone affected. If any "
-            f"{machinery_text(tags)} will be sold, I can introduce you to companies that buy used machinery and whole plants, "
+            f"{machinery_text(tags)} will be sold rather than moved, I can introduce you to companies that buy used machinery and whole plants, "
             "so you can compare their offers with any you already have.\n\n"
             "To be clear about my role: I'm an independent finder, not a buyer. There is no charge to you. If you sell to a company "
             "I introduce, that company may pay me a finder's fee. You would deal with them directly, and I won't share your details "
-            "until you say yes.\n\n"
+            "until you say yes. This covers production machinery only, not vehicles, trailers or real estate.\n\n"
             "If that would help, a reply with the right contact and a rough equipment list is enough to start. "
             "If it's already handled, just let me know.")
-    return f"Equipment at your {where} {noun}" if len(places) == 1 else f"Equipment at your {len(places)} closing facilities", body + SIGN + OPT_OUT
+    return f"Equipment at your {where} {noun}" if len(places) == 1 else f"Equipment at your {len(places)} facilities", body + SIGN + OPT_OUT
 
 
 def follow_up(subject, first_sent):
@@ -85,7 +89,7 @@ def register_lead(payer, plants):
     tags = set().union(*(p["machinery"] for p in plants))
     return "Registering an opportunity", (f"Hello,\n\nI'd like to register an opportunity under your finder's program ({payer['source_url']}) before I name the company.\n\n"
             f"- Location: {states}\n- Type: closing or relocating plant with {machinery_text(tags)}\n- Equipment: [ADD EQUIPMENT LIST]\n"
-            "- The decision-maker has agreed to be introduced\n\nPlease send the acknowledgement and the agreement. I'll make the introduction once both are in place.") + SIGN + OPT_OUT
+            "- Production machinery only: no vehicles, trailers or real estate\n- The decision-maker has agreed to be introduced\n\nPlease send the acknowledgement and the agreement. I'll make the introduction once both are in place.") + SIGN + OPT_OUT
 
 
 BANNED = [

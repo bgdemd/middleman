@@ -47,6 +47,7 @@ def load(data_dir):
             r["id"] = slug(r["company"], r["city"], r["state"])
             r["machinery"] = _tags(r["machinery"])
             r["closing_date"] = parse_date(r["closing_date"])
+            r["sites"] = int(r.get("sites") or 1)
             r["employees"] = int(r["employees"]) if r["employees"] else None
             _check(r, r["machinery"], seen, r["company"])
             plants.append(r)

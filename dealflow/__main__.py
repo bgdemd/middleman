@@ -7,6 +7,7 @@ from zoneinfo import ZoneInfo
 
 from . import fees, paperwork
 from .data import load
+from .match import usable
 from .queue import build
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -23,7 +24,7 @@ def run(a):
         old.unlink()
     for i in live:
         (out / "docs" / f"{i['id']}.json").write_text(json.dumps(i, indent=1))
-    board = {"built_on": str(a.today), "plants": len(plants), "buyers": sum(p["tier"] == "fee_published" for p in payers),
+    board = {"built_on": str(a.today), "plants": len(plants), "buyers": sum(map(usable, payers)),
              "held": held, "problems": problems}
     (out / "board.json").write_text(json.dumps(board, indent=1))
     print(f"{len(live)} queued, {len(held)} held, {len(problems)} data problems")

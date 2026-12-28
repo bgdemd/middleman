@@ -6,7 +6,8 @@
   "jones-swenson-auctions": {
     "states": [
       "TX"
-    ]
+    ],
+    "auction": true
   },
   "backes-auctioneers": {
     "states": [
@@ -22,12 +23,39 @@
       "OH",
       "SD",
       "WI"
-    ]
+    ],
+    "auction": true
   },
   "miedema-asset-management-group": {
-    "exclusive": true
+    "exclusive": true,
+    "auction": true
   },
   "manufacturing-solutions": {
     "unconfirmed": true
+  },
+  "kd-auctions": {
+    "auction": true
+  },
+  "orbitbid-com": {
+    "auction": true,
+    "exclusive": true
+  },
+  "smc-auctions": {
+    "auction": true
+  },
+  "rasmus-auctions": {
+    "auction": true
+  },
+  "stampler-auctions": {
+    "auction": true
+  },
+  "peoples-auctions": {
+    "auction": true
+  },
+  "jennings-asset-liquidations": {
+    "auction": true
+  },
+  "worley-auctioneers": {
+    "auction": true
   }
 }

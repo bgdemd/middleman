@@ -80,7 +80,7 @@ async function send(i){
   let r;
   try{r=await mcp.callTool('Gmail','send_message',{to:[i.to],subject:i.subject,body,...(p&&state[i.parent].thread?{replyThreadId:state[i.parent].thread}:{})})}
   catch(e){const never=NEVER.includes(e.code);await put(i,{status:never?'ready':'check'});
-    throw new Error(never?'Gmail refused: '+(e.message||e.code):'Gmail gave no clear answer. Look in your Sent folder before sending again.')}
+    throw new Error(never?(['needs_reauth','server_not_connected','server_not_found'].includes(e.code)?'Gmail is not connected. Reconnect it in Claude under Settings, Connectors, then try again.':'Gmail refused, so this one was not sent: '+(e.message||e.code)):'Gmail gave no clear answer. Look in your Sent folder before sending again.')}
   delete edits[i.id];
   try{await put(i,{status:'sent',thread:String(r?.payload?.threadId||'')})}
   catch(e){throw new Error('The last email went out but was not recorded. Mark it "It was sent" under In progress.')}
@@ -131,7 +131,7 @@ function draw(){
   mov.replaceChildren(...(p.length?p.map(movingCard):[el('p','Nothing sent yet.')]));
   const h=board.held||[];$('held').replaceChildren(h.length?(()=>{const u=el('ul');h.forEach(x=>{const l=el('li',x.title+': '+x.reason+' ');if(/^https:\/\//.test(x.source||'')){const a=el('a','source');a.href=x.source;a.target='_blank';a.rel='noopener';l.append(a)}u.append(l)});return u})():el('p','Nothing held back.'));
   $('lead').textContent=ready?`${e.length} emails are ready for your approval, drawn from ${board.plants||0} plants that are closing or moving and ${board.buyers||0} buyers that say they pay finders. Last updated ${board.built_on||'never'}.`:'Loading your queue…';
-  if(ready&&!mcp)$('note').textContent='Gmail is not available here, so use "Open in Gmail instead" on each message.';
+  if(ready&&mcp===null)$('note').textContent='Gmail is not available here, so use "Open in Gmail instead" on each message.';
   bar()}
 
 $('save').onclick=async()=>{const n=$('name').value.trim(),a=$('address').value.trim();

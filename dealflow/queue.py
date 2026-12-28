@@ -10,7 +10,7 @@ from collections import defaultdict
 
 from . import drafts
 from .data import slug, usable_email
-from .match import buyers_for, score
+from .match import buyers_for, score, usable
 
 DAILY_NEW = 10           # first-contact and follow-up emails offered per day
 DAILY_CALLS = 5          # best-scored calls only
@@ -73,7 +73,9 @@ def build(plants, payers, state, suppressed, today):
     # Buyers first: without agreed terms there is no fee.
     agreed = []
     for p in payers:
-        if p["tier"] != "fee_published" or p["rules"].get("unconfirmed") or block.hits(p["email"], p["phone"], p["name"]):
+        if p["rules"].get("auction") and not usable(p):
+            held.append({"id": p["id"], "title": p["name"], "reason": "runs auctions, so get a lawyer's OK on state auction rules first", "source": p["source_url"]})
+        if not usable(p) or block.hits(p["email"], p["phone"], p["name"]):
             continue
         item_id = "terms-" + p["id"]
         if state.get(item_id, {}).get("status") == "agreed":
@@ -119,7 +121,7 @@ def build(plants, payers, state, suppressed, today):
                 item_id, to, subject, body = "call-" + best["id"], "", f"Call {best['company']}", drafts.call_script(best)
             else:
                 item_id, to = "plant-" + slug(usable_email(best)), usable_email(best)
-                subject, body = drafts.plant_intro(group)
+                subject, body = drafts.plant_intro(group, today)
                 if item_id in acted:  # same inbox, but a plant that wasn't in the first message
                     held.append({"id": best["id"], "title": f"{best['company']}, {where}", "reason": "same inbox as an earlier message, so mention it in that conversation"})
                     continue

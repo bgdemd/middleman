@@ -138,13 +138,16 @@ def test_introduction_needs_both_sides(leads):
 
 
 def test_introduction_after_a_call_and_to_a_form_only_buyer(leads):
-    state = {**act(leads, "call-autokiniton", "agreed"), **act(leads, "terms-orbitbid", "agreed")}
+    plants, payers = leads
+    leads = ([dict(p, machinery={"electrical"}) if p["company"].startswith("Autokiniton") else p for p in plants], payers)
+    state = {**act(leads, "call-autokiniton", "agreed"), **act(leads, "terms-integrated", "agreed")}
     (one,) = intros(leads, state)
     assert one["kind"] == "introduction_form" and one["to"] == "" and "734-397-6300" in one["body"]
 
 
 def test_exclusive_buyer_never_shares_a_lead(leads):
     plants, payers = leads
+    payers = [dict(p, rules={**p["rules"], "legal_ok": True}) for p in payers]
     small = ([p for p in plants if p["company"].startswith("J.L.")], payers)
     seller, king, mied = act(small, JL, "agreed"), act(small, "terms-king", "agreed"), act(small, "terms-miedema", "agreed")
     assert [i["payer"] for i in intros(small, {**seller, **king, **mied})] == ["king-surplus"]
@@ -161,7 +164,7 @@ def test_opted_out_buyer_gets_no_introduction(leads):
 
 def test_introduction_lists_only_plants_the_seller_agreed_to(leads):
     plants, payers = leads
-    state = {**act(leads, JL, "agreed"), **act(leads, "terms-kd", "agreed")}
+    state = {**act(leads, JL, "agreed"), **act(leads, "terms-liberty", "agreed")}
     extra = dict(next(p for p in plants if p["company"].startswith("J.L.")), id="new", city="Newtown")
     (one,) = intros((plants + [extra], payers), state)
     assert "Newtown" not in one["body"]
@@ -209,7 +212,21 @@ def test_invoice():
 
 def test_wording_matches_the_event(leads):
     base = leads[0][0]
-    text = lambda event: drafts.plant_intro([dict(base, event=event)])[1]
+    text = lambda event: drafts.plant_intro([dict(base, event=event, closing_date=None)], TODAY)[1]
     assert "about the closing" in text("closure")
     assert "is moving" in text("consolidation") and "closing" not in text("consolidation")
     assert "some production units" in text("line_shutdown")
+
+
+def test_auction_firms_wait_for_a_legal_check(leads):
+    plants, payers = leads
+    live, held = build(plants, payers, {}, [], TODAY)
+    assert "terms-kd-auctions" not in ids(live) and any(h["id"] == "kd-auctions" for h in held)
+    cleared = [dict(p, rules={**p["rules"], "legal_ok": True}) if p["id"] == "kd-auctions" else p for p in payers]
+    assert "terms-kd-auctions" in ids(build(plants, cleared, {}, [], TODAY)[0])
+
+
+def test_past_closing_is_worded_as_past(leads):
+    live = ids(build(*leads, {}, [], TODAY)[0])
+    assert "were due to end in December" in live["plant-info-fromthegroundupsnacks-com"]["body"]
+    assert "Pendleton, OR facilities" in live["plant-info-keystonerv-com"]["body"]
