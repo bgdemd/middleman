@@ -1,0 +1,103 @@
+"""Message templates plus the checks that stop a misleading or unlawful one leaving the queue."""
+import re
+
+NAME, ADDRESS = "{{NAME}}", "{{ADDRESS}}"
+SIGN = f"\n\n{NAME}\nIndependent equipment finder\n{ADDRESS}"
+OPT_OUT = "\n\nThis is a business solicitation. If you would rather not hear from me, reply \"no thanks\" and I won't write again."
+
+LABEL = {"machine_tools": "machine tools", "fabrication": "metal fabrication equipment", "plastics": "plastics machinery",
+         "packaging": "packaging lines", "food": "food processing equipment", "printing": "printing equipment",
+         "electrical": "electrical equipment", "textile": "textile machinery", "woodworking": "woodworking machinery"}
+
+
+def machinery_text(tags):
+    names = [LABEL[t] for t in sorted(tags) if t in LABEL]
+    if not names:
+        return "production equipment"
+    return names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
+
+
+def buyer_terms(payer):
+    body = (f"Hello,\n\nI'm an independent equipment finder. I track announced plant closings around the US and I'd like to "
+            f"send you leads under your published finder's fee program ({payer['source_url']}).\n\n"
+            "Before I name a company, could you confirm in writing:\n"
+            "1. The fee or percentage, and what it is calculated on\n"
+            "2. When it is paid after a deal closes\n"
+            "3. How long a lead stays credited to me, including follow-on deals with the same seller\n"
+            "4. Which regions and machinery types you want most right now\n"
+            "5. Any paperwork you need from me, such as an agreement or W-9\n\n"
+            "I don't take title or handle money. You would deal with the seller directly.")
+    return "Finder's fee terms for plant-closing leads", body + SIGN + OPT_OUT
+
+
+def plant_intro(plants):
+    p = plants[0]
+    places = sorted({f"{x['city']}, {x['state']}" for x in plants})
+    where = places[0] if len(places) == 1 else "; ".join(places[:-1]) + "; and " + places[-1]
+    noun = "facility" if len(places) == 1 else "facilities"
+    if any(x["event"] == "line_shutdown" for x in plants):
+        news = "that some production units there are shutting down"
+    elif any(x["event"] == "consolidation" for x in plants):
+        news = "that production there is moving"
+    else:
+        news = "about the closing"
+    tags = set().union(*(x["machinery"] for x in plants))
+    body = (f"Hello,\n\nCould you pass this to whoever is handling equipment at your {where} {noun}?\n\n"
+            f"I read {news}, and I'm sorry for everyone affected. If any "
+            f"{machinery_text(tags)} will be sold, I can introduce you to companies that buy used machinery and whole plants, "
+            "so you can compare their offers with any you already have.\n\n"
+            "To be clear about my role: I'm an independent finder, not a buyer. There is no charge to you. If you sell to a company "
+            "I introduce, that company may pay me a finder's fee. You would deal with them directly, and I won't share your details "
+            "until you say yes.\n\n"
+            "If that would help, a reply with the right contact and a rough equipment list is enough to start. "
+            "If it's already handled, just let me know.")
+    return f"Equipment at your {where} {noun}" if len(places) == 1 else f"Equipment at your {len(places)} closing facilities", body + SIGN + OPT_OUT
+
+
+def follow_up(subject, first_sent):
+    body = (f"Hello,\n\nI wrote on {first_sent} about surplus equipment. If someone else handles this, I'd be grateful "
+            "for a pointer to them. If it's already arranged, no reply is needed and I won't write again.")
+    return "Re: " + subject, body + SIGN + OPT_OUT
+
+
+def call_script(plant):
+    return (f"Ask for: the person handling equipment at the {plant['city']}, {plant['state']} plant.\n\n"
+            f"\"Hi, my name is {NAME}. I'm an independent equipment finder. I read about the changes at the {plant['city']} plant, and I'm sorry "
+            "for everyone affected. Is someone already handling the sale of the equipment? If not, I can introduce you to companies that "
+            "buy used machinery and whole plants. It costs you nothing. The buyer may pay me a finder's fee. Who's the right person, and what's the best "
+            "email for them?\"\n\nWrite down the name and email, and ask if it's fine to email them. If they say no, press They said no and nobody there is contacted again.")
+
+
+def buyer_lead(payer, plants, contact):
+    """Sent only after the seller agrees and this buyer has confirmed terms."""
+    lines = [f"- {p['company']}, {p['city']}, {p['state']}: {p['product']}. Public notice: {p['source_url']}" for p in plants]
+    return "Lead under our finder's fee terms", ("Hello,\n\nUnder the finder's fee terms you confirmed, here is a lead. The seller has agreed to be "
+            "introduced:\n\n" + "\n".join(lines) + f"\n\nSeller contact: {contact}\n\nPlease confirm by reply that this lead is new to you and is credited to me.") + SIGN + OPT_OUT
+
+
+BANNED = [
+    (r"\bI have (a|several|many|multiple) (cash |ready |serious )?buyers?\b", "claims a buyer that may not exist"),
+    (r"\bguarantee", "promises a result"),
+    (r"\b(act now|urgent|final notice|last chance)\b", "false urgency"),
+    (r"\b(licensed|certified) (broker|dealer|auctioneer)\b", "claims a licence"),
+    (r"\b(we|I) (will|can) buy\b", "claims to be the buyer"),
+]
+
+
+def problems(kind, subject, body):
+    """Reasons a message must not be queued. Empty means clean."""
+    out = [why for pattern, why in BANNED if re.search(pattern, subject + "\n" + body, re.I)]
+    if kind == "call":
+        return out
+    if NAME not in body or ADDRESS not in body:
+        out.append("missing sender name or postal address")
+    if "won't write again" not in body:
+        out.append("missing opt-out")
+    if "business solicitation" not in body:
+        out.append("missing solicitation notice")
+    if len(subject) > 90:
+        out.append("subject too long")
+    leftover = set(re.findall(r"\{\{\w+\}\}", subject + body)) - {NAME, ADDRESS}
+    if leftover:
+        out.append(f"unfilled {sorted(leftover)}")
+    return out

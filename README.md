@@ -1,0 +1,27 @@
+# Finder's-fee pipeline
+
+Finds US factories that are closing, pairs them with machinery buyers that publicly say they pay finders, and prepares every email for one approval. The finder never buys, holds or auctions anything.
+
+    python3 -m dealflow run                  # rebuild the queue into out/
+    python3 -m dealflow fee 250000           # King Surplus published schedule
+    python3 -m dealflow agreement "Me" "Buyer Inc"
+    python3 -m dealflow invoice 001 "Me" "Buyer Inc" "Plant X" 11000 "5%/4% of $250,000"
+    python3 -m pytest -q
+
+Standard library only (pytest for tests). Python 3.10+.
+
+- `data/plants.csv` closing plants, each with a source link. `data/payers.csv` buyers. `data/payer_rules.json` region, exclusivity and fee schedule. `data/suppressed.txt` (optional) one address or domain a line.
+- `data/state.json` what the person has done, exported from the approval page. The engine only reads it.
+- `page/index.html` the approval page. It uses an artifact database (`queue`, `state`, `meta/board`, `settings/me`) and the viewer's Gmail connector.
+
+## Daily job
+1. Export the page's `state` collection to `data/state.json` as `{id: data}`.
+2. Search for new closing plants and contacts. Append only rows read on a source page. Never guess an email.
+3. `python3 -m pytest -q` if code changed, then `python3 -m dealflow run`.
+4. Make the page's `queue` match `out/docs` (add, replace, delete) and write `out/board.json` to `meta/board`. Never write to `state` or `settings`.
+
+## Rules built in
+Real name, postal address, solicitation notice and opt-out in every email. Opt-outs are permanent and cover the whole company. Ten emails and five calls a day. One follow-up. Buyers never see a plant's name until the seller agrees and the buyer confirms terms. No press inboxes. Text that claims a buyer, promises a result or fakes urgency is blocked.
+
+## Not established
+Whether every state treats a one-off finder of machinery as unlicensed. Buyers marked with no published amount pay only what they agree in writing.

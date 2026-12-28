@@ -1,0 +1,211 @@
+import datetime as dt
+import json
+import shutil
+from pathlib import Path
+
+import pytest
+
+from dealflow import drafts, fees, paperwork
+from dealflow.data import load, slug, usable_email
+from dealflow.match import buyers_for
+from dealflow.queue import DAILY_NEW, build
+
+DATA = Path(__file__).resolve().parent.parent / "data"
+TODAY = dt.date(2026, 12, 28)
+
+
+@pytest.fixture
+def leads():
+    plants, payers, problems = load(DATA)
+    assert problems == []
+    return plants, payers
+
+
+def ids(live):
+    return {i["id"]: i for i in live}
+
+
+@pytest.mark.parametrize("paid,fee", [(0, 0), (9_999, 500), (10_000, 1_000), (24_999, 1_000), (25_000, 1_250),
+                                      (100_000, 5_000), (250_000, 11_000), (500_000, 21_000), (1_000_000, 36_000), (2_000_000, 56_000)])
+def test_king_schedule(paid, fee):
+    assert fees.king(paid) == fee
+
+
+def test_no_published_amount_gives_no_estimate(leads):
+    by = {p["id"]: p for p in leads[1]}
+    assert fees.estimate(by["sterling-machinery-exchange"], 100_000) is None
+    assert fees.estimate(by["king-surplus"], 100_000) == 5_000
+
+
+def test_every_queued_message_is_clean(leads):
+    live, _ = build(*leads, {}, [], TODAY)
+    assert live
+    for i in live:
+        assert drafts.problems(i["kind"], i["subject"], i["body"]) == []
+
+
+def test_press_inbox_is_never_emailed(leads):
+    assert usable_email({"email": "media@conagra.com"}) == ""
+    assert usable_email({"email": "media.hotline@mapleleaf.com"}) == ""
+    live, _ = build(*leads, {}, [], TODAY)
+    assert not any(i["to"].startswith(("media", "press")) for i in live)
+
+
+def test_one_message_per_inbox(leads):
+    live, _ = build(*leads, {}, [], TODAY)
+    to = [i["to"].lower() for i in live if i["to"]]
+    assert len(to) == len(set(to))
+
+
+def act(leads, prefix, status, sent_on="2026-12-22", state=None, today=TODAY):
+    """Do what the page does: save the status with a copy of the item."""
+    state = dict(state or {})
+    item = next(i for i in build(*leads, state, [], today)[0] if i["id"].startswith(prefix))
+    state[item["id"]] = {"status": status, "sent_on": sent_on, "item": item}
+    return state
+
+
+JL = "plant-sales-jlclark-com"
+
+
+def plant_ids(live):
+    return {p for i in live for p in i["plants"]}
+
+
+def test_suppression_by_address_and_domain(leads):
+    for sup in (["SALES@jlclark.com"], ["jlclark.com"]):
+        assert JL not in ids(build(*leads, {}, sup, TODAY)[0])
+
+
+def test_opt_out_survives_a_new_contact_or_channel(leads):
+    plants, payers = leads
+    state = act(leads, JL, "opted_out")
+    for change in ({"email": "info@jlclark.com"}, {"email": "x@other.com"}, {"email": ""}):
+        moved = [dict(p, **change) if p["company"].startswith("J.L.") else p for p in plants]
+        assert not any("J.L." in i["title"] for i in build(moved, payers, state, [], TODAY)[0])
+
+
+def test_phone_opt_out_covers_the_whole_company(leads):
+    plants, payers = leads
+    uni = [p for p in plants if p["company"] == "Silgan Unicep"]
+    state = act((uni[:1], payers), "call-", "opted_out")
+    assert not plant_ids(build([dict(p, email="new@unicep.com") for p in uni], payers, state, [], TODAY)[0])
+
+
+def test_changed_contact_does_not_restart_a_conversation(leads):
+    plants, payers = leads
+    state = act(leads, JL, "sent")
+    moved = [dict(p, email="info@jlclark.com") if p["company"].startswith("J.L.") else p for p in plants]
+    assert not any(i["kind"] in ("plant_email", "call") and "J.L." in i["title"] for i in build(moved, payers, state, [], TODAY)[0])
+
+
+def test_daily_cap_counts_what_was_already_sent(leads):
+    plants, payers = leads
+    many = [dict(plants[0], id=f"p{n}", company=f"C{n}", email=f"info@example{n}.com") for n in range(40)]
+    live, held = build(many, payers, {}, [], TODAY)
+    mail = [i for i in live if i["kind"] in ("buyer_terms", "plant_email")]
+    assert len(mail) == DAILY_NEW and any("limit" in h["reason"] for h in held)
+    state = {i["id"]: {"status": "sent", "sent_on": str(TODAY), "item": i} for i in mail}
+    again = lambda day: [i for i in build(many, payers, state, [], day)[0] if i["kind"] in ("buyer_terms", "plant_email")]
+    assert again(TODAY) == [] and len(again(TODAY + dt.timedelta(1))) == DAILY_NEW
+
+
+def test_single_follow_up_only_while_unanswered(leads):
+    key = "followup-" + JL
+    state = act(leads, JL, "sent")
+    assert key not in ids(build(*leads, state, [], TODAY)[0])
+    day = dt.date(2026, 12, 29)
+    assert ids(build(*leads, state, [], day)[0])[key]["parent"] == JL
+    for status in ("replied", "agreed", "opted_out", "skipped", "check"):
+        assert key not in ids(build(*leads, {JL: {**state[JL], "status": status}}, [], day)[0])
+    done = act(leads, key, "sent", state=state, today=day)
+    assert key not in ids(build(*leads, done, [], dt.date(2027, 2, 1))[0])
+
+
+def intros(leads, state):
+    return [i for i in build(*leads, state, [], TODAY)[0] if i["kind"].startswith("introduction")]
+
+
+def test_introduction_needs_both_sides(leads):
+    seller, buyer = act(leads, JL, "agreed"), act(leads, "terms-king", "agreed")
+    assert intros(leads, seller) == [] and intros(leads, buyer) == []
+    both = intros(leads, {**seller, **buyer})
+    assert len(both) == 1 and "J.L. Clark" in both[0]["body"] and both[0]["to"] == "acquisitions@kingsurplus.com"
+
+
+def test_introduction_after_a_call_and_to_a_form_only_buyer(leads):
+    state = {**act(leads, "call-autokiniton", "agreed"), **act(leads, "terms-orbitbid", "agreed")}
+    (one,) = intros(leads, state)
+    assert one["kind"] == "introduction_form" and one["to"] == "" and "734-397-6300" in one["body"]
+
+
+def test_exclusive_buyer_never_shares_a_lead(leads):
+    plants, payers = leads
+    small = ([p for p in plants if p["company"].startswith("J.L.")], payers)
+    seller, king, mied = act(small, JL, "agreed"), act(small, "terms-king", "agreed"), act(small, "terms-miedema", "agreed")
+    assert [i["payer"] for i in intros(small, {**seller, **king, **mied})] == ["king-surplus"]
+    alone = {**seller, **mied}
+    (one,) = intros(small, alone)
+    alone[one["id"]] = {"status": "sent", "sent_on": str(TODAY), "item": one}
+    assert intros(small, {**alone, **king}) == []
+
+
+def test_opted_out_buyer_gets_no_introduction(leads):
+    state = {**act(leads, JL, "agreed"), **act(leads, "terms-king", "agreed")}
+    assert [i for i in build(*leads, state, ["kingsurplus.com"], TODAY)[0] if i["kind"] == "introduction"] == []
+
+
+def test_introduction_lists_only_plants_the_seller_agreed_to(leads):
+    plants, payers = leads
+    state = {**act(leads, JL, "agreed"), **act(leads, "terms-king", "agreed")}
+    extra = dict(next(p for p in plants if p["company"].startswith("J.L.")), id="new", city="Newtown")
+    (one,) = intros((plants + [extra], payers), state)
+    assert "Newtown" not in one["body"]
+
+
+def test_plant_is_not_named_to_buyers_before_consent(leads):
+    names = {p["company"] for p in leads[0]}
+    for i in build(*leads, {}, [], TODAY)[0]:
+        if i["kind"].startswith("buyer"):
+            assert not any(n in i["body"] for n in names)
+
+
+def test_regional_and_unconfirmed_buyers_excluded(leads):
+    plants, payers = leads
+    pa = next(p for p in plants if p["state"] == "PA")
+    names = {b["name"] for b in buyers_for(pa, payers)}
+    assert "King Surplus" in names
+    assert not names & {"Jones Swenson Auctions", "Backes Auctioneers", "Manufacturing Solutions", "EquipNet, Inc."}
+
+
+@pytest.mark.parametrize("text", ["I have a buyer ready", "We guarantee a sale", "Act now", "I am a licensed broker", "We will buy it"])
+def test_misleading_text_is_blocked(text):
+    assert drafts.problems("plant_email", "Hi", text + drafts.SIGN + drafts.OPT_OUT)
+
+
+def test_bad_rows_are_reported_and_not_used(tmp_path):
+    for f in DATA.iterdir():
+        shutil.copy(f, tmp_path)
+    with open(tmp_path / "plants.csv", "a", encoding="utf-8") as f:
+        f.write("Bad Co,x,Town,MA,,,not-a-date,closure,food,inferred,,,,https://a.com,e,page_read,2026-12-28\n")
+    plants, _, problems = load(tmp_path)
+    assert len(problems) == 1 and not any(p["company"] == "Bad Co" for p in plants)
+
+
+def test_ids_are_unique_and_stable_when_long():
+    a, b = slug("x" * 80, "a"), slug("x" * 80, "b")
+    assert a != b and len(a) <= 60
+
+
+def test_invoice():
+    assert "$11,000.00" in paperwork.invoice("1", "me", "King", "lead", 11_000, "5%/4%", TODAY)
+    with pytest.raises(ValueError):
+        paperwork.invoice("1", "me", "King", "lead", 0, "", TODAY)
+
+
+def test_wording_matches_the_event(leads):
+    base = leads[0][0]
+    text = lambda event: drafts.plant_intro([dict(base, event=event)])[1]
+    assert "about the closing" in text("closure")
+    assert "is moving" in text("consolidation") and "closing" not in text("consolidation")
+    assert "some production units" in text("line_shutdown")

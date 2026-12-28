@@ -1,0 +1,89 @@
+"""Load and validate the lead files. Bad rows are reported, never silently used."""
+import csv
+import datetime as dt
+import hashlib
+import json
+import re
+from pathlib import Path
+
+CATEGORIES = {"machine_tools", "fabrication", "plastics", "packaging", "food", "printing",
+              "electrical", "textile", "woodworking", "whole_plant", "general"}
+EMAIL = re.compile(r"^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$")
+# Press inboxes are for journalists; pitching them is misuse and never reaches an asset manager.
+PRESS = re.compile(r"^(media|press|news|pr)\b|media\.|hotline|communications", re.I)
+
+
+def slug(*parts):
+    text = "-".join(p for p in parts if p)
+    base = re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
+    if len(base) <= 60:
+        return base
+    return base[:51].rstrip("-") + "-" + hashlib.sha1(base.encode()).hexdigest()[:8]
+
+
+def parse_date(value):
+    return dt.date.fromisoformat(value) if value else None
+
+
+def _rows(path, required):
+    with open(path, newline="", encoding="utf-8") as f:
+        reader = csv.DictReader(f)
+        missing = set(required) - set(reader.fieldnames or [])
+        if missing:
+            raise ValueError(f"{path}: missing columns {sorted(missing)}")
+        return [{k: (v or "").strip() for k, v in row.items() if k} for row in reader]
+
+
+def _tags(value):
+    return {t for t in value.split("|") if t}
+
+
+def load(data_dir):
+    """Return (plants, payers, problems)."""
+    data_dir, problems = Path(data_dir), []
+    plants, payers, seen = [], [], set()
+    for n, r in enumerate(_rows(data_dir / "plants.csv", ["company", "machinery", "source_url", "event"]), 2):
+        try:
+            r["id"] = slug(r["company"], r["city"], r["state"])
+            r["machinery"] = _tags(r["machinery"])
+            r["closing_date"] = parse_date(r["closing_date"])
+            r["employees"] = int(r["employees"]) if r["employees"] else None
+            _check(r, r["machinery"], seen, r["company"])
+            plants.append(r)
+        except ValueError as e:
+            problems.append(f"plants.csv line {n}: {e}")
+    seen = set()
+    for n, r in enumerate(_rows(data_dir / "payers.csv", ["name", "tier", "buys", "source_url"]), 2):
+        try:
+            r["id"] = slug(r["name"])
+            r["buys"] = _tags(r["buys"])
+            _check(r, r["buys"], seen, r["name"])
+            payers.append(r)
+        except ValueError as e:
+            problems.append(f"payers.csv line {n}: {e}")
+    rules = json.loads((data_dir / "payer_rules.json").read_text())
+    unknown = set(rules) - {p["id"] for p in payers}
+    if unknown:
+        problems.append(f"payer_rules.json: no such buyer {sorted(unknown)}")
+    for p in payers:
+        p["rules"] = rules.get(p["id"], {})
+    return plants, payers, problems
+
+
+def _check(r, tags, seen, name):
+    if not name:
+        raise ValueError("no name")
+    if r["id"] in seen:
+        raise ValueError(f"duplicate {r['id']}")
+    if not tags or tags - CATEGORIES:
+        raise ValueError(f"bad categories {sorted(tags - CATEGORIES) or '(none)'}")
+    if not r["source_url"].startswith("https://") and not r["source_url"].startswith("http://"):
+        raise ValueError("no source link")
+    if r["email"] and not EMAIL.match(r["email"]):
+        raise ValueError(f"bad email {r['email']}")
+    seen.add(r["id"])
+
+
+def usable_email(row):
+    e = row["email"]
+    return e if e and not PRESS.search(e.split("@")[0]) else ""
