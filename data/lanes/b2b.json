@@ -1,0 +1,245 @@
+{
+  "lane": "b2b",
+  "name": "B2B commissions",
+  "items": [
+    {
+      "key": "truelook-program",
+      "channel": "call",
+      "role": "payer",
+      "title": "TrueLook jobsite cameras",
+      "company": "TrueLook",
+      "to": "",
+      "phone": "833-878-3566",
+      "subject": "Call TrueLook about its referral program",
+      "body": "Ask for: whoever runs the referral program.\n\n\"Hi, my name is {{NAME}}. I'm an independent finder, not a customer. I'd like to refer builders through your referral program. Before I start: can someone like me take part, and may I contact builders by email and phone? What does the bonus pay by order size? How long does a referral stay credited to me? And can you email me those answers?\"\n\nWrite down the person's name and email. If they say no to outside finders, don't send the camera emails.",
+      "source": "https://www.truelook.com/referral-program",
+      "why": [
+        "Pays $200 when a referral completes a meeting, up to $5,000 in total",
+        "Make this call before sending any camera email",
+        "The bonus rates above $200 aren't published"
+      ],
+      "score": 98,
+      "topic": "your referral program"
+    },
+    {
+      "key": "alconost-program",
+      "channel": "email",
+      "role": "payer",
+      "title": "Alconost translation",
+      "company": "Alconost",
+      "to": "partners@alconost.com",
+      "phone": "",
+      "subject": "Referral partner questions",
+      "body": "Hello,\n\nI'm an independent finder and I'd like to introduce companies that need software, app or website translation under your partner program (https://alconost.com/en/about/affiliate-partners).\n\nBefore I apply, could you confirm in writing:\n1. That an individual can join\n2. What makes an introduction \"qualified\" for the $100 payment, and when that is paid\n3. That the 10% covers all revenue from the client for 12 months\n4. Whether there is a minimum payout, since the page mentions both $100 and none\n5. Whether I may contact companies by individual, non-bulk email, and any wording you require\n6. How I check that a company isn't already your client\n\nYou would handle all quotes, contracts and payments.\n\n{{NAME}}\nIndependent business finder\n{{ADDRESS}}\n\nThis is a business solicitation. If you would rather not hear from me, reply \"no thanks\" and I won't write again.",
+      "source": "https://alconost.com/en/about/affiliate-partners",
+      "why": [
+        "Pays $100 per qualified introduction that leads to a call, plus 10% of revenue for 12 months",
+        "Its page says it wants clients spending $20,000 to $100,000 a year",
+        "No ready prospects yet"
+      ],
+      "score": 95,
+      "topic": "your partner program"
+    },
+    {
+      "key": "servicetitan-program",
+      "channel": "email",
+      "role": "payer",
+      "title": "ServiceTitan",
+      "company": "ServiceTitan",
+      "to": "referrals@servicetitan.com",
+      "phone": "",
+      "subject": "Referral partner eligibility",
+      "body": "Hello,\n\nI'm an independent finder, not a ServiceTitan customer. I'd like to refer plumbing, HVAC and electrical companies through the partner program at https://servicetitan.com/referrals/partner.\n\nThe terms linked there describe a contest for customers, so could you please:\n1. Confirm whether an individual who isn't a customer can take part\n2. Send the current partner terms and the reward table\n3. Confirm that the $500 demo reward applies to my referrals\n4. Tell me whether I may contact companies by individual email or phone\n\n{{NAME}}\nIndependent business finder\n{{ADDRESS}}\n\nThis is a business solicitation. If you would rather not hear from me, reply \"no thanks\" and I won't write again.",
+      "source": "https://servicetitan.com/referrals/partner",
+      "why": [
+        "Advertises $500 when a referred company attends a demo",
+        "Its linked terms cover customers only, so get a written yes first"
+      ],
+      "score": 90,
+      "topic": "your referral partner program"
+    },
+    {
+      "key": "artisan-pro-program",
+      "channel": "email",
+      "role": "payer",
+      "title": "Artisan Pro",
+      "company": "Artisan Pro",
+      "to": "nick@artisanprosoftware.com",
+      "phone": "",
+      "subject": "Sales partner role: introductions to trades companies",
+      "body": "Hello,\n\nI saw your sales partner posting on Salesfolks. I'm an independent finder in Massachusetts and I'd like to introduce plumbing, HVAC, electrical and appliance repair companies to you.\n\nBefore I start, could you send a short written agreement that covers:\n1. Your company's legal name\n2. What counts as a qualified demo, and the day the $100 is paid\n3. The 20% monthly share and that it continues if I stop\n4. How long a company I introduce stays credited to me\n5. Whether I may email and call companies, and any wording you require\n\nI'd suggest we start with one or two introductions and go from there.\n\n{{NAME}}\nIndependent business finder\n{{ADDRESS}}\n\nThis is a business solicitation. If you would rather not hear from me, reply \"no thanks\" and I won't write again.",
+      "source": "https://salesfolks.com/job/sales-partner-software-for-field-service-companies-remote-1099-commission-based",
+      "why": [
+        "Offers $100 per demo held plus 20% of monthly revenue",
+        "20% is only about $35 a month on a three-person account",
+        "Very new company with no independent track record found, so test with one or two demos"
+      ],
+      "score": 84,
+      "topic": "your sales partner role"
+    },
+    {
+      "key": "sourcepass-program",
+      "channel": "call",
+      "role": "payer",
+      "title": "Sourcepass managed IT",
+      "company": "Sourcepass",
+      "to": "",
+      "phone": "877-678-8080",
+      "subject": "Call Sourcepass about its referral reward",
+      "body": "Ask for: whoever handles referrals or partnerships.\n\n\"Hi, my name is {{NAME}}. I'm an independent finder, not a client. Your referral page lists rewards of $1,000 to $5,000. Can someone who isn't a client earn those? If so, may I contact companies by email and phone, and how long does a referral stay credited to me? Could you email me the terms?\"\n\nWrite down the person's name and email.",
+      "source": "https://sourcepass.com/referrals",
+      "why": [
+        "Pays $1,000 to $5,000 by company size, after the client's first monthly invoice",
+        "Lists Massachusetts among its locations",
+        "Doesn't say whether non-clients qualify"
+      ],
+      "score": 88,
+      "topic": "your referral reward"
+    },
+    {
+      "key": "all-energy-solar-program",
+      "channel": "call",
+      "role": "payer",
+      "title": "All Energy Solar (commercial)",
+      "company": "All Energy Solar",
+      "to": "",
+      "phone": "1-800-620-3370",
+      "subject": "Call All Energy Solar about commercial referrals",
+      "body": "Ask for: the commercial team.\n\n\"Hi, my name is {{NAME}}. I'm an independent finder, not a customer. I'm calling about your commercial referral rewards of $1,000 to $5,000. Can someone like me take part? Do you install commercial systems in Massachusetts? Do the 2026 rates continue in 2027, and when are they paid? Could you email me the terms?\"\n\nWrite down the person's name and email.",
+      "source": "https://www.allenergysolar.com/resources/commercial-referral-program-2026/",
+      "why": [
+        "Pays $1,000, $2,500 or $5,000 by system size",
+        "Slow: a partner page says the check comes about a month after installation",
+        "2027 rates not confirmed"
+      ],
+      "score": 72,
+      "topic": "your commercial referral rewards"
+    },
+    {
+      "key": "decode-program",
+      "channel": "form",
+      "role": "payer",
+      "title": "DECODE software development",
+      "company": "DECODE",
+      "to": "",
+      "phone": "",
+      "subject": "Referral partnership questions",
+      "body": "Hello,\n\nI'm an independent finder interested in your referral partnership. Could you confirm in writing:\n1. Whether the 10% is paid at kickoff or as each invoice is paid\n2. How long an introduction stays credited to me\n3. Whether I may contact companies by individual email\n4. That you can send a signed agreement before I name a company\n\nYou would handle all proposals, contracts and payments.\n\n{{NAME}}\nIndependent business finder\n{{ADDRESS}}\n\nThis is a business solicitation. If you would rather not hear from me, reply \"no thanks\" and I won't write again.",
+      "source": "https://decode.agency/referral-partnership/",
+      "why": [
+        "10% of paid invoices for 12 months; its $100,000 minimum would pay $10,000",
+        "Slow, and needs contacts among executives"
+      ],
+      "score": 65,
+      "topic": "your referral partnership"
+    },
+    {
+      "key": "erland-newton-cameras",
+      "channel": "call",
+      "role": "source",
+      "title": "Erland Construction (Newton senior living)",
+      "company": "Erland Construction",
+      "to": "",
+      "phone": "781-272-9440",
+      "subject": "Call Erland about jobsite cameras",
+      "body": "Call TrueLook first.\n\nAsk for: whoever chooses jobsite cameras for the Sunrise Senior Living project in Newton.\n\n\"Hi, my name is {{NAME}}. I'm independent, and I'm calling to offer an introduction to TrueLook, a jobsite camera company. They pay me $200 if you take a meeting, and more if you buy. You pay me nothing. Have you already chosen cameras for the Newton job?\"\n\nIf they're interested: \"May I share your name and work email with TrueLook?\" Write down both. If they say no, press They said no.",
+      "source": "https://nerej.com/erland-selected-for-new-sunrise-senior-living-community",
+      "why": [
+        "Selected in November for a 108,000 sq ft, 22-month private project",
+        "No camera vendor seen, but not ruled out",
+        "Call TrueLook first"
+      ],
+      "score": 80,
+      "topic": "",
+      "after": "truelook-program"
+    },
+    {
+      "key": "brx-lebanon-cameras",
+      "channel": "email",
+      "role": "source",
+      "title": "BRX Development (jobsite cameras)",
+      "company": "BRX Development",
+      "to": "info@apexrealestatenh.com",
+      "phone": "",
+      "subject": "Jobsite camera for The Brickyard",
+      "body": "Hello,\n\nI read about the financing for The Brickyard in Lebanon, New Hampshire. If you haven't settled on a jobsite camera there, would you like an introduction to TrueLook?\n\nTrueLook supplies construction cameras for live viewing, time-lapse and site security. Its referral page says referred companies get 10% off their first TrueLook project (https://www.truelook.com/referral-program).\n\nTo be upfront: I'm an independent finder, not a TrueLook employee. TrueLook's published program pays me $200 if you take a meeting, and more if you become a customer. You pay me nothing.\n\nIf you're open to it, reply with the right person for The Brickyard and I'll pass on only that name and work contact. If you already have cameras covered, just let me know.\n\n{{NAME}}\nIndependent business finder\n{{ADDRESS}}\n\nThis is a business solicitation. If you would rather not hear from me, reply \"no thanks\" and I won't write again.",
+      "source": "https://www.connectcre.com/stories/nuveen-green-capital-closes-new-hampshires-first-c-pace-financing/",
+      "why": [
+        "$55 million package closed in September; first phase of a 26-acre housing project is under construction",
+        "The address is on BRX's own contact page, though on a sister domain",
+        "Pays $200 if they meet TrueLook",
+        "No camera vendor seen, but not ruled out",
+        "Call TrueLook first"
+      ],
+      "score": 78,
+      "topic": "a jobsite camera for The Brickyard",
+      "after": "truelook-program"
+    },
+    {
+      "key": "lonicera-greenwich-cameras",
+      "channel": "email",
+      "role": "source",
+      "title": "Lonicera Partners (jobsite cameras)",
+      "company": "Lonicera Partners",
+      "to": "info@lonicerapartners.com",
+      "phone": "",
+      "subject": "Jobsite camera for Benedict Court",
+      "body": "Hello,\n\nI read about the groundbreaking at Benedict Court in Greenwich. If you haven't settled on a jobsite camera there, would you like an introduction to TrueLook?\n\nTrueLook supplies construction cameras for live viewing, time-lapse and site security. Its referral page says referred companies get 10% off their first TrueLook project (https://www.truelook.com/referral-program).\n\nTo be upfront: I'm an independent finder, not a TrueLook employee. TrueLook's published program pays me $200 if you take a meeting, and more if you become a customer. You pay me nothing.\n\nIf you're open to it, reply with the right person for Benedict Court and I'll pass on only that name and work contact. If you already have cameras covered, just let me know.\n\n{{NAME}}\nIndependent business finder\n{{ADDRESS}}\n\nThis is a business solicitation. If you would rather not hear from me, reply \"no thanks\" and I won't write again.",
+      "source": "https://nerej.com/lonicera-nimbus-break-ground-on-benedict-court",
+      "why": [
+        "Groundbreaking reported October 2 on a 120-unit building due in 2028",
+        "Developed with the town's housing trust, so ask whether public money limits referral fees",
+        "Pays $200 if they meet TrueLook",
+        "No camera vendor seen, but not ruled out",
+        "Call TrueLook first"
+      ],
+      "score": 70,
+      "topic": "a jobsite camera for Benedict Court",
+      "after": "truelook-program"
+    },
+    {
+      "key": "callahan-norwood-cameras",
+      "channel": "email",
+      "role": "source",
+      "title": "Callahan Construction Managers (jobsite cameras)",
+      "company": "Callahan Construction Managers",
+      "to": "info@callahan-inc.com",
+      "phone": "",
+      "subject": "Jobsite camera for the Lenox Street project",
+      "body": "Hello,\n\nI read about the apartments you're building at 259 Lenox Street in Norwood. If you haven't settled on a jobsite camera there, would you like an introduction to TrueLook?\n\nTrueLook supplies construction cameras for live viewing, time-lapse and site security. Its referral page says referred companies get 10% off their first TrueLook project (https://www.truelook.com/referral-program).\n\nTo be upfront: I'm an independent finder, not a TrueLook employee. TrueLook's published program pays me $200 if you take a meeting, and more if you become a customer. You pay me nothing.\n\nIf you're open to it, reply with the right person for the Lenox Street project and I'll pass on only that name and work contact. If you already have cameras covered, just let me know.\n\n{{NAME}}\nIndependent business finder\n{{ADDRESS}}\n\nThis is a business solicitation. If you would rather not hear from me, reply \"no thanks\" and I won't write again.",
+      "source": "https://www.beaconbank.com/about-us/newsroom/news/beaconbank-celebrates-groundbreaking-for-multifamily-community",
+      "why": [
+        "145 apartments, due late 2027",
+        "Broke ground in June, so cameras may already be up",
+        "Pays $200 if they meet TrueLook",
+        "No camera vendor seen, but not ruled out",
+        "Call TrueLook first"
+      ],
+      "score": 56,
+      "topic": "a jobsite camera for the Lenox Street project",
+      "after": "truelook-program"
+    },
+    {
+      "key": "lauring-lodge-cameras",
+      "channel": "email",
+      "role": "source",
+      "title": "Lauring Construction (jobsite cameras)",
+      "company": "Lauring Construction",
+      "to": "info@lauringconstruction.com",
+      "phone": "",
+      "subject": "Jobsite camera for the East Lodge project",
+      "body": "Hello,\n\nI read about your selection for the East Lodge project at Treasure Valley Scout Reservation. If you haven't settled on a jobsite camera there, would you like an introduction to TrueLook?\n\nTrueLook supplies construction cameras for live viewing, time-lapse and site security. Its referral page says referred companies get 10% off their first TrueLook project (https://www.truelook.com/referral-program).\n\nTo be upfront: I'm an independent finder, not a TrueLook employee. TrueLook's published program pays me $200 if you take a meeting, and more if you become a customer. You pay me nothing.\n\nIf you're open to it, reply with the right person for the East Lodge project and I'll pass on only that name and work contact. If you already have cameras covered, just let me know.\n\n{{NAME}}\nIndependent business finder\n{{ADDRESS}}\n\nThis is a business solicitation. If you would rather not hear from me, reply \"no thanks\" and I won't write again.",
+      "source": "https://nerej.com/lauring-renovation-of-east-lodge-at-treasure-valley-scout-reservation",
+      "why": [
+        "Announced December 4, on a remote property",
+        "Small job, so the budget may be thin",
+        "Pays $200 if they meet TrueLook",
+        "No camera vendor seen, but not ruled out",
+        "Call TrueLook first"
+      ],
+      "score": 58,
+      "topic": "a jobsite camera for the East Lodge project",
+      "after": "truelook-program"
+    }
+  ]
+}

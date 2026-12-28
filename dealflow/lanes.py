@@ -24,9 +24,14 @@ def load_lanes(folder):
         except (ValueError, KeyError, TypeError) as e:
             problems.append(f"{path.name}: {type(e).__name__} {e}")
             continue
+        keys = {d["key"] for d in drafts_ if isinstance(d, dict) and isinstance(d.get("key"), str)}
         for n, d in enumerate(drafts_, 1):
             try:
                 item = _item(lane, name, d)
+                if d.get("after"):  # stays locked until that item is marked agreed
+                    if d["after"] not in keys - {d["key"]}:
+                        raise ValueError(f"after must be another key in this file, not {d['after']!r}")
+                    item["after"] = f"{lane}-{slug(d['after'])}"
                 if item["id"] in seen:
                     raise ValueError(f"duplicate key {d['key']}")
                 seen.add(item["id"])

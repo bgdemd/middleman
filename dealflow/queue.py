@@ -81,6 +81,11 @@ class Blocklist:
         return self.hits(item.get("to", ""), item.get("phone", ""), item.get("companies", []), item.get("plants", []), own_site)
 
 
+def locked(item, state):
+    """True while the item waits for another one to be agreed. The page unlocks it by the same rule."""
+    return bool(item.get("after")) and state.get(item["after"], {}).get("status") not in ("agreed", "won")
+
+
 def build(plants, payers, state, suppressed, today, lane_items=()):
     block = Blocklist(suppressed, state)
     acted = {k: v for k, v in state.items() if v.get("status", "ready") != "ready"}
@@ -208,6 +213,9 @@ def build(plants, payers, state, suppressed, today, lane_items=()):
     for x in sorted(lane_items, key=lambda i: (-i["score"], i["id"])):
         if x["id"] in acted or block.blocks(x):
             continue
+        if x.get("after") and state.get(x["after"], {}).get("status") in ("opted_out", "skipped"):
+            held.append({"id": x["id"], "title": x["title"], "reason": "the company it depends on said no or was skipped"})
+            continue
         if x["kind"] == "lane_call" and digits(x["phone"]) in called:
             held.append({"id": x["id"], "title": x["title"], "reason": "that number is already on the call list"})
             continue
@@ -220,13 +228,13 @@ def build(plants, payers, state, suppressed, today, lane_items=()):
         items.append(x)
     for key, s in acted.items():
         item = s.get("item", {})
-        if item.get("kind") != "lane_email" or s["status"] != "sent" or not s.get("sent_on") or block.blocks(item):
+        if item.get("kind") != "lane_email" or s["status"] != "sent" or not s.get("sent_on") or block.blocks(item) or locked(item, state):
             continue
         sent = dt.date.fromisoformat(s["sent_on"])
         if (today - sent).days >= FOLLOW_UP_DAYS:
             subject, body = drafts.follow_up(item["subject"], f"{sent:%B} {sent.day}", item.get("topic") or "a possible referral arrangement")
             add("follow_up", "followup-" + key, f"Follow up: {item['title']}", item["to"], item["phone"], min(item["score"] + 5, 100),
-                [f"No reply logged since {sent}", "Last message to this company"], subject, body, item["source"], companies=item["companies"], parent=key, lane=item["lane"])
+                [f"No reply logged since {sent}", "Last message to this company"], subject, body, item["source"], companies=item["companies"], parent=key, lane=item["lane"], **({"after": item["after"]} if item.get("after") else {}))
 
     items.sort(key=lambda i: (-i["score"], i["id"]))
     used = defaultdict(int)
@@ -240,7 +248,7 @@ def build(plants, payers, state, suppressed, today, lane_items=()):
     live = []
     for i in items:
         bucket = "mail" if i["kind"] in COUNTED else "call" if i["kind"] in CALLS else None
-        if bucket:
+        if bucket and not locked(i, state):  # a locked item can't be sent yet, so it takes no one's place
             if used[bucket, i["lane"]] >= (DAILY_NEW if bucket == "mail" else DAILY_CALLS) or (bucket == "mail" and used["mail"] >= DAILY_TOTAL):
                 held.append({"id": i["id"], "title": i["title"], "reason": "over today's limit, comes back tomorrow"})
                 continue

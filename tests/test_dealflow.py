@@ -365,3 +365,22 @@ def test_unpublished_buyer_gets_leads_only_after_agreeing(leads, status, gets_le
     leads, state = asker(leads, status)
     state = {**state, **act(leads, JL, "agreed")}
     assert any(i["payer"] == "acme-buys" for i in intros(leads, state)) is gets_lead
+
+
+def test_locked_item_waits_for_agreement_without_taking_a_place(tmp_path):
+    items, _ = lane_file(tmp_path, n=DAILY_NEW + 1)
+    first, second = items[0], items[1]
+    second.update(after=first["id"], score=90)
+    live = ids(build([], [], {}, [], TODAY, items)[0])
+    assert len(live) == DAILY_NEW + 1 and second["id"] in live
+    done = lambda status: {first["id"]: {"status": status, "sent_on": "2026-12-20", "item": first}}
+    assert len(build([], [], done("agreed"), [], TODAY, items)[0]) == DAILY_NEW
+    assert second["id"] not in ids(build([], [], done("skipped"), [], TODAY, items)[0])
+    sent = {"status": "sent", "sent_on": "2026-12-20", "item": second}
+    followed = lambda status: any(i["parent"] == second["id"] for i in build([], [], {**done(status), second["id"]: sent}, [], TODAY, items)[0])
+    assert followed("agreed") and not followed("replied")
+
+
+def test_after_must_name_another_key(tmp_path):
+    items, problems = lane_file(tmp_path, n=2, after="k0")
+    assert [i.get("after") for i in items] == ["cars-k0"] and len(problems) == 1

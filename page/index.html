@@ -72,6 +72,8 @@ const PER_LANE=10,TOTAL=25,overLimit=i=>{const t=Object.values(state).filter(s=>
   return i.kind!=='introduction'&&t.filter(s=>s.item.kind!=='introduction'&&laneOf(s.item)===laneOf(i)).length>=PER_LANE?`That is ${PER_LANE} emails today for ${laneOf(i)}, the daily limit.`:''};
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const parent=i=>i.parent&&state[i.parent]?{...state[i.parent].item,id:i.parent}:null;
+// Some messages wait until another company has agreed, such as a program that must approve outreach first.
+const locked=i=>!!i.after&&!['agreed','won'].includes(state[i.after]?.status);
 const stopped=i=>saidNo(i)||(i.kind==='follow_up'&&state[i.parent]?.status!=='sent');
 const replies=async i=>{const r=await mcp.callTool('Gmail','search_threads',{query:'from:'+(SHARED.includes(dom(i.to))?i.to:dom(i.to))+' after:'+(state[i.id]?.sent_on||today()).replaceAll('-','/'),pageSize:5});return !!r?.payload?.threads?.length};
 const link=(t,u)=>{const a=el('a',t,'btn');if(/^https:\/\//.test(u)){a.href=u;a.target='_blank';a.rel='noopener'}return a};
@@ -85,6 +87,7 @@ async function send(i){
   await reload();
   if(st(i)!=='ready')throw new Error(i.title+' was already handled on another screen.');
   if(stopped(i))throw new Error(i.title+' replied or said no thanks, so nothing was sent.');
+  if(locked(i))throw new Error(i.title+' is waiting for another company to agree first.');
   const over=overLimit(i);if(over)throw new Error(over+' The rest will be here tomorrow.');
   const q=await db.doc('queue/'+i.id).get();if(!q.exists||q.data().to!==i.to||q.data().body!==i.body)throw new Error(i.title+' was updated or withdrawn. Reload the page.');
   const p=i.kind==='follow_up'&&parent(i);
@@ -101,7 +104,7 @@ async function send(i){
   try{await put(i,{status:'sent',thread:String(r?.payload?.threadId||'')})}
   catch(e){throw new Error('The last email went out but was not recorded. Mark it "It was sent" under In progress.')}
   return true}
-const picked=()=>items.filter(i=>shown(i)&&EMAIL.includes(i.kind)&&st(i)==='ready'&&!stopped(i)&&!off.has(i.id)&&!textOf(i).includes('[ADD'));
+const picked=()=>items.filter(i=>shown(i)&&EMAIL.includes(i.kind)&&st(i)==='ready'&&!stopped(i)&&!locked(i)&&!off.has(i.id)&&!textOf(i).includes('[ADD'));
 $('all').onclick=async()=>{
   if(!okMe()){$('note').textContent='Save your name and postal address first.';$('name').focus();return}
   const list=picked();
@@ -122,7 +125,7 @@ function draft(i){const d=el('details'),s=el('summary',isCall(i)?'Read the scrip
 const copy=i=>btn('Copy message',async b=>{await navigator.clipboard.writeText(textOf(i));b.textContent='Copied';b.disabled=false});
 function emailCard(i){const c=el('article',null,'item'),a=el('div',null,'acts');c.append(head(i,true),why(i),draft(i));
   const o=link('Open in Gmail instead',compose(i));o.onclick=e=>{if(!complete(textOf(i))){e.preventDefault();$('note').textContent=okMe()?'Fill in the [ADD …] parts of the message first.':'Save your name and postal address first.';return}
-    if(stopped(i)||overLimit(i)){e.preventDefault();$('note').textContent=overLimit(i)||i.title+' said no thanks.';return}
+    if(stopped(i)||locked(i)||overLimit(i)){e.preventDefault();$('note').textContent=locked(i)?i.title+' is waiting for another company to agree first.':overLimit(i)||i.title+' said no thanks.';return}
     o.href=compose(i);armed=false;setTimeout(()=>move(i,'opened',{sent_on:today()})().catch(x=>{$('note').textContent=x.message}),0)};
   a.append(o,btn('I sent it myself',move(i,'sent',{sent_on:today()})),btn('Skip',move(i,'skipped')),link('Source',i.source));c.append(a);return c}
 function manualCard(i){const c=el('article',null,'item'),a=el('div',null,'acts');c.append(head(i),why(i),draft(i));
@@ -144,12 +147,12 @@ function chips(){const names=[...new Set([...items,...Object.values(state).map(s
   $('lanes').replaceChildren(...['',...names].map(n=>{const b=el('button',n||'All deals',n===lane?'main':'');b.disabled=busy;b.setAttribute('aria-pressed',n===lane);b.onclick=()=>{lane=n;armed=false;draw()};return b}))}
 function draw(){chips();
   const need=$('todo'),man=$('manual'),mov=$('moving');
-  const go=items.filter(i=>shown(i)&&st(i)==='ready'&&!stopped(i)),e=go.filter(i=>EMAIL.includes(i.kind)),m=go.filter(i=>!EMAIL.includes(i.kind));
+  const open=items.filter(i=>shown(i)&&st(i)==='ready'&&!stopped(i)),go=open.filter(i=>!locked(i)),e=go.filter(i=>EMAIL.includes(i.kind)),m=go.filter(i=>!EMAIL.includes(i.kind));
   const p=Object.entries(state).filter(([,s])=>s.status in SAY&&s.item&&!(s.item.kind==='follow_up'&&s.status==='sent')).map(([id,s])=>({...s.item,id})).filter(shown);
   need.replaceChildren(...(e.length?e.map(emailCard):[el('p','Nothing waiting. New messages appear after the daily lead search.')]));
   man.replaceChildren(...(m.length?m.map(manualCard):[el('p','Nothing waiting.')]));
   mov.replaceChildren(...(p.length?p.map(movingCard):[el('p','Nothing sent yet.')]));
-  const h=board.held||[];$('held').replaceChildren(h.length?(()=>{const u=el('ul');h.forEach(x=>{const l=el('li',x.title+': '+x.reason+' ');if(/^https:\/\//.test(x.source||'')){const a=el('a','source');a.href=x.source;a.target='_blank';a.rel='noopener';l.append(a)}u.append(l)});return u})():el('p','Nothing held back.'));
+  const name=id=>items.find(x=>x.id===id)?.title||state[id]?.item?.title||'another company',h=[...open.filter(locked).map(i=>({title:i.title,source:i.source,reason:`waits until ${name(i.after)} is marked "Terms confirmed in writing"`})),...(board.held||[])];$('held').replaceChildren(h.length?(()=>{const u=el('ul');h.forEach(x=>{const l=el('li',x.title+': '+x.reason+' ');if(/^https:\/\//.test(x.source||'')){const a=el('a','source');a.href=x.source;a.target='_blank';a.rel='noopener';l.append(a)}u.append(l)});return u})():el('p','Nothing held back.'));
   $('lead').textContent=ready?`${e.length} email${e.length===1?' is':'s are'} ready for your approval${lane?' in '+lane:''}. Nothing goes out until you press Send. Last updated ${board.built_on||'never'}.`:'Loading your queue…';
   if(ready&&mcp===null)$('note').textContent='Gmail is not available here, so use "Open in Gmail instead" on each message.';
   bar()}

@@ -32,6 +32,7 @@ Save to `/mnt/project-files/<your folder>/lane.json`, then message the equipment
 - `channel` `email`, `form` (body is pasted into the form at `source`) or `call` (body is the script; needs `phone`).
 - `role` `payer` if they would pay Brock, `source` if they have the lead, goods or customer.
 - `score` 0 to 100. `topic` finishes the sentence "I wrote on January 5 about ...".
+- `after` (optional) the `key` of another item in your file. This item stays locked on the page until that one is marked agreed, then unlocks at once.
 - Leave `[ADD ...]` in a body only where Brock must fill something in. The page blocks sending until it is gone.
 
 ## Rejected automatically
