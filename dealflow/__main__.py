@@ -6,7 +6,7 @@ from email.utils import parseaddr
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from . import answers, attachments, auctions, fees, names, paperwork, reader, spam, terms, warnlists
+from . import answers, attachments, auctions, contacts, fees, leads, names, paperwork, reader, spam, terms, warnlists
 from .data import load
 from .lanes import load_lanes
 from .match import usable
@@ -147,6 +147,51 @@ def spam_check(a):
     return 1 if bad else 0
 
 
+def find_leads(a):
+    """News links not shown before, about companies not in the system. They're a start: read the page before adding a row."""
+    log = ROOT / "data" / "lead_links.json"
+    seen = json.loads(log.read_text()) if log.exists() else {}
+    items = load_lanes(ROOT / "data" / "lanes")[0]
+    companies = {p["company"] for p in load(ROOT / "data")[0]} | {c for i in items for c in i["companies"]}
+    new, failed = leads.find(a.today, companies, seen)
+    for title, url in new:
+        print(f"{title[:130]}\n     {url}")
+        seen[url] = str(a.today)
+    print(f"{len(new)} new links")
+    for f in failed:
+        print(f"NOT SEARCHED {f}")
+    old = str(a.today - dt.timedelta(days=180))
+    log.write_text(json.dumps({k: v for k, v in seen.items() if v > old}, indent=1, sort_keys=True) + "\n")
+    return 1 if failed else 0
+
+
+def find_contacts(a):
+    """Published inboxes for plants that have neither an email nor a form. Remembers what was searched for 14 days."""
+    log = ROOT / "data" / "contact_checks.json"
+    seen = json.loads(log.read_text()) if log.exists() else {}
+    recent = str(a.today - dt.timedelta(days=14))
+    plants = [p for p in load(ROOT / "data")[0] if not p.get("hold") and not p["email"] and not p.get("form_url") and seen.get(p["id"], "") <= recent]
+    plants.sort(key=lambda p: -(p["employees"] or 0))
+    failed = 0
+    for p in plants[:a.limit]:
+        try:
+            emails, hints, pages = contacts.find(p)
+        except ValueError as e:
+            failed += 1
+            print(f"NOT CHECKED {p['id']}: {e}")
+            continue
+        seen[p["id"]] = str(a.today)
+        print(f"{'FOUND' if emails else 'PAGE ' if pages else 'none '} {p['id']}")
+        for e, url in list(emails.items())[:5]:
+            print(f"     {e}  on {url}")
+        for url in pages[:3]:
+            print(f"     form? {url}")
+        for e, url in list(hints.items())[:3] if not emails else ():
+            print(f"     hint, not proof: {e}  on {url}")
+    log.write_text(json.dumps(seen, indent=1, sort_keys=True) + "\n")
+    return 1 if failed else 0
+
+
 def coverage(a):
     """Which buyers could pay for each queued kind of machinery. One buyer's no must never end a deal."""
     plants, payers, _ = load(ROOT / "data")
@@ -225,6 +270,11 @@ def main():
     au.add_argument("--limit", type=int, default=25)
     au.add_argument("--looked", nargs="*", default=[], help="plant ids whose links you opened and found harmless")
     au.add_argument("--today", type=dt.date.fromisoformat, default=dt.datetime.now(ZoneInfo("America/New_York")).date())
+    ld = sub.add_parser("leads", help="today's lead searches, without anything known or seen before")
+    ld.add_argument("--today", type=dt.date.fromisoformat, default=dt.datetime.now(ZoneInfo("America/New_York")).date())
+    fc = sub.add_parser("contacts", help="look for a published inbox or contact page for plants that have none")
+    fc.add_argument("--limit", type=int, default=15)
+    fc.add_argument("--today", type=dt.date.fromisoformat, default=dt.datetime.now(ZoneInfo("America/New_York")).date())
     wl = sub.add_parser("warn", help="new rows on state closing-notice lists (needs warn-scraper)")
     wl.add_argument("states", nargs="+")
     wl.add_argument("--limit", type=int, default=200)
@@ -279,6 +329,10 @@ def main():
         return 0
     if a.cmd == "spam":
         return spam_check(a)
+    if a.cmd == "leads":
+        return find_leads(a)
+    if a.cmd == "contacts":
+        return find_contacts(a)
     if a.cmd == "coverage":
         return coverage(a)
     if a.cmd == "terms":

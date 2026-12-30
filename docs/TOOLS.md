@@ -39,6 +39,7 @@ Star counts are from public trackers read on 2026-12-30.
 | Prepared answers a person approves | Instantly, Smartlead | `answers.py`, Send answer on Finder desk |
 | Spam check before sending | Instantly, Smartlead | `spam.py` |
 | Mark deals that go quiet | [Pipedrive](https://support.pipedrive.com/en/article/the-rotting-feature) | days without a step on Finder desk, one prepared reminder (`nudge`) |
+| Contact waterfall: try sources in turn | Clay, Apollo | `contacts.py`, public pages only |
 | Results by campaign | all | Finder desk, Results |
 | A/B subject lines | all | Not built. Smartlead advises 200 sends before judging, which is weeks away at 10 to 25 a day. |
 | Open and click tracking | all | Left out on purpose. It needs hidden images or rewritten links, which hurt delivery. |
