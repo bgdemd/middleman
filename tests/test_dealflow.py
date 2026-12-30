@@ -484,10 +484,10 @@ def test_results_count_by_lane():
 def test_warn_rows_are_new_once(tmp_path):
     from dealflow.warnlists import new_rows, remember
     f = tmp_path / "x.csv"
-    f.write_text("Company,Type\nAcme,Closing\n")
+    f.write_text("Company,Type\nAcme,Closing,extra\n")
     get = lambda code, folder: f
     rows, seen, keys = new_rows("wi", tmp_path, get)
     assert rows == [{"Company": "Acme", "Type": "Closing"}]
     remember(seen, keys)
-    f.write_text("Company,Type\nAcme,Closing\nBeta,Closing\n")
+    f.write_text("Company,Type\nAcme,Closing,extra\nBeta,Closing\n")
     assert [r["Company"] for r in new_rows("wi", tmp_path, get)[0]] == ["Beta"]

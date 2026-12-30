@@ -11,7 +11,7 @@ Finds US factories that are closing, pairs them with machinery buyers that publi
     python3 -m dealflow sync FILE            # page writes needed after a run
     python3 -m dealflow outbox SETTINGS      # today's automatic emails, if the person turned them on
     python3 -m dealflow sort-reply           # sort one reply: JSON on stdin with sender, subject, body
-    python3 -m dealflow warn wi mi oh        # new rows on state closing-notice lists (pip install warn-scraper)
+    python3 -m dealflow warn wi              # new rows on state closing-notice lists (pip install warn-scraper)
     python3 -m dealflow read URL             # whole page as text; `search "words"` searches the web
     python3 -m dealflow fee 250000           # King Surplus published schedule
     python3 -m dealflow agreement "Me" "Buyer Inc"

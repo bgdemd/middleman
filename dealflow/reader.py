@@ -1,7 +1,7 @@
 """Read whole web pages and search the web, for the daily lead search.
 
 Adapted from Agent Reach (https://github.com/Panniantong/agent-reach, MIT, see third_party/agent-reach/LICENSE):
-pages come through Jina Reader and searches through Exa's hosted endpoint. Neither needs a key or a login.
+pages and searches both come through Exa's hosted endpoint, which needs no key or login.
 Only the address or the search words are sent, so never put anyone's private details in them.
 """
 import ipaddress
@@ -10,7 +10,7 @@ import re
 import urllib.request
 from urllib.parse import urlsplit
 
-JINA, EXA = "https://r.jina.ai/", "https://mcp.exa.ai/mcp"
+EXA = "https://mcp.exa.ai/mcp"
 MAX_BYTES = 5 * 1024 * 1024
 BLOCKED = re.compile(r"title: just a moment\.\.\.|## performing security verification|title: attention required! \| cloudflare", re.I)
 
@@ -46,10 +46,6 @@ def parse_page(text):
     return (body or text).strip()
 
 
-def read(url, timeout=40):
-    return parse_page(_fetch(urllib.request.Request(JINA + public_url(url), headers={"Accept": "text/plain", "User-Agent": "Mozilla/5.0"}), timeout))
-
-
 def parse_search(raw):
     lines = [x[5:].strip() for x in raw.splitlines() if x.startswith("data:")] or [raw]
     msg = json.loads(lines[-1])
@@ -60,7 +56,15 @@ def parse_search(raw):
     return text
 
 
-def search(query, limit=10, timeout=40):
-    call = {"jsonrpc": "2.0", "id": 1, "method": "tools/call",
-            "params": {"name": "web_search_exa", "arguments": {"query": query, "objective": query, "numResults": limit}}}
-    return parse_search(_fetch(urllib.request.Request(EXA, json.dumps(call).encode(), {"Content-Type": "application/json", "Accept": "application/json, text/event-stream"}), timeout))
+def _call(tool, arguments, timeout):
+    call = {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": tool, "arguments": arguments}}
+    return parse_search(_fetch(urllib.request.Request(EXA, json.dumps(call).encode(), {
+        "Content-Type": "application/json", "Accept": "application/json, text/event-stream", "User-Agent": "dealflow"}), timeout))
+
+
+def read(url, timeout=60):
+    return parse_page(_call("web_fetch_exa", {"urls": [public_url(url)]}, timeout))
+
+
+def search(query, limit=10, timeout=60):
+    return _call("web_search_exa", {"query": query, "objective": query, "numResults": limit}, timeout)

@@ -16,13 +16,14 @@ def new_rows(state_code, folder, fetch=fetch):
     """Return (new rows, seen file, all row keys). Save the keys with remember() once the rows are dealt with."""
     folder = Path(folder)
     with open(fetch(state_code, folder), newline="", encoding="utf-8") as f:
-        rows = list(csv.DictReader(f))
+        rows = [{k: v for k, v in r.items() if k} for r in csv.DictReader(f)]
     if not rows:
         raise ValueError("the list came back empty")
     key = lambda r: json.dumps(r, sort_keys=True)
     seen_file = folder / f"seen-{state_code}.json"
     seen = set(json.loads(seen_file.read_text())) if seen_file.exists() else set()
-    return [r for r in rows if key(r) not in seen], seen_file, sorted(seen | {key(r) for r in rows})
+    rows = {key(r): r for r in rows}  # some states repeat every row
+    return [r for k, r in rows.items() if k not in seen], seen_file, sorted(seen | set(rows))
 
 
 def remember(seen_file, keys):

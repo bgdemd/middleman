@@ -183,7 +183,10 @@ def main():
         print(sort_reply(m["sender"], m["subject"], m["body"]))
         return 0
     if a.cmd == "search":
-        print(reader.search(a.query))
+        try:
+            print(reader.search(a.query))
+        except (OSError, ValueError) as e:
+            sys.exit(f"NOT SEARCHED: {e}")
         return 0
     if a.cmd == "read":
         failed = 0
