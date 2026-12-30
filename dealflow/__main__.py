@@ -111,7 +111,16 @@ def send_list(a):
 def auction_check(a):
     """Every plant that could be emailed. Exit code 1 means something needs a look before sending."""
     plants = [p for p in load(ROOT / "data")[0] if not p.get("hold") and (p["email"] or p.get("form_url"))]
+    plants.sort(key=lambda p: (not p["email"], -(p["employees"] or 0)))
+    log = ROOT / "data" / "auction_checks.json"  # last clean check of each plant, so the free search limit goes to the rest
+    seen = json.loads(log.read_text()) if log.exists() else {}
+    recent = str(a.today - dt.timedelta(days=7))
+    plants = [p for p in plants if seen.get(p["id"], "") <= recent][:a.limit]
     found, failed = auctions.check(plants)
+    if a.looked:
+        found = {k: v for k, v in found.items() if k not in a.looked}
+    seen.update({p["id"]: str(a.today) for p in plants if p["id"] not in found and p["id"] not in failed})
+    log.write_text(json.dumps(seen, indent=1, sort_keys=True) + "\n")
     print(f"{len(plants)} plants checked, {len(found)} with a possible sale, {len(failed)} not checked")
     for pid, h in found.items():
         print(f"LOOK {pid}")
@@ -167,7 +176,10 @@ def main():
     w.add_argument("urls", nargs="+")
     q = sub.add_parser("search", help="search the web")
     q.add_argument("query")
-    sub.add_parser("auctions", help="look for announced auctions of queued plants")
+    au = sub.add_parser("auctions", help="look for announced auctions of queued plants not checked in the last 7 days")
+    au.add_argument("--limit", type=int, default=25)
+    au.add_argument("--looked", nargs="*", default=[], help="plant ids whose links you opened and found harmless")
+    au.add_argument("--today", type=dt.date.fromisoformat, default=dt.datetime.now(ZoneInfo("America/New_York")).date())
     wl = sub.add_parser("warn", help="new rows on state closing-notice lists (needs warn-scraper)")
     wl.add_argument("states", nargs="+")
     wl.add_argument("--limit", type=int, default=200)
