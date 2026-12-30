@@ -6,7 +6,7 @@ from email.utils import parseaddr
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from . import answers, auctions, fees, names, paperwork, reader, warnlists
+from . import answers, auctions, fees, names, paperwork, reader, spam, terms, warnlists
 from .data import load
 from .lanes import load_lanes
 from .match import usable
@@ -133,6 +133,34 @@ def auction_check(a):
     return 1 if found or failed else 0
 
 
+def spam_check(a):
+    items = [json.loads(f.read_text()) for f in sorted((ROOT / "out" / "docs").glob("*.json"))]
+    bad = n = 0
+    for pid, score, rules in spam.check(i for i in items if i["to"]):
+        n += 1
+        if score >= spam.LIMIT:
+            bad += 1
+            print(f"FIX {pid}: {score} {', '.join(rules)}")
+        elif a.all:
+            print(f"ok  {pid}: {score} {', '.join(rules)}")
+    print(f"{n} emails scored, {bad} at {spam.LIMIT} or more")
+    return 1 if bad else 0
+
+
+def watch_terms(a):
+    log = ROOT / "data" / "fee_pages.json"
+    payers = [p for p in load(ROOT / "data")[1] if p["tier"] == "fee_published"]
+    changes, failed, now = terms.watch(payers, json.loads(log.read_text()) if log.exists() else {})
+    log.write_text(json.dumps(now, indent=1, sort_keys=True, ensure_ascii=False) + "\n")
+    print(f"{len(payers)} fee pages, {len(changes)} changed, {len(failed)} not read")
+    for name, lines in changes.items():
+        print(f"CHANGED {name}")
+        print("\n".join("  " + x[:300] for x in lines[:20]))
+    for name, why in failed.items():
+        print(f"NOT READ {name}: {why}")
+    return 1 if changes or failed else 0
+
+
 def warn_lists(a):
     failed = 0
     for code in a.states:
@@ -191,6 +219,9 @@ def main():
     sub.add_parser("sort-reply", help="sort one reply: JSON on stdin with sender, subject and body")
     wr = sub.add_parser("report", help="the last 7 days in a few lines")
     wr.add_argument("--state", default=ROOT / "data" / "state.json")
+    sc = sub.add_parser("spam", help="score every queued email with SpamAssassin")
+    sc.add_argument("--all", action="store_true", help="show the clean ones too")
+    sub.add_parser("terms", help="check buyers' fee pages for changes")
     sub.add_parser("draft-answer", help="prepare an answer: JSON on stdin with sender, body and item (the state row's item). Prints the fields to merge into the row")
     f = sub.add_parser("fee", help="King Surplus fee for a purchase amount")
     f.add_argument("paid", type=float)
@@ -227,6 +258,10 @@ def main():
         back = back_on(m["body"], dt.datetime.now(ZoneInfo("America/New_York")).date()) if kind == "away" else None
         print(kind + (f" {back}" if back else ""))
         return 0
+    if a.cmd == "spam":
+        return spam_check(a)
+    if a.cmd == "terms":
+        return watch_terms(a)
     if a.cmd == "report":
         print(report(json.loads(Path(a.state).read_text()), dt.datetime.now(ZoneInfo("America/New_York")).date()))
         return 0

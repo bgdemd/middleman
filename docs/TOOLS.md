@@ -9,6 +9,9 @@ Star counts are from public trackers read on 2026-12-30.
 | [RapidFuzz](https://github.com/rapidfuzz/RapidFuzz) | Fuzzy text matching | 4.2k stars, about 147M downloads | MIT | Added. `known` finds a company under another spelling. |
 | [email-reply-parser](https://github.com/zapier/email-reply-parser) | Cuts quoted text out of replies | 528 stars, by Zapier | MIT | Added. It handled wrapped "wrote:" lines and inline answers that our own code misread. |
 | [warn-scraper](https://github.com/biglocalnews/warn-scraper) | State closing notices | 45 stars, Stanford's Big Local News | Apache-2.0 | Used for Wisconsin. Michigan's reader fails and Ohio's site isn't reachable from here. |
+| [Apache SpamAssassin](https://spamassassin.apache.org) | Spam scoring | the standard open source spam filter, Ubuntu package | Apache-2.0 | Added. `spam` scores every queued email on this machine. Nothing is sent out. |
+| [changedetection.io](https://github.com/dgtlmoon/changedetection.io) | Watches web pages for changes | well known, star count not read | Apache-2.0 | Idea only. It needs a server running all day. `terms` does the one job needed here: it watches buyers' fee pages. |
+| [Twenty](https://github.com/twentyhq/twenty) | CRM with an API and MCP server | well known, star count not read | AGPL-3.0 and others | Not added. Finder desk already holds the deal stages, and Twenty needs its own server. |
 | [textstat](https://github.com/textstat/textstat) | Readability scores | 1.4k stars | MIT | Not added. The emails are fixed templates, so a score changes nothing day to day. |
 | [email-validator](https://github.com/JoshData/python-email-validator) | Checks that an address can get mail | not recorded | Unlicense | Not added. Its useful part needs DNS, which isn't reachable here, and it then calls every address bad. |
 | [listmonk](https://github.com/knadh/listmonk) | Newsletter sender | 24.9k stars | AGPL-3.0 | Not added. Needs its own server and mail account, and is built for lists that signed up. |
@@ -26,6 +29,8 @@ Star counts are from public trackers read on 2026-12-30.
 | Slow start, stop on bounces | Instantly | `outbox` |
 | Sort replies, person approves when unsure | [Instantly](https://help.instantly.ai/articles/11774076-ai-reply-agent) | `replies.py` |
 | Watch for a signal, then write | [Clay](https://university.clay.com/docs/signals) | closing notices |
+| Prepared answers a person approves | Instantly, Smartlead | `answers.py`, Send answer on Finder desk |
+| Spam check before sending | Instantly, Smartlead | `spam.py` |
 | Results by campaign | all | Finder desk, Results |
 | A/B subject lines | all | Not built. Smartlead advises 200 sends before judging, which is weeks away at 10 to 25 a day. |
 | Open and click tracking | all | Left out on purpose. It needs hidden images or rewritten links, which hurt delivery. |

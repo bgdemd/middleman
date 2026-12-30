@@ -16,6 +16,11 @@ Top unfinished item first. One finished item per hourly run.
 - [x] Out-of-office replies: read the return date and hold the follow-up until after it
 - [x] Deal board on Finder desk: each company's stage and the next step, like a CRM pipeline
 - [x] Weekly report: what was sent, what worked, what changes next week
+- [x] Spam score for every email (SpamAssassin)
+- [x] Watch buyers' fee pages for changed terms
+- [ ] Fill in the buyer introduction automatically once a seller agrees: take the equipment list and contact from their reply
+- [ ] Warn when a buyer's rules exclude a deal (EZ Systems: publicly listed equipment; King Surplus: register before naming the company)
+- [ ] Deal value estimate from an equipment list, using published sale prices, to decide which buyer to ask first
 
 ## For the daily lead run
 

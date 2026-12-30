@@ -589,3 +589,28 @@ def test_weekly_report():
     assert "last 7 days: 2 sent, 2 replied" in r and "All time: 3 sent" in r and r.count("Acme") == 1 and "Too early" in r
     r = report({str(n): row("sent", "2026-12-28", "Cars") for n in range(40)}, TODAY)
     assert "Cars got no replies from 40" in r and "Too early" not in r
+
+
+def test_spam_report_is_read_and_private():
+    from dealflow import spam
+    r = "X-Spam-Status: Yes, score=6.1 required=5.0\n\n pts rule name\n 5.1 FREE_MONEY  BODY: x\n-0.0 NO_RELAYS  y\n 1.0 TO_NO_BRKTS_PCNT z\n"
+    assert spam.parse(r) == (6.1, ["FREE_MONEY", "TO_NO_BRKTS_PCNT"])
+    with pytest.raises(ValueError):
+        spam.parse("nothing")
+    m = spam.message({"to": "a@b.com", "subject": "s", "body": "Hi {{NAME}} {{ADDRESS}}"}).decode()
+    assert "Pat Example" in m and "{{" not in m
+
+
+def test_fee_page_watch():
+    from dealflow import terms
+    p = [{"id": "ez", "name": "EZ", "source_url": "https://x.com"}]
+    page = lambda pct: lambda url: f"# Deals\nNew stock today: lathe\nWe pay finders {pct}% of profit"
+    ch, bad, seen = terms.watch(p, {}, page(30))
+    assert not ch and not bad and seen["ez"] == ["We pay finders 30% of profit"]
+    ch, _, _ = terms.watch(p, seen, page(10))
+    assert ch["EZ"] == ["-We pay finders 30% of profit", "+We pay finders 10% of profit"]
+
+    def down(url):
+        raise ValueError("down")
+    ch, bad, after = terms.watch(p, seen, down)
+    assert bad == {"EZ": "down"} and after == seen
