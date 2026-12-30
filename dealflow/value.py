@@ -41,6 +41,20 @@ def aged(price, line, year):
     return price * RETAINED ** old
 
 
+# Injection molding machines by clamp tonnage: the LOW end of Meadoworks' published ranges for working machines
+# (https://www.meadoworks.com/resources/used-injection-molding-machine-value-guide, January 2026).
+TONNAGE = ((200, 15_000), (500, 40_000), (1000, 75_000), (float("inf"), 150_000))
+MOLDING = re.compile(r"inject|\b(?:engel|arburg|krauss|sumitomo|demag|nissei|jsw|milacron|haitian|husky|negri|toyo)\b", re.I)
+
+
+def molding(line):
+    tons = re.search(r"\b(\d{1,2},\d{3}|\d{2,4})\s*-?\s*(?:us\s*)?t(?:on(?:ne)?s?)?\b", line, re.I)
+    if tons and MOLDING.search(line):
+        size = int(tons[1].replace(",", ""))
+        return next(low for top, low in TONNAGE if size < top)
+    return 0
+
+
 def estimate(equipment, prices=None, year=None):
     """Return {"resale", "known", "lines"}: total for the lines whose exact model is in the price list."""
     prices = load_prices() if prices is None else prices
@@ -52,6 +66,9 @@ def estimate(equipment, prices=None, year=None):
         if hit:
             known += 1
             total += quantity(line) * aged(hit["median_usd"], line, year)
+        elif molding(line):
+            known += 1
+            total += quantity(line) * molding(line)
     return {"resale": round(total), "known": known, "lines": len(lines)}
 
 

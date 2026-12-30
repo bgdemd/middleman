@@ -67,6 +67,21 @@ def facts(said, to=""):
     return out
 
 
+PARTNER = [  # other lanes: companies that pay for introductions. Only what is true of every one of them.
+    ("leads", BUYER[1][1] + r"|do you have (?:a|any|someone|anyone)|(?:client|deal|seller|customer)s? (?:in mind|ready|now|right now|today)|how many",
+     "I don't have anyone ready to introduce today. I wanted your terms in writing first, so I can tell people accurately who you are and that you may pay me. "
+     "I'll only introduce someone after they say yes."),
+    ("call", SELLER[-1][1], "I keep everything in email, so we both have a clear written record. Could you answer the questions in my first email here?"),
+]
+RATE = re.compile(r"\d(?:\.\d+)?\s?%|\bpercent\b|\$\s?\d|\b(?:within|net|after) \d+ days\b|\bnet[- ]?\d+\b|\b(?:flat fee|commission|finder'?s fee|referral fee)\b", re.I)
+
+
+def stated_terms(said):
+    """The sentences where a buyer states a rate, an amount or when it pays, word for word."""
+    parts = (x.strip(" -*\t") for x in re.split(r"(?<=[.!?;])\s+|\n+", said))
+    return "\n".join(dict.fromkeys(x for x in parts if RATE.search(x) and not x.endswith("?")))[:800]
+
+
 def draft_answer(body, item):
     """Return {"said", "topics", "answer", "note"}. An empty answer means the person writes it."""
     said = own_words(body)
@@ -77,7 +92,8 @@ def draft_answer(body, item):
     if HAND.search(text):
         out["note"] = "They mention paperwork, a signature, or tax or bank details, so this one is yours to answer."
         return out
-    if not seller and not kind.startswith("buyer"):
+    partner = kind.startswith("lane") and item.get("role") == "payer" and item.get("lane") != "Real estate wholesaling"
+    if not seller and not kind.startswith("buyer") and not partner:
         out["note"] = "There is no prepared answer for this kind of deal yet."
         return out
     others = [e for e in EMAIL.findall(text) if e.lower() != item.get("to", "").lower()]
@@ -86,7 +102,7 @@ def draft_answer(body, item):
         out["topics"] = ["wrong person"]
         out["answer"] = f"Hello,\n\nThank you for telling me. Could you point me to the person or department that handles this? If you'd rather not, that's fine too.\n\n{NAME}\n{ADDRESS}"
         return out
-    for topic, pattern, words in SELLER if seller else BUYER:
+    for topic, pattern, words in SELLER if seller else PARTNER if partner else BUYER:
         if re.search(pattern, text, re.I):
             if "{source}" in words:
                 if not item.get("source"):

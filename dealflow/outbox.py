@@ -4,6 +4,11 @@ Automatic sending is on only while the page's settings/auto document says so. Th
 """
 import datetime as dt
 
+try:
+    import holidays
+except ImportError:
+    holidays = None
+
 from . import drafts, zones
 from .queue import COUNTED, DAILY_NEW, DAILY_TOTAL, SHARED_MAIL, Blocklist, company_key, locked
 
@@ -11,6 +16,17 @@ WARM_UP_DAYS, WARM_UP = 3, 10  # start small, so a personal Gmail account isn't 
 TROUBLE = 3                    # this many bounces or unclear sends in a week stops everything
 ADULTS_ONLY = {"records-micro1-company-referral-terms"}
 HOLIDAYS = {(1, 1), (7, 4), (12, 25)}
+
+
+def day_off(day):
+    """Weekends, US federal holidays (with the days they're observed), the day after Thanksgiving and Christmas Eve."""
+    if day.weekday() > 4 or (day.month, day.day) in HOLIDAYS | {(12, 24)}:
+        return True
+    if not holidays:
+        return False
+    us = holidays.US(years=[day.year, day.year + 1])
+    yesterday = us.get(day - dt.timedelta(days=1)) or ""
+    return day in us or "Thanksgiving" in yesterday
 
 
 def talking(state):
@@ -31,7 +47,7 @@ def outbox(items, state, me, auto, suppressed, today, now=None):
     name, address = (me.get("name") or "").strip(), (me.get("address") or "").strip()
     if not name or len(address) < 10:
         return [], "name or postal address is missing"
-    if today.weekday() > 4 or (today.month, today.day) in HOLIDAYS:
+    if day_off(today):
         return [], "not a working day"
     block = Blocklist(suppressed, state)
     if block.bad:

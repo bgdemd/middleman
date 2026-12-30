@@ -4,3 +4,4 @@ rapidfuzz>=3.0               # MIT: finds the same company under another spellin
 warn-scraper>=1.2.182        # Apache-2.0, Big Local News: official closing lists, only for `warn`
 pytest
 markitdown[docx,pdf,xls,xlsx]
+holidays

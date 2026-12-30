@@ -703,11 +703,12 @@ def test_dress_rehearsal_from_first_email_to_invoice(leads):
     assert list(nudges(state, dt.date(2027, 1, 4))) == [seller]
     state[seller]["status"] = "agreed"
     assert not [i for i in queue(day) if i["kind"].startswith("introduction")]
-    state[buyer]["status"] = "agreed"
+    state[buyer].update(status="agreed", terms="Our published schedule applies, paid within 30 days.")
 
     first = next(i for i in queue(day) if i["kind"] == "introduction")
     company = state[seller]["item"]["companies"][0]
     assert first["id"].startswith("register-") and company not in first["body"] and "VF-2SS" in first["body"] and "[ADD" not in first["body"]
+    assert any("in their words: Our published schedule" in w for w in first["why"])
     assert any("Rough guess at your fee" in w for w in first["why"])
     assert first["id"] not in {m["id"] for m in outbox(queue(day), state, me, on, [], day + dt.timedelta(1))[0]}
     state[first["id"]] = {"status": "agreed", "sent_on": "2026-12-30", "item": first}
@@ -717,3 +718,29 @@ def test_dress_rehearsal_from_first_email_to_invoice(leads):
     assert fees.king(250_000) == 11_000
     bill = paperwork.invoice("1", "Pat Example", "King Surplus", company, fees.king(250_000), "their schedule", day)
     assert "11,000" in bill and company in bill
+
+
+def test_buyer_terms_are_kept_in_their_words(leads):
+    from dealflow.answers import draft_answer, stated_terms
+    said = "Hi Pat, thanks. We pay 10% of our purchase price. Payment goes out within 30 days of pickup.\nDo you want 5% or a flat fee?\nBest, Sam"
+    terms = stated_terms(said)
+    assert terms == "We pay 10% of our purchase price.\nPayment goes out within 30 days of pickup."
+    assert stated_terms("Thanks, we'll get back to you.") == ""
+    partner = {"kind": "lane_email", "role": "payer", "lane": "Equipment financing"}
+    assert draft_answer("Sounds good. Do you have any clients in mind?", partner)["topics"] == ["leads"]
+    assert not draft_answer("Can we set up a call?", {**partner, "lane": "Real estate wholesaling"})["answer"]
+    assert not draft_answer("Can we set up a call?", {**partner, "role": "source"})["answer"]
+
+
+def test_molding_machines_use_the_low_published_price():
+    from dealflow import value
+    e = value.estimate("2 Engel 300 ton injection molding machines\n1,000 ton Milacron\n300 ton stamping press\nHusky, 90T", year=2026)
+    assert e == {"resale": 2 * 40000 + 150000 + 15000, "known": 3, "lines": 4}
+
+
+def test_no_email_on_us_holidays():
+    pytest.importorskip("holidays")
+    from dealflow.outbox import day_off
+    off = [dt.date(2027, 1, 1), dt.date(2027, 1, 18), dt.date(2027, 11, 25), dt.date(2027, 11, 26), dt.date(2027, 12, 24), dt.date(2027, 7, 5), dt.date(2027, 1, 2)]
+    assert all(map(day_off, off))
+    assert not day_off(dt.date(2026, 12, 31)) and not day_off(dt.date(2027, 1, 19))
