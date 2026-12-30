@@ -128,7 +128,7 @@ def build(plants, payers, state, suppressed, today, lane_items=()):
             why.append("Wants leads nobody else has seen, so use it only for a lead you give to no one else")
         email = usable_email(p)
         subject, body = drafts.buyer_ask(p) if asking else drafts.buyer_terms(p)
-        rank = 70 + min(fit, 20) if asking else 100 + fit + (50 if p["rules"].get("schedule") else 0) - (110 if p["rules"].get("exclusive") else 0)
+        rank = 70 + min(fit, 20) if asking else 100 + fit + (50 if p["rules"].get("schedule") or p["rules"].get("profit_share") else 0) - (110 if p["rules"].get("exclusive") else 0)
         add("buyer_terms" if email else "buyer_form", item_id, p["name"], email, p["phone"], rank, why, subject, body,
             p["contact_url"] or p["source_url"], companies=[p["name"]], payer=p["id"], payout=fees.payout(p))
 

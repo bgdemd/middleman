@@ -147,6 +147,20 @@ def spam_check(a):
     return 1 if bad else 0
 
 
+def coverage(a):
+    """Which buyers could pay for each queued kind of machinery. One buyer's no must never end a deal."""
+    plants, payers, _ = load(ROOT / "data")
+    thin = 0
+    for tag in sorted({t for p in plants for t in p["machinery"]}):
+        special = [p["name"] for p in payers if usable(p) and tag in p["buys"]]
+        wide = [p["name"] for p in payers if usable(p) and tag not in p["buys"] and p["buys"] & {"general", "whole_plant"}]
+        asks = sum(p["tier"] == "ask" and bool(p["buys"] & {tag, "general", "whole_plant"}) for p in payers)
+        thin += len(special) + len(wide) < 3
+        print(f"{tag:<14}{sum(tag in p['machinery'] for p in plants):>3} plants  {len(special) + len(wide):>2} pay a fee, {asks} more to ask"
+              + (f"  | buys this kind: {', '.join(special)}" if special else "  | general buyers only"))
+    return 1 if thin else 0
+
+
 def watch_terms(a):
     log = ROOT / "data" / "fee_pages.json"
     payers = [p for p in load(ROOT / "data")[1] if p["tier"] == "fee_published"]
@@ -221,6 +235,7 @@ def main():
     wr.add_argument("--state", default=ROOT / "data" / "state.json")
     sc = sub.add_parser("spam", help="score every queued email with SpamAssassin")
     sc.add_argument("--all", action="store_true", help="show the clean ones too")
+    sub.add_parser("coverage", help="how many buyers could pay for each kind of machinery")
     sub.add_parser("terms", help="check buyers' fee pages for changes")
     rl = sub.add_parser("read-list", help="equipment lines from a seller's attached xlsx, xls, csv, pdf or docx file")
     rl.add_argument("file")
@@ -264,6 +279,8 @@ def main():
         return 0
     if a.cmd == "spam":
         return spam_check(a)
+    if a.cmd == "coverage":
+        return coverage(a)
     if a.cmd == "terms":
         return watch_terms(a)
     if a.cmd == "read-list":

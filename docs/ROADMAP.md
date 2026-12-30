@@ -30,6 +30,8 @@ Top unfinished item first. One finished item per hourly run.
 - [x] Read equipment lists attached as Excel, Word, CSV or PDF (MarkItDown)
 - [x] Mark deals that go quiet, with one prepared reminder
 - [x] Full dress rehearsal: one made-up deal from first email to invoice, run as a single test
+- [x] No kind of machinery depends on one buyer (`coverage`)
+- [x] New lead type: plants replacing machinery
 
 ## For the daily lead run
 

@@ -57,6 +57,8 @@ def plant_intro(plants, today):
     noun = "facility" if len(places) == 1 and p["sites"] == 1 else "facilities"
     if any(x["event"] == "line_shutdown" for x in plants):
         news = "that some production units there are shutting down"
+    elif all(x["event"] == "upgrade" for x in plants):
+        news = "that you are putting in new equipment there"
     elif any(x["event"] == "consolidation" for x in plants):
         news = "that production there is moving"
     else:
@@ -67,9 +69,12 @@ def plant_intro(plants, today):
             news = "about the closing"
     wish = "I wish you well with it" if all(x.get("signal") == "owner_run" for x in plants) else "I'm sorry for everyone affected"
     tags = set().union(*(x["machinery"] for x in plants))
+    offer = f"If any {machinery_text(tags)} will be sold rather than moved"
+    if all(x["event"] == "upgrade" for x in plants):
+        wish, offer = "congratulations on the investment", f"If the {machinery_text(tags)} it replaces will be sold"
     news = (len(plants) == 1 and p.get("news_text")) or news
     wish = (len(plants) == 1 and p.get("wish_text")) or wish
-    offer = (len(plants) == 1 and p.get("offer_text")) or f"If any {machinery_text(tags)} will be sold rather than moved"
+    offer = (len(plants) == 1 and p.get("offer_text")) or offer
     site = (len(plants) == 1 and p.get("site_text")) or f"{where} {noun}"
     body = (f"Hello,\n\nCould you pass this to whoever is handling equipment at your {site}?\n\n"
             f"I read {news}, and {wish}. {offer}, "

@@ -744,3 +744,10 @@ def test_no_email_on_us_holidays():
     off = [dt.date(2027, 1, 1), dt.date(2027, 1, 18), dt.date(2027, 11, 25), dt.date(2027, 11, 26), dt.date(2027, 12, 24), dt.date(2027, 7, 5), dt.date(2027, 1, 2)]
     assert all(map(day_off, off))
     assert not day_off(dt.date(2026, 12, 31)) and not day_off(dt.date(2027, 1, 19))
+
+
+def test_upgrade_leads_do_not_talk_about_a_closing(leads):
+    plant = {**leads[0][0], "event": "upgrade", "machinery": {"packaging"}, "news_text": "", "wish_text": "", "offer_text": "", "signal": "", "closing_date": None}
+    body = drafts.plant_intro([plant], TODAY)[1]
+    assert "congratulations on the investment. If the packaging machinery it replaces will be sold, I can introduce" in body
+    assert "closing" not in body and "sorry" not in body

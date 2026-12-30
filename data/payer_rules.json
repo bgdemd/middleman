@@ -70,5 +70,8 @@
   },
   "indiquip": {
     "payout": "10% of profits on one machine, so $5,000 takes $50,000 of profit. A whole plant is agreed deal by deal"
+  },
+  "equipnet-inc": {
+    "payout": "5% finder's fee when it buys. The page doesn't say 5% of what; if it's the purchase price, $5,000 takes a $100,000 purchase"
   }
 }

@@ -29,6 +29,8 @@ def score(plant, today):
             add(6, f"closes in {days} days")
     if plant["event"] == "closure":
         add(25, "full closure")
+    elif plant["event"] == "upgrade":
+        add(18, "replacing equipment, and few other dealers watch for that")
     else:
         add(8, "work is moving, so machines may move too")
     n = plant["employees"]
