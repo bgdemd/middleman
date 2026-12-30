@@ -269,7 +269,8 @@ def main():
         m = json.load(sys.stdin)
         d = answers.draft_answer(m["body"], m["item"])
         to = parseaddr(m.get("sender", ""))[1]
-        print(json.dumps({"status": "replied", "reply_to": to, "said": d["said"], "answer": d["answer"], "note": d["note"], "answered_on": ""}))
+        print(json.dumps({"status": "replied", "reply_to": to, "said": d["said"], "answer": d["answer"], "note": d["note"], "answered_on": "",
+                          **(answers.facts(d["said"], m["item"].get("to", "")) if m["item"].get("kind", "").startswith("plant") else {})}))
         return 0
     if a.cmd == "search":
         try:

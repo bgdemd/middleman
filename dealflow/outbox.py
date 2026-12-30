@@ -56,7 +56,8 @@ def outbox(items, state, me, auto, suppressed, today, now=None):
         if len(out) >= room:
             break
         first = i["kind"] != "introduction"
-        if (i["kind"] not in COUNTED | {"introduction"} or i["low"] or i["id"] in state or locked(i, state) or block.blocks(i)
+        # An introduction shares a seller's details with a buyer, so the person always sends it.
+        if (i["kind"] not in COUNTED or i["low"] or i["id"] in state or locked(i, state) or block.blocks(i)
                 or (i["id"] in ADULTS_ONLY and auto.get("adult") is not True) or (first and per_lane.get(i["lane"], 0) >= DAILY_NEW)
                 or drafts.problems(i["kind"], i["subject"], i["body"])):
             continue

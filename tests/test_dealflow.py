@@ -614,3 +614,21 @@ def test_fee_page_watch():
         raise ValueError("down")
     ch, bad, after = terms.watch(p, seen, down)
     assert bad == {"EZ": "down"} and after == seen
+
+
+def test_seller_facts_fill_the_introduction(leads):
+    from dealflow.answers import facts
+    f = facts("Yes. I'm Jane Doe, 413-555-0100, jane@x.com\n\n- 2 Haas VF-2 CNC mills\n1. 2014 Amada press brake, runs\nWe close on March 3, 2027 with the last line.\nHow much is a 2010 lathe worth?", "info@x.com")
+    assert f == {"equipment": "- 2 Haas VF-2 CNC mills\n- 2014 Amada press brake, runs", "contact": "jane@x.com, 413-555-0100"}
+    assert facts("Yes please") == {}
+    plants, payers = leads
+    empty = drafts.buyer_lead(payers[0], plants[:1], "info@x.com")[1]
+    full = drafts.buyer_lead(payers[0], plants[:1], "info@x.com", **{"equipment": f["equipment"], "person": f["contact"]})[1]
+    assert "[ADD" in empty and "[ADD" not in full and "Amada" in full and "jane@x.com" in full
+    assert "[ADD" not in drafts.register_lead(payers[0], plants[:1], "2 mills")[1]
+
+
+def test_introductions_are_never_sent_automatically():
+    item = {"id": "lead-x", "kind": "introduction", "to": "a@b.com", "score": 200, "low": False, "lane": "Equipment", "companies": [], "plants": [], "phone": "", "parent": "", "subject": "Lead", "body": drafts.SIGN + drafts.OPT_OUT}
+    out, why = outbox([item], {}, {"name": "Pat Example", "address": "1 Main St, Town"}, {"on": True}, [], dt.date(2026, 12, 29))
+    assert out == [] and why

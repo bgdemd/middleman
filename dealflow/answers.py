@@ -47,6 +47,24 @@ BUYER = [
 ]
 
 
+PHONE = re.compile(r"(?<![\d-])(?:\+?1[ .-]?)?\(?\d{3}\)?[ .-]\d{3}[ .-]\d{4}(?!\d)")
+ROW = re.compile(r"^\s*(?:[-*\u2022]|\d{1,2}[.)]|\(?\d{1,3}\)?\s*x?\s(?=[A-Za-z]))\s*\S|\b(?:19[5-9]\d|20[0-4]\d)\b.*[A-Za-z]{3}|[A-Za-z]{3}.*\b(?:19[5-9]\d|20[0-4]\d)\b")
+MACHINE = re.compile(r"press|lathe|mill|laser|brake|saw|grind|robot|convey|mixer|oven|fill|pack|wrap|palletiz|extru|mold|compress|boiler|chiller|tank|pump|weld|shear|punch|router|cnc|edm|crane|forklift|line\b|machine|cutter|dryer|furnace|generator|kiln|sealer|labeler|slicer|freezer|tool", re.I)
+
+
+def facts(said, to=""):
+    """What a seller's reply already tells a buyer: lines that list machines, and the contact they gave. Only what was found."""
+    rows = [re.sub(r"^\s*(?:[-*\u2022]|\d{1,2}[.)])\s*", "", x).strip() for x in said.splitlines() if ROW.search(x) and MACHINE.search(x) and len(x) < 200
+            and "?" not in x and not re.search(r"\bclos(?:e|es|ed|ing)\b|\bmust be out\b", x, re.I)]
+    contact = [x for x in EMAIL.findall(said) if x.lower() != to.lower()] + PHONE.findall(said)
+    out = {}
+    if rows:
+        out["equipment"] = "\n".join("- " + x for x in rows[:60])
+    if contact:
+        out["contact"] = ", ".join(dict.fromkeys(contact))
+    return out
+
+
 def draft_answer(body, item):
     """Return {"said", "topics", "answer", "note"}. An empty answer means the person writes it."""
     said = own_words(body)

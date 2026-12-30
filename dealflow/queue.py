@@ -197,16 +197,17 @@ def build(plants, payers, state, suppressed, today, lane_items=()):
                 open_to = takers[:1]
             for p in open_to:
                 email = usable_email(p)
+                warn = p["rules"].get("warn", [])
                 reg = f"register-{p['id']}-{key}"
                 if p["rules"].get("register_first") and state.get(reg, {}).get("status") != "agreed":
-                    subject, body = drafts.register_lead(p, group)
+                    subject, body = drafts.register_lead(p, group, s.get("equipment") or "")
                     add("introduction" if email else "introduction_form", reg, f"Register {item['title']} with {p['name']}", email, p["phone"], 200,
-                        ["Seller agreed", "This buyer wants leads registered without the company name first"], subject, body,
+                        ["Seller agreed", "This buyer wants leads registered without the company name first. Check that the list doesn't name the company", *warn], subject, body,
                         p["contact_url"] or p["source_url"], payer=p["id"], **common)
                     continue
-                subject, body = drafts.buyer_lead(p, group, item["to"] or item["source"])
+                subject, body = drafts.buyer_lead(p, group, item["to"] or item["source"], s.get("equipment") or "", s.get("contact") or "")
                 add("introduction" if email else "introduction_form", intro(p), f"Introduce {item['title']} to {p['name']}", email, p["phone"], 200,
-                    ["Seller agreed", f"{p['name']} confirmed terms"], subject, body, p["contact_url"] or p["source_url"], payer=p["id"], **common)
+                    ["Seller agreed", f"{p['name']} confirmed terms", "Check that the seller agreed to this buyer by name", *warn], subject, body, p["contact_url"] or p["source_url"], payer=p["id"], **common)
 
     # Other lanes arrive as finished drafts. One company is contacted by one lane only.
     known = {i["to"].lower() for i in items if i["to"]} | {v["item"].get("to", "").lower() for v in acted.values() if v.get("item")} - {""}

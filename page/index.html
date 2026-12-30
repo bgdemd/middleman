@@ -163,10 +163,17 @@ async function sendAnswer(i,body){
 function board2(p){const out=[];for(const [name,keys] of STAGES){const g=p.filter(i=>keys.includes(state[i.id].status)&&!(name==='Needs you'&&state[i.id].answered_on)||name==='Waiting for a reply'&&state[i.id].status==='replied'&&state[i.id].answered_on);if(!g.length)continue;
   if(name==='Needs you'){out.push(el('h3',`${name} (${g.length})`,'stage'),...g.map(movingCard))}else{const d=el('details');d.open=folds[name]??(name==='Agreed'||g.length<4);d.ontoggle=()=>folds[name]=d.open;d.append(el('summary',`${name} (${g.length})`),...g.map(movingCard));out.push(d)}}
   return out}
+// What the introduction to a buyer needs. Read from their reply, editable here, used the next time the queue is built.
+function dealFacts(i,s){const d=el('details'),e=el('textarea'),p=el('input'),k=i.id+'/facts',v=words[k]||={equipment:s.equipment||'',contact:s.contact||''};
+  d.open=!!folds[k];d.ontoggle=()=>folds[k]=d.open;e.style.minHeight='140px';e.value=v.equipment;p.value=v.contact;e.oninput=()=>v.equipment=e.value;p.oninput=()=>v.contact=p.value;
+  const l=(t,x)=>{const w=el('label',t);w.append(x);return w},a=el('div',null,'acts');
+  a.append(btn('Save details',async()=>{await put(i,{...v},s.status);delete words[k];draw()}));
+  d.append(el('summary',s.equipment&&s.contact?'Equipment and contact (filled in)':'Equipment and contact (needed for the introduction)'),l('Equipment for sale',e),l('Who decides: name and email',p),a);return d}
 function movingCard(i){const c=el('article',null,'item'),s=state[i.id],a=el('div',null,'acts'),buyer=i.kind.startsWith('buyer')||i.role==='payer';
   c.append(head(i),el('p',SAY[s.status]+(s.sent_on?' · sent '+s.sent_on:'')));if(next(i,s))c.append(el('p',next(i,s),'soft'));
   if(s.status==='replied'){if(s.said)c.append(el('p','They wrote:','soft'),el('blockquote',s.said));if(s.note)c.append(el('p',s.note,'msg'));
     if(s.answer){const t=el('textarea');t.value=words[i.id]??fill(s.answer);t.disabled=busy;t.setAttribute('aria-label','Answer to '+i.title);t.oninput=()=>words[i.id]=t.value;c.append(el('p','Goes to '+(s.reply_to||i.to)+' in the same Gmail conversation.','soft'),t);a.append(btn('Send answer',()=>sendAnswer(i,t.value),'main'))}}
+  if(i.kind.startsWith('plant')&&['replied','agreed'].includes(s.status))c.append(dealFacts(i,s));
   if(/^[0-9a-f]{8,}$/i.test(s.thread||'')){const g=el('a','Open in Gmail','btn');g.href='https://mail.google.com/mail/#all/'+s.thread;g.target='_blank';g.rel='noopener';a.append(g)}
   if(['sending','check','opened'].includes(s.status)){a.append(btn('It was sent',move(i,'sent')));
     if(s.status!=='sending'||Date.now()-(s.at||0)>3e5)a.append(btn('It was not sent',move(i,'ready')));else a.append(el('span','Still in progress. You can reset it in 5 minutes.','soft'))}

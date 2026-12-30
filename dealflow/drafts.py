@@ -89,20 +89,25 @@ def follow_up(subject, first_sent, topic="surplus equipment"):
     return "Re: " + subject, body + SIGN + OPT_OUT
 
 
-def buyer_lead(payer, plants, contact):
+def listed(equipment):
+    equipment = equipment.strip()
+    return ("\n" + equipment if "\n" in equipment else equipment) or "[ADD EQUIPMENT LIST]"
+
+
+def buyer_lead(payer, plants, contact, equipment="", person=""):
     """Sent only after the seller agrees and this buyer has confirmed terms."""
     lines = [f"- {p['company']}, {p['city']}, {p['state']}: {p['product']}. Public notice: {p['source_url']}" for p in plants]
     return "Lead under our finder's fee terms", ("Hello,\n\nUnder the finder's fee terms you confirmed, here is a lead. The seller has agreed to be "
-            "introduced:\n\n" + "\n".join(lines) + f"\n\nDecision-maker: [ADD NAME AND DIRECT CONTACT] (first reached at {contact})"
-            "\nEquipment for sale: [ADD EQUIPMENT LIST]\n\nPlease confirm by reply that this lead is new to you and is credited to me.") + SIGN + OPT_OUT
+            "introduced:\n\n" + "\n".join(lines) + f"\n\nDecision-maker: {person or '[ADD NAME AND DIRECT CONTACT]'} (first reached at {contact})"
+            f"\nEquipment for sale: {listed(equipment)}\n\nPlease confirm by reply that this lead is new to you and is credited to me.") + SIGN + OPT_OUT
 
 
-def register_lead(payer, plants):
+def register_lead(payer, plants, equipment=""):
     """For buyers whose terms say to register before naming the company."""
     states = ", ".join(sorted({p["state"] for p in plants}))
     tags = set().union(*(p["machinery"] for p in plants))
     return "Registering an opportunity", (f"Hello,\n\nI'd like to register an opportunity under your finder's program ({payer['source_url']}) before I name the company.\n\n"
-            f"- Location: {states}\n- Type: closing or relocating plant with {machinery_text(tags)}\n- Equipment: [ADD EQUIPMENT LIST]\n"
+            f"- Location: {states}\n- Type: closing or relocating plant with {machinery_text(tags)}\n- Equipment: {listed(equipment)}\n"
             "- Production machinery only: no vehicles, trailers or real estate\n- The decision-maker has agreed to be introduced\n\nPlease send the acknowledgement and the agreement. I'll make the introduction once both are in place.") + SIGN + OPT_OUT
 
 

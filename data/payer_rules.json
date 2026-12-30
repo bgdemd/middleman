@@ -1,7 +1,10 @@
 {
   "king-surplus": {
     "schedule": "king",
-    "register_first": true
+    "register_first": true,
+    "warn": [
+      "King pays only for a lead it didn't know, with a direct introduction to the person who decides"
+    ]
   },
   "jones-swenson-auctions": {
     "states": [
@@ -59,7 +62,10 @@
     "auction": true
   },
   "ez-systems": {
-    "payout": "30% of the dealer's gross profit, so $5,000 takes about $16,700 of profit across the machines it sells"
+    "payout": "30% of the dealer's gross profit, so $5,000 takes about $16,700 of profit across the machines it sells",
+    "warn": [
+      "EZ pays nothing on equipment already listed publicly. Ask the seller whether any of it is"
+    ]
   },
   "indiquip": {
     "payout": "10% of profits on one machine, so $5,000 takes $50,000 of profit. A whole plant is agreed deal by deal"
