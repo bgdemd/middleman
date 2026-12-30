@@ -5,13 +5,13 @@ import sys
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from . import auctions, fees, paperwork, reader, warnlists
+from . import auctions, fees, names, paperwork, reader, warnlists
 from .data import load
 from .lanes import load_lanes
 from .match import usable
 from .outbox import outbox
 from .queue import build
-from .replies import results, sort_reply
+from .replies import back_on, results, sort_reply
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -94,7 +94,8 @@ def send_list(a):
     if board["built_on"] != str(a.today):
         sys.exit("The queue wasn't built today. Run import-state and run first.")
     sup = ROOT / "data" / "suppressed.txt"
-    messages, reason = outbox(items, json.loads(Path(a.state).read_text()), doc("me"), doc("auto"), sup.read_text().splitlines() if sup.exists() else [], a.today)
+    messages, reason = outbox(items, json.loads(Path(a.state).read_text()), doc("me"), doc("auto"), sup.read_text().splitlines() if sup.exists() else [], a.today,
+                              None if a.whole_day else dt.datetime.now(ZoneInfo("America/New_York")))
     box = out / "outbox"
     box.mkdir(parents=True, exist_ok=True)
     for old in box.glob("*.json"):
@@ -172,6 +173,7 @@ def main():
     o.add_argument("--state", default=ROOT / "data" / "state.json")
     o.add_argument("--out", default=ROOT / "out")
     o.add_argument("--today", type=dt.date.fromisoformat, default=dt.datetime.now(ZoneInfo("America/New_York")).date())
+    o.add_argument("--whole-day", action="store_true", help="preview all of today's emails, ignoring the hour. Never send from this")
     w = sub.add_parser("read", help="print whole web pages")
     w.add_argument("urls", nargs="+")
     q = sub.add_parser("search", help="search the web")
@@ -183,6 +185,8 @@ def main():
     wl = sub.add_parser("warn", help="new rows on state closing-notice lists (needs warn-scraper)")
     wl.add_argument("states", nargs="+")
     wl.add_argument("--limit", type=int, default=200)
+    kn = sub.add_parser("known", help="is this company already in the system under another spelling?")
+    kn.add_argument("names", nargs="+")
     sub.add_parser("sort-reply", help="sort one reply: JSON on stdin with sender, subject and body")
     f = sub.add_parser("fee", help="King Surplus fee for a purchase amount")
     f.add_argument("paid", type=float)
@@ -205,11 +209,19 @@ def main():
         return send_list(a)
     if a.cmd == "auctions":
         return auction_check(a)
+    if a.cmd == "known":
+        plants, payers, _ = load(ROOT / "data")
+        have = {p["company"] for p in plants} | {p["name"] for p in payers} | {c for i in load_lanes(ROOT / "data" / "lanes")[0] for c in i["companies"]}
+        for n in a.names:
+            print(f"{n}: {'; '.join(names.known(n, have)) or 'new'}")
+        return 0
     if a.cmd == "warn":
         return warn_lists(a)
     if a.cmd == "sort-reply":
         m = json.load(sys.stdin)
-        print(sort_reply(m["sender"], m["subject"], m["body"]))
+        kind = sort_reply(m["sender"], m["subject"], m["body"])
+        back = back_on(m["body"], dt.datetime.now(ZoneInfo("America/New_York")).date()) if kind == "away" else None
+        print(kind + (f" {back}" if back else ""))
         return 0
     if a.cmd == "search":
         try:

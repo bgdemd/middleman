@@ -85,6 +85,11 @@ def locked(item, state):
     return bool(item.get("after")) and state.get(item["after"], {}).get("status") not in ("agreed", "won")
 
 
+def due(s, today):
+    """Time for the one follow-up: a week after the first email, and not before someone who is away is back."""
+    return (today - dt.date.fromisoformat(s["sent_on"])).days >= FOLLOW_UP_DAYS and str(today) > (s.get("away_until") or "")
+
+
 def build(plants, payers, state, suppressed, today, lane_items=()):
     block = Blocklist(suppressed, state)
     acted = {k: v for k, v in state.items() if v.get("status", "ready") != "ready"}
@@ -166,19 +171,20 @@ def build(plants, payers, state, suppressed, today, lane_items=()):
                 continue
             names = " and ".join(sorted({x["company"] for x in group}))
             add(kind, item_id, f"{names} ({where})", to, best["phone"], best["score"], why, subject, body, best["source_url"] if to else best["form_url"],
-                [x["id"] for x in group], [x["company"] for x in group])
+                [x["id"] for x in group], [x["company"] for x in group], state=best["state"])
 
     for key, s in acted.items():
         item = s.get("item", {})
         if item.get("kind") not in FIRST_CONTACT or block.blocks(item):
             continue
         common = dict(plant_ids=item["plants"], companies=item["companies"], parent=key)
+        place = {"state": item["state"]} if item.get("state") else {}
         if s["status"] == "sent" and item["kind"] == "plant_email" and s.get("sent_on"):
             sent = dt.date.fromisoformat(s["sent_on"])
-            if (today - sent).days >= FOLLOW_UP_DAYS:
+            if due(s, today):
                 subject, body = drafts.follow_up(item["subject"], f"{sent:%B} {sent.day}")
                 add("follow_up", "followup-" + key, f"Follow up: {item['title']}", item["to"], item["phone"], item["score"] + 5,
-                    [f"No reply logged since {sent}", "Last message to this company"], subject, body, item["source"], **common)
+                    [f"No reply logged since {sent}", "Last message to this company"], subject, body, item["source"], **common, **place)
         if s["status"] == "agreed":
             group = [index[p] for p in item["plants"] if p in index]
             takers = [p for p in agreed if any(p in buyers_for(x, payers) for x in group)]
@@ -223,7 +229,7 @@ def build(plants, payers, state, suppressed, today, lane_items=()):
         if item.get("kind") != "lane_email" or s["status"] != "sent" or not s.get("sent_on") or block.blocks(item) or locked(item, state):
             continue
         sent = dt.date.fromisoformat(s["sent_on"])
-        if (today - sent).days >= FOLLOW_UP_DAYS:
+        if due(s, today):
             subject, body = drafts.follow_up(item["subject"], f"{sent:%B} {sent.day}", item.get("topic") or "a possible referral arrangement")
             add("follow_up", "followup-" + key, f"Follow up: {item['title']}", item["to"], item["phone"], min(item["score"] + 5, 100),
                 [f"No reply logged since {sent}", "Last message to this company"], subject, body, item["source"], companies=item["companies"], parent=key, lane=item["lane"],

@@ -2,8 +2,15 @@
 
 The rules only decide the clear cases. Anything with a price, a signature, a yes or a doubt goes to the person.
 """
+import datetime as dt
 import re
 
+try:
+    from email_reply_parser import EmailReplyParser
+except ImportError:
+    EmailReplyParser = None
+
+OURS = re.compile(r"this is a business solicitation.*?(?:won't write again\.?|$)", re.I | re.S)
 QUOTED = re.compile(r"^(on .{5,200}wrote:|-+ ?original message ?-+|from: .+|_{10,}|>.*)$", re.I | re.M)
 BOUNCE_FROM = re.compile(r"^(mailer-daemon|postmaster)@", re.I)
 DELAYED = re.compile(r"\b(delayed|will (?:retry|keep trying)|temporar)", re.I)
@@ -14,6 +21,9 @@ NO = re.compile(r"unsubscribe|remove (?:me|us)\b|take (?:me|us) off|stop (?:emai
 
 def own_words(body):
     """The reply without the quoted email under it, so our own opt-out line is never read as theirs."""
+    if EmailReplyParser:
+        body = EmailReplyParser.parse_reply(body)
+    body = OURS.sub("", body.replace("\u2019", "'"))
     hit = QUOTED.search(body)
     return (body[:hit.start()] if hit else body).strip()
 
@@ -29,6 +39,26 @@ def sort_reply(sender, subject, body):
     if AWAY.search(subject) or AWAY.search(text[:300]):
         return "away"
     return "person"
+
+
+MONTHS = {m: n for n, m in enumerate("jan feb mar apr may jun jul aug sep oct nov dec".split(), 1)}
+BACK = re.compile(r"(?:return(?:ing)?|back|until|through|resume)\b[^.\n]{0,40}?(?:(\d{1,2})/(\d{1,2})(?:/\d{2,4})?|\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.? (\d{1,2}))", re.I)
+
+
+def back_on(text, today):
+    """The day an out-of-office reply says they return, if it names one in the next 120 days."""
+    m = BACK.search(own_words(text))
+    if not m:
+        return None
+    month, day = (int(m[1]), int(m[2])) if m[1] else (MONTHS[m[3].lower()], int(m[4]))
+    for year in (today.year, today.year + 1):
+        try:
+            d = dt.date(year, month, day)
+        except ValueError:
+            return None
+        if today <= d <= today + dt.timedelta(days=120):
+            return d
+    return None
 
 
 def results(state):

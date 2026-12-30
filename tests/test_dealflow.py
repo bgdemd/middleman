@@ -504,3 +504,51 @@ def test_auction_check_needs_company_city_and_sale():
         raise OSError("down")
     assert auctions.check([plant], broken) == ({}, {"a": "down"})
     assert "a" in auctions.check([plant], lambda *_: text)[0]
+
+
+def test_own_words_survive_wrapped_and_inline_quotes():
+    from dealflow.replies import own_words, sort_reply
+    wrapped = ("Yes please.\n\nOn Mon, Jan 4, 2027 at 9:00 AM A Person With A Long Name\n<me@x.com> wrote:\n\nHello,\n"
+               "This is a business solicitation. If you would rather not hear from me, reply \"no thanks\" and I won't write again.")
+    assert "no thanks" not in own_words(wrapped)
+    assert sort_reply("a@b.com", "Re: x", wrapped) == "person"
+    assert sort_reply("a@b.com", "Re: x", "We\u2019re not interested") == "no"
+
+
+def test_business_hours_follow_the_recipient():
+    from dealflow import zones
+    at = lambda h, d=4: dt.datetime(2027, 1, d, h, 30, tzinfo=dt.timezone.utc)
+    assert zones.open_now("NY", at(14)) and not zones.open_now("CA", at(14))
+    assert zones.open_now("CA", at(17)) and zones.open_now("", at(17)) and not zones.open_now("", at(14))
+    assert not zones.open_now("NY", at(17, 2))  # Saturday
+    assert len(zones.ZONE) == 51
+    assert zones.share(10, at(14)) == 1 and zones.share(25, at(17)) == 4 and zones.share(3, at(23)) == 2
+
+
+def test_outbox_spreads_the_day_and_stops_a_company_that_answered(tmp_path):
+    items, _ = lane_file(tmp_path, n=30)
+    noon = dt.datetime(2026, 12, 28, 18, 0, tzinfo=dt.timezone.utc)
+    me, on = {"name": "Test Person", "address": "1 Test St, Town, MA 02000"}, {"on": True, "adult": True}
+    assert 0 < len(outbox(items, {}, me, on, [], WORKDAY, noon.replace(day=WORKDAY.day, month=WORKDAY.month, year=WORKDAY.year))[0]) < 10
+    assert outbox(items, {}, me, on, [], WORKDAY, noon.replace(hour=5))[0] == []
+    domain = items[0]["to"].split("@")[-1]
+    state = {"x": {"status": "replied", "sent_on": "2026-12-20", "item": {**items[0], "id": "x", "to": "other@" + domain, "companies": ["Else"]}}}
+    assert items[0]["id"] not in [m["id"] for m in box(items, state)[0]]
+
+
+def test_same_company_under_another_spelling():
+    from dealflow import names
+    assert names.known("KPS Global, L.L.C.", ["KPS Global LLC", "Dexter Axle LLC"]) == ["KPS Global LLC"]
+    assert names.known("Dakota Integrated Systems Inc", ["Dakkota Integrated Systems"])
+    assert not names.known("Morgan Foods", ["Morgan Truck Body, LLC"])
+
+
+def test_away_reply_moves_the_follow_up(leads):
+    from dealflow.queue import due
+    from dealflow.replies import back_on
+    day = dt.date(2026, 12, 30)
+    assert back_on("I am out of the office and will return on January 11.", day) == dt.date(2027, 1, 11)
+    assert back_on("Out until Mon 1/4/2027", day) == dt.date(2027, 1, 4)
+    assert back_on("I'm away. Call Jim.", day) is None and back_on("Back on 13/45", day) is None
+    s = {"sent_on": "2026-12-20", "away_until": "2027-01-11"}
+    assert not due(s, dt.date(2027, 1, 11)) and due(s, dt.date(2027, 1, 12)) and due({"sent_on": "2026-12-20"}, day)

@@ -4,8 +4,8 @@ Automatic sending is on only while the page's settings/auto document says so. Th
 """
 import datetime as dt
 
-from . import drafts
-from .queue import COUNTED, DAILY_NEW, DAILY_TOTAL, Blocklist, locked
+from . import drafts, zones
+from .queue import COUNTED, DAILY_NEW, DAILY_TOTAL, SHARED_MAIL, Blocklist, company_key, locked
 
 WARM_UP_DAYS, WARM_UP = 3, 10  # start small, so a personal Gmail account isn't flagged
 TROUBLE = 3                    # this many bounces or unclear sends in a week stops everything
@@ -13,8 +13,19 @@ ADULTS_ONLY = {"records-micro1-company-referral-terms"}
 HOLIDAYS = {(1, 1), (7, 4), (12, 25)}
 
 
-def outbox(items, state, me, auto, suppressed, today):
-    """Return (messages, reason). An empty list always comes with a reason."""
+def talking(state):
+    """Domains and companies in a live conversation. Nobody else there gets a first email while someone is answering."""
+    domains, names = set(), set()
+    for s in state.values():
+        item = s.get("item") or {}
+        if s.get("status") in ("replied", "agreed", "won"):
+            domains.add((item.get("to") or "").lower().split("@")[-1])
+            names |= {company_key(c) for c in item.get("companies", [])}
+    return domains - SHARED_MAIL - {""}, names
+
+
+def outbox(items, state, me, auto, suppressed, today, now=None):
+    """Return (messages, reason). An empty list always comes with a reason. With `now`, only this hour's share for places in business hours."""
     if auto.get("on") is not True:
         return [], "automatic sending is off"
     name, address = (me.get("name") or "").strip(), (me.get("address") or "").strip()
@@ -36,6 +47,10 @@ def outbox(items, state, me, auto, suppressed, today):
     for s in done:
         if s["item"]["kind"] != "introduction":
             per_lane[s["item"].get("lane", "Equipment")] = per_lane.get(s["item"].get("lane", "Equipment"), 0) + 1
+    if now and room > 0:
+        room = zones.share(room, now)
+    busy, names = talking(state)
+    today_domains = {s["item"]["to"].lower().split("@")[-1] for s in done} - SHARED_MAIL
     out = []
     for i in sorted(items, key=lambda i: (-i["score"], i["id"])):
         if len(out) >= room:
@@ -45,6 +60,11 @@ def outbox(items, state, me, auto, suppressed, today):
                 or (i["id"] in ADULTS_ONLY and auto.get("adult") is not True) or (first and per_lane.get(i["lane"], 0) >= DAILY_NEW)
                 or drafts.problems(i["kind"], i["subject"], i["body"])):
             continue
+        domain = i["to"].lower().split("@")[-1]
+        if now and not zones.open_now(i.get("state", ""), now):
+            continue
+        if first and (domain in busy | today_domains or names & {company_key(c) for c in i["companies"]}):
+            continue
         parent = state.get(i["parent"], {}) if i["kind"] == "follow_up" else {}
         if i["kind"] == "follow_up" and parent.get("status") != "sent":
             continue
@@ -53,6 +73,8 @@ def outbox(items, state, me, auto, suppressed, today):
             continue
         if first:
             per_lane[i["lane"]] = per_lane.get(i["lane"], 0) + 1
+            if domain not in SHARED_MAIL:
+                today_domains.add(domain)
         out.append({"id": i["id"], "to": i["to"], "subject": i["subject"], "body": body, "thread": parent.get("thread", ""),
                     "claim": {"status": "sending", "sent_on": str(today), "by": "auto", "item": {k: v for k, v in i.items() if k != "status"}}})
-    return out, "" if out else "nothing new to send, or today's limit is reached"
+    return out, "" if out else "nothing new to send, or today's limit is reached, or nobody is in business hours now"

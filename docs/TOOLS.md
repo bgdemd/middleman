@@ -1,0 +1,32 @@
+# Tools considered
+
+Star counts are from public trackers read on 2026-12-30.
+
+| Tool | What it is | Popularity | Licence | Decision |
+|---|---|---|---|---|
+| [Agent Reach](https://github.com/Panniantong/agent-reach) | Web reading and search for agents | not recorded | MIT | Used. The approach behind `read` and `search`. Its logged-in channels are not used, because they can get accounts restricted. |
+| [Exa MCP](https://exa.ai) | Hosted search and page reading | hosted service | service | Used without a key. Has an hourly limit. |
+| [RapidFuzz](https://github.com/rapidfuzz/RapidFuzz) | Fuzzy text matching | 4.2k stars, about 147M downloads | MIT | Added. `known` finds a company under another spelling. |
+| [email-reply-parser](https://github.com/zapier/email-reply-parser) | Cuts quoted text out of replies | 528 stars, by Zapier | MIT | Added. It handled wrapped "wrote:" lines and inline answers that our own code misread. |
+| [warn-scraper](https://github.com/biglocalnews/warn-scraper) | State closing notices | 45 stars, Stanford's Big Local News | Apache-2.0 | Used for Wisconsin. Michigan's reader fails and Ohio's site isn't reachable from here. |
+| [textstat](https://github.com/textstat/textstat) | Readability scores | 1.4k stars | MIT | Not added. The emails are fixed templates, so a score changes nothing day to day. |
+| [email-validator](https://github.com/JoshData/python-email-validator) | Checks that an address can get mail | not recorded | Unlicense | Not added. Its useful part needs DNS, which isn't reachable here, and it then calls every address bad. |
+| [listmonk](https://github.com/knadh/listmonk) | Newsletter sender | 24.9k stars | AGPL-3.0 | Not added. Needs its own server and mail account, and is built for lists that signed up. |
+| [Mautic](https://github.com/mautic/mautic) | Marketing automation | 11.3k stars | GPL | Not added. Same reason. |
+| [OpenOutreach](https://github.com/eracle/OpenOutreach) | Finds and emails people | not recorded | Apache-2.0 | Workflow only. Its lead data is paid. |
+
+# Products studied
+
+| Feature | Seen in | Here |
+|---|---|---|
+| Business hours in the recipient's time zone | [Smartlead](https://www.smartlead.ai/faq/scheduling-and-sending-windows), [Instantly](https://help.instantly.ai/en/articles/6222396-campaign-options) | `zones.py` |
+| Spread the daily quota over the day | Smartlead | `zones.share` |
+| Stop on reply, and stop for the whole company | Instantly | `outbox.talking` |
+| Limit emails per company per day | Instantly | one a day per domain |
+| Slow start, stop on bounces | Instantly | `outbox` |
+| Sort replies, person approves when unsure | [Instantly](https://help.instantly.ai/articles/11774076-ai-reply-agent) | `replies.py` |
+| Watch for a signal, then write | [Clay](https://university.clay.com/docs/signals) | closing notices |
+| Results by campaign | all | Finder desk, Results |
+| A/B subject lines | all | Not built. Smartlead advises 200 sends before judging, which is weeks away at 10 to 25 a day. |
+| Open and click tracking | all | Left out on purpose. It needs hidden images or rewritten links, which hurt delivery. |
+| Several rotating inboxes | all | Left out. It exists to get around per-inbox limits and needs paid accounts. |

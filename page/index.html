@@ -28,10 +28,12 @@ button.main{background:var(--teal);color:var(--on)}button:disabled{opacity:.5;cu
 summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;color:var(--teal)}
 .msg{color:var(--claret);font-weight:600}a{color:var(--teal);overflow-wrap:anywhere}
 .fold{border-top:1px solid var(--line);margin-top:24px}.fold>summary{font-size:18px}.pay{font-weight:600;margin:8px 0 0}.check{display:flex;gap:10px;align-items:center;margin-top:12px}.check input{width:24px;height:24px;flex:none}ul{margin:8px 0;padding-left:20px}pre{white-space:pre-wrap;font:inherit;margin:0}
+table{border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{text-align:right;padding:8px 12px;border-bottom:1px solid var(--line)}th{font-size:14px}th:first-child,td:first-child{text-align:left;padding-left:0}
+.stage{margin-top:16px}
 </style></head><body><main>
 <h1>Finder desk</h1>
 <p id="lead">Loading your queue…</p>
-<section><h2>Automatic sending</h2><p id="autostate" class="soft">Loading…</p><p class="soft">When it's on, emails like the ones below go out each weekday morning: up to 10 a day at first, then up to 25. Nobody gets more than one follow-up, and a "no" stops all contact.</p>
+<section><h2>Automatic sending</h2><p id="autostate" class="soft">Loading…</p><p class="soft">When it's on, emails like the ones below go out through the working day, during business hours where each company is: up to 10 a day at first, then up to 25. If someone at a company answers, nobody else there gets a first email. Nobody gets more than one follow-up, and a "no" stops all contact.</p>
 <p class="soft">Email law requires your real name and a postal address in every message. A PO box works. You only enter them once.</p>
 <div class="grid"><label>Full name<input id="name" autocomplete="name"></label><label>Postal address<input id="address" autocomplete="street-address"></label></div>
 <label class="check"><input type="checkbox" id="adult"> I'm 18 or older</label><p class="soft">One program, micro1, only takes adults. It's skipped if this isn't ticked.</p>
@@ -40,6 +42,7 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weig
 <div class="bar"><button id="all" class="main" disabled>Send</button><button id="cancel" hidden>Cancel</button><span id="note" class="msg" role="status"></span></div>
 <div id="lanes" class="acts" role="group" aria-label="Show one kind of deal"></div><div id="todo"></div></section>
 <section><h2>In progress</h2><div class="acts"><button id="check">Check Gmail for replies</button><span id="checked" class="soft" role="status"></span></div><div id="moving"></div></section>
+<section id="scores" hidden><h2>Results</h2><p class="soft">Answers include a "no". An agreement is a yes in writing, not money yet.</p><div style="overflow-x:auto"><table><thead><tr><th>Kind of deal</th><th>Sent</th><th>Last 7 days</th><th>Answered</th><th>Agreed</th><th>Bounced</th></tr></thead><tbody id="scorerows"></tbody></table></div></section>
 <details class="fold"><summary id="formsum">Optional: web forms</summary><p class="soft">These companies publish no email. Each one means pasting a message into their form, about a minute.</p><div id="manual"></div></details>
 <details class="fold"><summary id="lowsum">Low payout, under $5,000 a deal</summary><p class="soft">Left out of Send unless you tick them.</p><div id="low"></div></details>
 <details class="fold"><summary>Replies to use</summary><p class="soft">Written for equipment. After a "no", also press "They said no thanks" under In progress so that company is never contacted again.</p><div id="replies"></div></details>
@@ -127,6 +130,9 @@ function head(i,box){const t=el('div',null,'top');if(box){const c=el('input');c.
 function why(i){const u=el('ul',null,'soft');i.why.forEach(w=>u.append(el('li',w)));return u}
 function draft(i){const d=el('details'),s=el('summary','Read or edit the message');d.append(s,el('p',i.subject));
   const t=el('textarea');t.id='body-'+i.id;t.setAttribute('aria-label','Message to '+i.title);t.value=textOf(i);t.disabled=busy;t.oninput=()=>{edits[i.id]=t.value;armed=false;bar()};d.append(t);if(t.value.includes('[ADD'))d.append(el('p','Fill in the [ADD …] parts before this can be sent.','msg'));if(i.id in edits||t.value.includes('[ADD'))d.open=true;return d}
+const scores=()=>{const m=Object.values(state).filter(s=>s.sent_on&&s.item?.to),by={},week=new Date(Date.now()-6048e5).toLocaleDateString('en-CA',{timeZone:'America/New_York'});
+  for(const s of m){const r=by[s.item.lane||'Equipment']??=[0,0,0,0,0];r[0]++;if(s.sent_on>week)r[1]++;if(['replied','agreed','won','opted_out'].includes(s.status))r[2]++;if(['agreed','won'].includes(s.status))r[3]++;if(s.status==='bounced')r[4]++}
+  $('scores').hidden=!m.length;$('scorerows').replaceChildren(...Object.entries(by).sort((a,b)=>b[1][0]-a[1][0]).map(([k,v])=>{const t=el('tr');t.append(el('td',k),...v.map(n=>el('td',n)));return t}))};
 const tally=()=>{const m=Object.values(state).filter(s=>s.sent_on&&s.item?.to),n=(...k)=>m.filter(s=>k.includes(s.status)).length;return m.length?` So far: ${m.length} sent, ${n('replied','agreed','won','opted_out')} answered, ${n('agreed','won')} agreed, ${n('bounced')} bounced.`:''};
 const copy=i=>btn('Copy message',async b=>{await navigator.clipboard.writeText(textOf(i));b.textContent='Copied';b.disabled=false});
 function emailCard(i){const c=el('article',null,'item'),a=el('div',null,'acts');c.id='card-'+i.id;c.append(head(i,true),why(i),draft(i));
@@ -138,8 +144,15 @@ function manualCard(i){const c=el('article',null,'item'),a=el('div',null,'acts')
   a.append(copy(i),link('Open their form',i.source),btn('Submitted',move(i,'sent',{sent_on:today()})));
   a.append(btn('Skip',move(i,'skipped')));c.append(a);return c}
 const SAY={bounced:'The address did not work',opened:'Opened in Gmail. Did you send it?',sent:'Waiting for a reply',sending:'Send interrupted: look in your Sent folder',check:'Unclear: look in your Sent folder',replied:'They replied',agreed:'Agreed',won:'Fee earned'};
+const STAGES=[['Needs you',['replied','check','sending','opened']],['Agreed',['agreed']],['Waiting for a reply',['sent']],['Fee earned',['won']],['Address did not work',['bounced']]];
+const next=(i,s)=>s.status==='replied'?'Next: read it in Gmail, then press what they said.':s.status==='agreed'?(i.kind.startsWith('plant')?'Next: buyers with confirmed terms get introduced after the next daily run.':i.kind.startsWith('buyer')?'Next: sellers who say yes are introduced to them.':i.kind.startsWith('intro')||i.role?'Next: send the invoice when the deal closes, then press Fee paid.':''):s.status==='sent'?(s.away_until?`Away until ${s.away_until}. The follow-up waits until then.`:'Next: one follow-up a week after sending, if they stay quiet.'):'';
+const folds={};
+function board2(p){const out=[];for(const [name,keys] of STAGES){const g=p.filter(i=>keys.includes(state[i.id].status));if(!g.length)continue;
+  if(name==='Needs you'){out.push(el('h3',`${name} (${g.length})`,'stage'),...g.map(movingCard))}else{const d=el('details');d.open=folds[name]??(name==='Agreed'||g.length<4);d.ontoggle=()=>folds[name]=d.open;d.append(el('summary',`${name} (${g.length})`),...g.map(movingCard));out.push(d)}}
+  return out}
 function movingCard(i){const c=el('article',null,'item'),s=state[i.id],a=el('div',null,'acts'),buyer=i.kind.startsWith('buyer')||i.role==='payer';
-  c.append(head(i),el('p',SAY[s.status]+(s.sent_on?' · sent '+s.sent_on:'')));
+  c.append(head(i),el('p',SAY[s.status]+(s.sent_on?' · sent '+s.sent_on:'')));if(next(i,s))c.append(el('p',next(i,s),'soft'));
+  if(/^[0-9a-f]{8,}$/i.test(s.thread||'')){const g=el('a','Open in Gmail','btn');g.href='https://mail.google.com/mail/#all/'+s.thread;g.target='_blank';g.rel='noopener';a.append(g)}
   if(['sending','check','opened'].includes(s.status)){a.append(btn('It was sent',move(i,'sent')));
     if(s.status!=='sending'||Date.now()-(s.at||0)>3e5)a.append(btn('It was not sent',move(i,'ready')));else a.append(el('span','Still in progress. You can reset it in 5 minutes.','soft'))}
   else{if(s.status==='sent')a.append(btn('They replied',move(i,'replied')));
@@ -158,9 +171,9 @@ function draw(){chips();
   man.replaceChildren(...(m.length?m.map(manualCard):[el('p','Nothing waiting.')]));
   $('formsum').textContent=`Optional: web forms (${m.length})`;$('lowsum').textContent=`Low payout, under $5,000 a deal (${low.length})`;
   $('low').replaceChildren(...(low.length?low.map(i=>isMail(i)?emailCard(i):manualCard(i)):[el('p','Nothing here.')]));
-  mov.replaceChildren(...(p.length?p.map(movingCard):[el('p','Nothing sent yet.')]));
+  mov.replaceChildren(...(p.length?board2(p):[el('p','Nothing sent yet.')]));
   const name=id=>items.find(x=>x.id===id)?.title||state[id]?.item?.title||'another company',h=[...open.filter(locked).map(i=>({title:i.title,source:i.source,reason:`waits until ${name(i.after)} is marked "Terms confirmed in writing"`})),...(board.held||[])];$('held').replaceChildren(h.length?(()=>{const u=el('ul');h.forEach(x=>{const l=el('li',x.title+': '+x.reason+' ');if(/^https:\/\//.test(x.source||'')){const a=el('a','source');a.href=x.source;a.target='_blank';a.rel='noopener';l.append(a)}u.append(l)});return u})():el('p','Nothing held back.'));
-  $('lead').textContent=ready?`${e.length} email${e.length===1?' is':'s are'} ready${lane?' in '+lane:''}. Last updated ${board.built_on||'never'}.${tally()}`:'Loading your queue…';
+  scores();$('lead').textContent=ready?`${e.length} email${e.length===1?' is':'s are'} ready${lane?' in '+lane:''}. Last updated ${board.built_on||'never'}.${tally()}`:'Loading your queue…';
   if(ready&&mcp===null)$('note').textContent='Gmail is not available here, so use "Open in Gmail instead" on each message.';
   drawAuto();bar()}
 function drawAuto(){$('auto').disabled=!ready||busy;$('auto').textContent=auto.on?'Pause automatic sending':'Turn on automatic sending';$('auto').className=auto.on?'':'main';
