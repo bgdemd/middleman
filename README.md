@@ -1,7 +1,7 @@
 # Finder's-fee pipeline
 
 ## Setup
-Nothing to install: copy this folder, then run the commands below. The approval page is Finder desk, which needs the Gmail connector. To run a second copy, publish `page/index.html` as an artifact and declare `db` and `mcp` (Gmail: `send_message`, `search_threads`).
+Python 3.12 or newer. `pip install -r requirements.txt`, plus `apt-get install spamassassin` for the spam check. The core still runs without them, with simpler reply reading and name matching. Copy this folder, then run the commands below. The approval page is Finder desk, which needs the Gmail connector. To run a second copy, publish `page/index.html` as an artifact and declare `db` and `mcp` (Gmail: `send_message`, `search_threads`).
 
 ## What it does
 Finds US factories that are closing, pairs them with machinery buyers that publicly say they pay finders, and writes and, once the person turns it on, sends every email. The finder never buys, holds or auctions anything.
