@@ -6,7 +6,7 @@ Top unfinished item first. One finished item per hourly run.
 - [x] Page reader and web search (Exa's hosted MCP), state closing list (warn-scraper)
 - [x] Auction check for every queued plant (PMG Indiana, Borden and others were already being auctioned)
 - [x] Auction check: remember each plant's last clean check for 7 days, so the free search limit is enough
-- [ ] More buyers: find dealers with a published finder's fee, so food, packaging, plastics and paper plants each have two payers
+- [x] More buyers: EZ Systems (30% of gross profit), IndiQuip (10%, food and packaging), KD Machinery and First Place Machinery (plastics), PanPac (printing, form only). Revelation refuses leads from public notices, so it is never contacted
 - [x] Send window by the recipient's time zone, spread over the day
 - [x] Whole company stops once anyone there answers
 - [x] Reply reading with Zapier's parser, company matching with RapidFuzz (docs/TOOLS.md)

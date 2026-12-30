@@ -32,6 +32,8 @@ def payout(payer):
     """What this buyer could pay, in words. Unknown stays unknown."""
     if payer["rules"].get("schedule") == "king":
         return f"${king(100_000):,.0f} when it pays the seller $100,000, ${king(250_000):,.0f} at $250,000, no cap"
+    if payer["rules"].get("payout"):
+        return payer["rules"]["payout"]
     return "Unknown: no amount published" if payer["tier"] != "ask" else "Unknown: this asks whether it pays at all"
 
 
