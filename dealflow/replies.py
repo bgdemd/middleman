@@ -1,0 +1,46 @@
+"""Sort replies the way the leading outreach tools do, and count results by lane.
+
+The rules only decide the clear cases. Anything with a price, a signature, a yes or a doubt goes to the person.
+"""
+import re
+
+QUOTED = re.compile(r"^(on .{5,200}wrote:|-+ ?original message ?-+|from: .+|_{10,}|>.*)$", re.I | re.M)
+BOUNCE_FROM = re.compile(r"^(mailer-daemon|postmaster)@", re.I)
+DELAYED = re.compile(r"\b(delayed|will (?:retry|keep trying)|temporar)", re.I)
+AWAY = re.compile(r"out of (?:the )?office|automatic reply|auto-?reply|on (?:vacation|leave|pto)\b|away from (?:my|the) (?:desk|office)", re.I)
+NO = re.compile(r"unsubscribe|remove (?:me|us)\b|take (?:me|us) off|stop (?:emailing|contacting|sending)|do ?n[o']t (?:contact|email)|"
+                r"(?:not|n't) (?:be )?interested|no,? thank|no longer interested|we(?: wi|')ll pass\b", re.I)
+
+
+def own_words(body):
+    """The reply without the quoted email under it, so our own opt-out line is never read as theirs."""
+    hit = QUOTED.search(body)
+    return (body[:hit.start()] if hit else body).strip()
+
+
+def sort_reply(sender, subject, body):
+    """bounced, delayed, away, no, or person (the person or Claude has to read it)."""
+    if BOUNCE_FROM.search(sender.strip()):
+        return "delayed" if DELAYED.search(subject + " " + body) else "bounced"
+    text = own_words(body)
+    # A long or questioning "no" may still hold an opening or a referral, but an opt-out always counts.
+    if NO.search(text):
+        return "no"
+    if AWAY.search(subject) or AWAY.search(text[:300]):
+        return "away"
+    return "person"
+
+
+def results(state):
+    """Emails sent, answered, agreed and bounced for each lane."""
+    out = {}
+    for s in state.values():
+        item = s.get("item") or {}
+        if not s.get("sent_on") or not item.get("to"):
+            continue
+        r = out.setdefault(item.get("lane", "Equipment"), {"sent": 0, "replied": 0, "agreed": 0, "bounced": 0})
+        r["sent"] += 1
+        r["replied"] += s["status"] in ("replied", "agreed", "won", "opted_out")
+        r["agreed"] += s["status"] in ("agreed", "won")
+        r["bounced"] += s["status"] == "bounced"
+    return out

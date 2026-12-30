@@ -27,12 +27,16 @@ button.main{background:var(--teal);color:var(--on)}button:disabled{opacity:.5;cu
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;color:var(--teal)}
 .msg{color:var(--claret);font-weight:600}a{color:var(--teal);overflow-wrap:anywhere}
-.fold{border-top:1px solid var(--line);margin-top:24px}.fold>summary{font-size:18px}.pay{font-weight:600;margin:8px 0 0}ul{margin:8px 0;padding-left:20px}pre{white-space:pre-wrap;font:inherit;margin:0}
+.fold{border-top:1px solid var(--line);margin-top:24px}.fold>summary{font-size:18px}.pay{font-weight:600;margin:8px 0 0}.check{display:flex;gap:10px;align-items:center;margin-top:12px}.check input{width:24px;height:24px;flex:none}ul{margin:8px 0;padding-left:20px}pre{white-space:pre-wrap;font:inherit;margin:0}
 </style></head><body><main>
 <h1>Finder desk</h1>
 <p id="lead">Loading your queue…</p>
-<section><h2>Send today's emails</h2><p class="soft">Email law requires your real name and a postal address in every message. A PO box works. You only enter them once.</p>
+<section><h2>Automatic sending</h2><p id="autostate" class="soft">Loading…</p><p class="soft">When it's on, emails like the ones below go out each weekday morning: up to 10 a day at first, then up to 25. Nobody gets more than one follow-up, and a "no" stops all contact.</p>
+<p class="soft">Email law requires your real name and a postal address in every message. A PO box works. You only enter them once.</p>
 <div class="grid"><label>Full name<input id="name" autocomplete="name"></label><label>Postal address<input id="address" autocomplete="street-address"></label></div>
+<label class="check"><input type="checkbox" id="adult"> I'm 18 or older</label><p class="soft">One program, micro1, only takes adults. It's skipped if this isn't ticked.</p>
+<div class="acts"><button id="auto" class="main" disabled>Turn on automatic sending</button><span id="autonote" class="msg" role="status"></span></div></section>
+<section><h2>Next emails</h2><p class="soft">You don't need to press anything here once automatic sending is on. Unticking an email doesn't stop it from going out automatically. Press Skip for that.</p>
 <div class="bar"><button id="all" class="main" disabled>Send</button><button id="cancel" hidden>Cancel</button><span id="note" class="msg" role="status"></span></div>
 <div id="lanes" class="acts" role="group" aria-label="Show one kind of deal"></div><div id="todo"></div></section>
 <section><h2>In progress</h2><div class="acts"><button id="check">Check Gmail for replies</button><span id="checked" class="soft" role="status"></span></div><div id="moving"></div></section>
@@ -48,7 +52,7 @@ const EMAIL=['buyer_terms','plant_email','follow_up','introduction','lane_email'
 let lane='';const shown=i=>!lane||laneOf(i)===lane;
 // Gmail certainly did not run for these. Any other failure is unclear and is never retried by itself.
 const NEVER=['needs_reauth','server_not_connected','selection_required','server_not_found','not_in_manifest','blocked_by_policy','self_only','approval_required','bad_request','not_granted','capability_disabled','capability_removed','consent_required','rate_limited'];
-let db,mcp,items=[],state={},board={},me={},edits={},off=new Set(),on=new Set(),busy=false,armed=false,ready=false;
+let db,mcp,items=[],state={},board={},me={},auto={},edits={},off=new Set(),on=new Set(),busy=false,armed=false,ready=false;
 const st=i=>state[i.id]?.status||'ready';
 const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 const fill=t=>t.replaceAll('{{NAME}}',me.name||'[your name]').replaceAll('{{ADDRESS}}',me.address||'[your postal address]');
@@ -123,6 +127,7 @@ function head(i,box){const t=el('div',null,'top');if(box){const c=el('input');c.
 function why(i){const u=el('ul',null,'soft');i.why.forEach(w=>u.append(el('li',w)));return u}
 function draft(i){const d=el('details'),s=el('summary','Read or edit the message');d.append(s,el('p',i.subject));
   const t=el('textarea');t.id='body-'+i.id;t.setAttribute('aria-label','Message to '+i.title);t.value=textOf(i);t.disabled=busy;t.oninput=()=>{edits[i.id]=t.value;armed=false;bar()};d.append(t);if(t.value.includes('[ADD'))d.append(el('p','Fill in the [ADD …] parts before this can be sent.','msg'));if(i.id in edits||t.value.includes('[ADD'))d.open=true;return d}
+const tally=()=>{const m=Object.values(state).filter(s=>s.sent_on&&s.item?.to),n=(...k)=>m.filter(s=>k.includes(s.status)).length;return m.length?` So far: ${m.length} sent, ${n('replied','agreed','won','opted_out')} answered, ${n('agreed','won')} agreed, ${n('bounced')} bounced.`:''};
 const copy=i=>btn('Copy message',async b=>{await navigator.clipboard.writeText(textOf(i));b.textContent='Copied';b.disabled=false});
 function emailCard(i){const c=el('article',null,'item'),a=el('div',null,'acts');c.id='card-'+i.id;c.append(head(i,true),why(i),draft(i));
   const o=link('Open in Gmail instead',compose(i));o.onclick=e=>{if(!complete(textOf(i))){e.preventDefault();$('note').textContent=okMe()?'Fill in the [ADD …] parts of the message first.':'Enter your name and postal address first.';return}
@@ -132,7 +137,7 @@ function emailCard(i){const c=el('article',null,'item'),a=el('div',null,'acts');
 function manualCard(i){const c=el('article',null,'item'),a=el('div',null,'acts');c.id='card-'+i.id;c.append(head(i),why(i),draft(i));
   a.append(copy(i),link('Open their form',i.source),btn('Submitted',move(i,'sent',{sent_on:today()})));
   a.append(btn('Skip',move(i,'skipped')));c.append(a);return c}
-const SAY={opened:'Opened in Gmail. Did you send it?',sent:'Waiting for a reply',sending:'Send interrupted: look in your Sent folder',check:'Unclear: look in your Sent folder',replied:'They replied',agreed:'Agreed',won:'Fee earned'};
+const SAY={bounced:'The address did not work',opened:'Opened in Gmail. Did you send it?',sent:'Waiting for a reply',sending:'Send interrupted: look in your Sent folder',check:'Unclear: look in your Sent folder',replied:'They replied',agreed:'Agreed',won:'Fee earned'};
 function movingCard(i){const c=el('article',null,'item'),s=state[i.id],a=el('div',null,'acts'),buyer=i.kind.startsWith('buyer')||i.role==='payer';
   c.append(head(i),el('p',SAY[s.status]+(s.sent_on?' · sent '+s.sent_on:'')));
   if(['sending','check','opened'].includes(s.status)){a.append(btn('It was sent',move(i,'sent')));
@@ -155,16 +160,23 @@ function draw(){chips();
   $('low').replaceChildren(...(low.length?low.map(i=>isMail(i)?emailCard(i):manualCard(i)):[el('p','Nothing here.')]));
   mov.replaceChildren(...(p.length?p.map(movingCard):[el('p','Nothing sent yet.')]));
   const name=id=>items.find(x=>x.id===id)?.title||state[id]?.item?.title||'another company',h=[...open.filter(locked).map(i=>({title:i.title,source:i.source,reason:`waits until ${name(i.after)} is marked "Terms confirmed in writing"`})),...(board.held||[])];$('held').replaceChildren(h.length?(()=>{const u=el('ul');h.forEach(x=>{const l=el('li',x.title+': '+x.reason+' ');if(/^https:\/\//.test(x.source||'')){const a=el('a','source');a.href=x.source;a.target='_blank';a.rel='noopener';l.append(a)}u.append(l)});return u})():el('p','Nothing held back.'));
-  $('lead').textContent=ready?`${e.length} email${e.length===1?' is':'s are'} ready for your approval${lane?' in '+lane:''}. Nothing goes out until you press Send. Last updated ${board.built_on||'never'}.`:'Loading your queue…';
+  $('lead').textContent=ready?`${e.length} email${e.length===1?' is':'s are'} ready${lane?' in '+lane:''}. Last updated ${board.built_on||'never'}.${tally()}`:'Loading your queue…';
   if(ready&&mcp===null)$('note').textContent='Gmail is not available here, so use "Open in Gmail instead" on each message.';
-  bar()}
-
+  drawAuto();bar()}
+function drawAuto(){$('auto').disabled=!ready||busy;$('auto').textContent=auto.on?'Pause automatic sending':'Turn on automatic sending';$('auto').className=auto.on?'':'main';
+  $('autostate').textContent=!ready?'Loading…':auto.on?`On since ${auto.since}.`:'Off. Nothing is sent until you turn it on.'}
 let saving;const saveMe=()=>saving??=storeMe().finally(()=>{saving=null});
 async function storeMe(){const n=$('name').value.trim(),a=$('address').value.trim();
   if(!n||a.length<10){$('note').textContent='Enter your full name and full postal address first.';(n?$('address'):$('name')).focus();return false}
   if(n===me.name&&a===me.address)return true;
   try{await db.doc('settings/me').set({name:n,address:a});me={name:n,address:a};armed=false;draw();return true}catch(e){$('note').textContent='Your details did not save: '+(e.message||e.code);return false}}
 for(const k of ['name','address'])$(k).onchange=()=>{if(ready&&$('name').value.trim()&&$('address').value.trim().length>9)saveMe()};
+async function saveAuto(next){$('auto').disabled=true;$('autonote').textContent='';
+  try{await db.doc('settings/auto').set(next);auto=next;$('autonote').textContent='Saved.'}catch(e){$('adult').checked=auto.adult===true;$('autonote').textContent='That did not save, so nothing changed: '+(e.message||e.code)}
+  drawAuto()}
+$('auto').onclick=async()=>{if(!auto.on&&!await saveMe()){$('autonote').textContent='Enter your full name and full postal address first.';return}
+  await saveAuto({on:!auto.on,adult:$('adult').checked,since:auto.on?'':today()})};
+$('adult').onchange=()=>{if(ready)saveAuto({on:auto.on===true,adult:$('adult').checked,since:auto.since||''})};
 $('check').onclick=async()=>{await reload();const list=Object.entries(state).filter(([,s])=>s.status==='sent'&&s.item?.to&&s.item.kind!=='follow_up').map(([id,s])=>({...s.item,id}));if(!mcp||!list.length){$('checked').textContent=mcp?'Nothing is waiting for a reply.':'Gmail is not available here.';return}
   $('check').disabled=true;let n=0;try{for(const i of list){$('checked').textContent='Checking '+i.title+'…';
     if(await replies(i)){await put(i,{status:'replied'});n++}}
@@ -179,9 +191,10 @@ $('replies').replaceChildren(...REPLIES.map(([t,x])=>{const c=el('details',null,
 async function start(saved){edits=saved?.edits||{};off=new Set(saved?.off||[]);on=new Set(saved?.on||[]);window.claude?.hot?.snapshot?.(()=>({edits,off:[...off],on:[...on]}));
   const timer=setTimeout(()=>{if(!ready)$('lead').textContent='Still loading. If this stays, reload the page while signed in to Claude.'},10000);
   try{db=await window.claude?.use('db');if(!db)throw new Error('Sign in to Claude to see your queue.');
-    const [q,s,b,m]=await Promise.all([db.collection('queue').limit(500).get(),db.collection('state').limit(1000).get(),db.doc('meta/board').get(),db.doc('settings/me').get()]);
+    const [q,s,b,m,u]=await Promise.all([db.collection('queue').limit(500).get(),db.collection('state').limit(1000).get(),db.doc('meta/board').get(),db.doc('settings/me').get(),db.doc('settings/auto').get()]);
     items=q.docs.map(d=>d.data()).sort((a,b)=>!!a.low-!!b.low||b.score-a.score);s.docs.forEach(d=>state[d.id]=d.data());if(b.exists)board=b.data();
     if(m.exists){me=m.data();$('name').value=me.name||'';$('address').value=me.address||''}
+    if(u.exists)auto=u.data();$('adult').checked=auto.adult===true;
     items.filter(i=>i.payer==='miedema-asset-management-group').forEach(i=>off.add(i.id));
     ready=true;draw();mcp=await window.claude.use('mcp');draw()}
   catch(e){$('lead').textContent='Could not load the queue. '+(e.message||e.code||'')}finally{clearTimeout(timer)}}

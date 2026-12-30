@@ -7,10 +7,11 @@ from pathlib import Path
 
 import pytest
 
-from dealflow import drafts, fees, paperwork
+from dealflow import drafts, fees, paperwork, reader
 from dealflow.data import load, slug, usable_email
 from dealflow.lanes import load_lanes
 from dealflow.match import buyers_for
+from dealflow.outbox import outbox
 from dealflow.queue import DAILY_NEW, DAILY_TOTAL, build
 
 HERE = Path(__file__).resolve().parent
@@ -402,3 +403,91 @@ def test_every_item_says_what_it_could_pay():
     live = build(plants, payers, {}, [], TODAY, load_lanes(LIVE / "lanes")[0])[0]
     assert all(i["payout"] for i in live)
     assert "$5,000 when it pays the seller $100,000" in ids(live)["terms-king-surplus"]["payout"]
+
+
+ON, ME = {"on": True, "adult": True}, {"name": "Test Person", "address": "1 Test St, Boston MA 02101"}
+WORKDAY = dt.date(2026, 12, 28)
+
+
+def box(items, state=None, me=ME, auto=ON, today=WORKDAY, suppressed=()):
+    return outbox(items, state or {}, me, auto, suppressed, today)
+
+
+def test_outbox_sends_nothing_unless_turned_on(tmp_path):
+    items, _ = lane_file(tmp_path, n=3)
+    assert len(box(items)[0]) == 3
+    for off in ({}, {"on": False}, {"on": "yes"}):
+        assert box(items, auto=off) == ([], "automatic sending is off")
+    assert box(items, me={})[0] == box(items, me={"name": "A", "address": "x"})[0] == []
+    assert box(items, today=dt.date(2027, 1, 1))[0] == box(items, today=dt.date(2027, 1, 2))[0] == []
+
+
+def test_outbox_fills_details_and_records_a_claim(tmp_path):
+    items, _ = lane_file(tmp_path, n=1)
+    (m,), _ = box(items)
+    assert "Test Person" in m["body"] and "1 Test St" in m["body"] and "{{" not in m["body"]
+    assert m["claim"]["status"] == "sending" and m["claim"]["item"]["to"] == m["to"]
+
+
+def test_outbox_starts_small_and_stops_on_trouble(tmp_path):
+    items, _ = lane_file(tmp_path, n=30)
+    assert len(box(items)[0]) == 10
+    old = lambda n, day, status="sent": {f"x{n}": {"status": status, "sent_on": day, "item": {**items[0], "to": f"q@old{n}.com", "companies": [f"Old {n}"]}}}
+    seen = {**old(1, "2026-12-22"), **old(2, "2026-12-23"), **old(3, "2026-12-24")}
+    assert len(box(items, seen)[0]) == DAILY_NEW
+    bad = {**old(1, "2026-12-24", "bounced"), **old(2, "2026-12-24", "check"), **old(3, "2026-12-24", "bounced")}
+    assert box(items, bad)[1].startswith("too many bounces")
+    today = {k: v for n in range(10) for k, v in old(n, str(WORKDAY)).items()}
+    assert box(items, today)[0] == []
+
+
+def test_outbox_skips_low_locked_done_refused_and_adults_only(tmp_path):
+    items, _ = lane_file(tmp_path, n=5)
+    items[0]["low"] = True
+    items[1]["after"] = "someone-else"
+    state = {items[2]["id"]: {"status": "skipped", "item": items[2]}, "no": {"status": "opted_out", "item": {**items[3], "id": "no"}}}
+    items[4]["id"] = "records-micro1-company-referral-terms"
+    assert box(items, state, auto={"on": True})[0] == []
+    assert [m["id"] for m in box(items, state)[0]] == [items[4]["id"]]
+
+
+def test_reader_refuses_private_addresses_and_block_pages():
+    for bad in ("http://localhost/x", "http://127.0.0.1/", "file:///etc/passwd", "https://user:pw@example.com/", "http://box.internal/"):
+        with pytest.raises(ValueError):
+            reader.public_url(bad)
+    assert reader.parse_page("Title: A\nMarkdown Content:\nHello") == "Hello"
+    for bad in ("Title: Just a moment...\nMarkdown Content:\nx", "Warning: Target URL returned error 404: Not Found\nMarkdown Content:\nx"):
+        with pytest.raises(ValueError):
+            reader.parse_page(bad)
+    assert reader.parse_search('data: {"result":{"content":[{"type":"text","text":"Title: A"}]}}') == "Title: A"
+
+
+def test_replies_are_sorted_and_doubt_goes_to_the_person():
+    from dealflow.replies import sort_reply
+    quote = "\n\nOn Mon, Jan 4, 2027 at 9:00 AM Me <me@x.com> wrote:\n> Reply no thanks and I won't email again. Not interested?"
+    assert sort_reply("a@b.com", "Re: x", "Not interested." + quote) == "no"
+    assert sort_reply("a@b.com", "Re: x", "Please remove us from your list") == "no"
+    assert sort_reply("a@b.com", "Re: x", "Yes, what does the sale look like?" + quote) == "person"
+    assert sort_reply("a@b.com", "Re: x", "We are not sure yet") == "person"
+    assert sort_reply("a@b.com", "Automatic reply: x", "I return Monday") == "away"
+    assert sort_reply("mailer-daemon@googlemail.com", "Delivery Status Notification (Failure)", "Address not found") == "bounced"
+    assert sort_reply("mailer-daemon@googlemail.com", "Delivery Status Notification (Delay)", "Gmail will retry for 46 hours") == "delayed"
+
+
+def test_results_count_by_lane():
+    from dealflow.replies import results
+    row = lambda status, **k: {"status": status, "sent_on": "2027-01-04", "item": {"to": "a@b.com", "lane": "Energy", **k}}
+    assert results({"a": row("sent"), "b": row("agreed"), "c": row("bounced"), "d": row("skipped", to="")}) == {
+        "Energy": {"sent": 3, "replied": 1, "agreed": 1, "bounced": 1}}
+
+
+def test_warn_rows_are_new_once(tmp_path):
+    from dealflow.warnlists import new_rows, remember
+    f = tmp_path / "x.csv"
+    f.write_text("Company,Type\nAcme,Closing\n")
+    get = lambda code, folder: f
+    rows, seen, keys = new_rows("wi", tmp_path, get)
+    assert rows == [{"Company": "Acme", "Type": "Closing"}]
+    remember(seen, keys)
+    f.write_text("Company,Type\nAcme,Closing\nBeta,Closing\n")
+    assert [r["Company"] for r in new_rows("wi", tmp_path, get)[0]] == ["Beta"]

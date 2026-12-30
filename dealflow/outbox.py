@@ -1,0 +1,58 @@
+"""Pick today's automatic emails. Nothing is sent here: the daily job claims each one, sends it, then records it.
+
+Automatic sending is on only while the page's settings/auto document says so. The person turns it on or off there.
+"""
+import datetime as dt
+
+from . import drafts
+from .queue import COUNTED, DAILY_NEW, DAILY_TOTAL, Blocklist, locked
+
+WARM_UP_DAYS, WARM_UP = 3, 10  # start small, so a personal Gmail account isn't flagged
+TROUBLE = 3                    # this many bounces or unclear sends in a week stops everything
+ADULTS_ONLY = {"records-micro1-company-referral-terms"}
+HOLIDAYS = {(1, 1), (7, 4), (12, 25)}
+
+
+def outbox(items, state, me, auto, suppressed, today):
+    """Return (messages, reason). An empty list always comes with a reason."""
+    if auto.get("on") is not True:
+        return [], "automatic sending is off"
+    name, address = (me.get("name") or "").strip(), (me.get("address") or "").strip()
+    if not name or len(address) < 10:
+        return [], "name or postal address is missing"
+    if today.weekday() > 4 or (today.month, today.day) in HOLIDAYS:
+        return [], "not a working day"
+    block = Blocklist(suppressed, state)
+    if block.bad:
+        return [], "suppressed.txt has a line that can't be read"
+    mail = [s for s in state.values() if s.get("item", {}).get("kind") in COUNTED | {"introduction"} and s.get("sent_on")]
+    week = str(today - dt.timedelta(days=7))
+    if sum(s["status"] in ("bounced", "check", "sending") and s["sent_on"] >= week for s in mail) >= TROUBLE:
+        return [], "too many bounces or unclear sends this week"
+    days = {s["sent_on"] for s in mail if s["sent_on"] < str(today)}
+    done = [s for s in mail if s["sent_on"] == str(today)]
+    room = (WARM_UP if len(days) < WARM_UP_DAYS else DAILY_TOTAL) - len(done)
+    per_lane = {}
+    for s in done:
+        if s["item"]["kind"] != "introduction":
+            per_lane[s["item"].get("lane", "Equipment")] = per_lane.get(s["item"].get("lane", "Equipment"), 0) + 1
+    out = []
+    for i in sorted(items, key=lambda i: (-i["score"], i["id"])):
+        if len(out) >= room:
+            break
+        first = i["kind"] != "introduction"
+        if (i["kind"] not in COUNTED | {"introduction"} or i["low"] or i["id"] in state or locked(i, state) or block.blocks(i)
+                or (i["id"] in ADULTS_ONLY and auto.get("adult") is not True) or (first and per_lane.get(i["lane"], 0) >= DAILY_NEW)
+                or drafts.problems(i["kind"], i["subject"], i["body"])):
+            continue
+        parent = state.get(i["parent"], {}) if i["kind"] == "follow_up" else {}
+        if i["kind"] == "follow_up" and parent.get("status") != "sent":
+            continue
+        body = i["body"].replace("{{NAME}}", name).replace("{{ADDRESS}}", address)
+        if "{{" in body or "[ADD" in body:
+            continue
+        if first:
+            per_lane[i["lane"]] = per_lane.get(i["lane"], 0) + 1
+        out.append({"id": i["id"], "to": i["to"], "subject": i["subject"], "body": body, "thread": parent.get("thread", ""),
+                    "claim": {"status": "sending", "sent_on": str(today), "by": "auto", "item": {k: v for k, v in i.items() if k != "status"}}})
+    return out, "" if out else "nothing new to send, or today's limit is reached"

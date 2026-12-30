@@ -5,11 +5,13 @@ import sys
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from . import fees, paperwork
+from . import fees, paperwork, reader, warnlists
 from .data import load
 from .lanes import load_lanes
 from .match import usable
+from .outbox import outbox
 from .queue import build
+from .replies import results, sort_reply
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -35,7 +37,7 @@ def run(a):
     for i in live:
         (out / "docs" / f"{i['id']}.json").write_text(json.dumps(i, indent=1))
     board = {"built_on": str(a.today), "lanes": sorted({i["lane"] for i in live}), "plants": len(plants), "buyers": sum(map(usable, payers)),
-             "held": held, "problems": problems}
+             "held": held, "problems": problems, "results": results(state)}
     (out / "board.json").write_text(json.dumps(board, indent=1))
     print(f"{len(live)} queued, {len(held)} held, {len(problems)} data problems")
     for i in live:
@@ -82,6 +84,49 @@ def sync(a):
     return 0
 
 
+def send_list(a):
+    """Write today's automatic emails to out/outbox: one claim file each, plus outbox.json with the exact messages."""
+    settings = exported(a.settings) if a.settings else {}
+    doc = lambda k: settings.get(k, (0, {}))[1]
+    out = Path(a.out)
+    items = [json.loads(f.read_text()) for f in (out / "docs").glob("*.json")]
+    board = json.loads((out / "board.json").read_text())
+    if board["built_on"] != str(a.today):
+        sys.exit("The queue wasn't built today. Run import-state and run first.")
+    sup = ROOT / "data" / "suppressed.txt"
+    messages, reason = outbox(items, json.loads(Path(a.state).read_text()), doc("me"), doc("auto"), sup.read_text().splitlines() if sup.exists() else [], a.today)
+    box = out / "outbox"
+    box.mkdir(parents=True, exist_ok=True)
+    for old in box.glob("*.json"):
+        old.unlink()
+    for m in messages:
+        (box / f"{m['id']}.json").write_text(json.dumps(m.pop("claim"), indent=1))
+    (out / "outbox.json").write_text(json.dumps(messages, indent=1))
+    print(f"{len(messages)} to send" + (f": {reason}" if reason else ""))
+    for m in messages:
+        print(f"{m['id']}  {m['to']}")
+    return 0
+
+
+def warn_lists(a):
+    failed = 0
+    for code in a.states:
+        try:
+            rows, seen_file, keys = warnlists.new_rows(code.lower(), ROOT / "out" / "warn")
+        except Exception as e:  # each state site breaks in its own way; the others must still run
+            failed += 1
+            print(f"=== {code}: NOT READ: {str(e)[:200]}")
+            continue
+        print(f"=== {code}: {len(rows)} new")
+        for r in rows[:a.limit]:
+            print(json.dumps({k: v for k, v in r.items() if v}))
+        if len(rows) > a.limit:
+            print(f"... {len(rows) - a.limit} more not shown, nothing marked as seen. Raise --limit.")
+        else:
+            warnlists.remember(seen_file, keys)
+    return 1 if failed else 0
+
+
 def main():
     ap = argparse.ArgumentParser(prog="dealflow")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -99,6 +144,19 @@ def main():
     y.add_argument("export", nargs="?", default="/dev/null")
     y.add_argument("--empty", action="store_true")
     y.add_argument("--out", default=ROOT / "out")
+    o = sub.add_parser("outbox", help="list today's automatic emails, if the person has turned them on")
+    o.add_argument("settings", nargs="?", help="the page's exported settings collection")
+    o.add_argument("--state", default=ROOT / "data" / "state.json")
+    o.add_argument("--out", default=ROOT / "out")
+    o.add_argument("--today", type=dt.date.fromisoformat, default=dt.datetime.now(ZoneInfo("America/New_York")).date())
+    w = sub.add_parser("read", help="print whole web pages")
+    w.add_argument("urls", nargs="+")
+    q = sub.add_parser("search", help="search the web")
+    q.add_argument("query")
+    wl = sub.add_parser("warn", help="new rows on state closing-notice lists (needs warn-scraper)")
+    wl.add_argument("states", nargs="+")
+    wl.add_argument("--limit", type=int, default=200)
+    sub.add_parser("sort-reply", help="sort one reply: JSON on stdin with sender, subject and body")
     f = sub.add_parser("fee", help="King Surplus fee for a purchase amount")
     f.add_argument("paid", type=float)
     g = sub.add_parser("agreement")
@@ -116,6 +174,26 @@ def main():
         return import_state(a)
     if a.cmd == "sync":
         return sync(a)
+    if a.cmd == "outbox":
+        return send_list(a)
+    if a.cmd == "warn":
+        return warn_lists(a)
+    if a.cmd == "sort-reply":
+        m = json.load(sys.stdin)
+        print(sort_reply(m["sender"], m["subject"], m["body"]))
+        return 0
+    if a.cmd == "search":
+        print(reader.search(a.query))
+        return 0
+    if a.cmd == "read":
+        failed = 0
+        for u in a.urls:
+            try:
+                print(f"=== {u}\n{reader.read(u)}\n")
+            except (OSError, ValueError) as e:
+                failed += 1
+                print(f"=== {u}\nNOT READ: {e}\n")
+        return 1 if failed else 0
     if a.cmd == "fee":
         print(f"${fees.king(a.paid):,.2f}")
     elif a.cmd == "agreement":
