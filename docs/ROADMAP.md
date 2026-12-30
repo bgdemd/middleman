@@ -20,7 +20,8 @@ Top unfinished item first. One finished item per hourly run.
 - [x] Watch buyers' fee pages for changed terms
 - [x] Fill in the buyer introduction automatically once a seller agrees: take the equipment list and contact from their reply
 - [x] Warn when a buyer's rules exclude a deal (EZ Systems: publicly listed equipment; King Surplus: register before naming the company)
-- [ ] Deal value estimate from an equipment list, using published sale prices, to decide which buyer to ask first
+- [x] Deal value estimate from an equipment list (KD Machinery's published medians, 30 models), used only to put the likely best-paying buyer first
+- [ ] More models in `data/prices.csv`: Open Factory publishes auction prices as CSV (CC BY 4.0), but its site isn't reachable from here and the reader has an hourly limit
 
 ## For the daily lead run
 

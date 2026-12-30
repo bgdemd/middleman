@@ -65,7 +65,8 @@
     "payout": "30% of the dealer's gross profit, so $5,000 takes about $16,700 of profit across the machines it sells",
     "warn": [
       "EZ pays nothing on equipment already listed publicly. Ask the seller whether any of it is"
-    ]
+    ],
+    "profit_share": 0.3
   },
   "indiquip": {
     "payout": "10% of profits on one machine, so $5,000 takes $50,000 of profit. A whole plant is agreed deal by deal"

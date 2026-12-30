@@ -632,3 +632,15 @@ def test_introductions_are_never_sent_automatically():
     item = {"id": "lead-x", "kind": "introduction", "to": "a@b.com", "score": 200, "low": False, "lane": "Equipment", "companies": [], "plants": [], "phone": "", "parent": "", "subject": "Lead", "body": drafts.SIGN + drafts.OPT_OUT}
     out, why = outbox([item], {}, {"name": "Pat Example", "address": "1 Main St, Town"}, {"on": True}, [], dt.date(2026, 12, 29))
     assert out == [] and why
+
+
+def test_equipment_value_picks_the_better_buyer():
+    from dealflow import value
+    e = value.estimate("- 2 Haas VF-2SS mills\n- 2014 Haas VF2, runs\n- Haas VF-6/50\n- Haas VF-20\n- 3 conveyors\n- Amada press brake")
+    assert e == {"resale": 2 * 41000 + 33500 + 65000, "known": 3, "lines": 6}
+    assert value.quantity("2014 Haas VF-2") == 1 and value.quantity("(3) Haas TL-1") == 3 and value.quantity("2 x Haas TL-1") == 2 and value.quantity("2 2014 Haas TL-1") == 2
+    king, ez, other = {"rules": {"schedule": "king"}}, {"rules": {"profit_share": .3}}, {"rules": {}}
+    assert value.fee_guess(ez, 55000) == 4500  # EZ's own example
+    assert value.fee_guess(ez, 200000) > value.fee_guess(king, 200000) > 5000
+    assert value.fee_guess(other, 200000) is None
+    assert value.note(king, "3 conveyors") == (0, "")
