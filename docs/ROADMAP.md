@@ -10,12 +10,12 @@ Top unfinished item first. One finished item per hourly run.
 - [x] Send window by the recipient's time zone, spread over the day
 - [x] Whole company stops once anyone there answers
 - [x] Reply reading with Zapier's parser, company matching with RapidFuzz (docs/TOOLS.md)
-- [ ] Prepared answers for the common replies, filled in with that deal's facts
-- [ ] Second follow-up after 10 days, only when the first got no answer
+- [x] Prepared answers for the common replies, filled in with that deal's facts
+- [x] Second follow-up: decided against. The first one promises "I won't write again", and that promise is kept
 - [x] Results on Finder desk by lane and last 7 days
 - [x] Out-of-office replies: read the return date and hold the follow-up until after it
 - [x] Deal board on Finder desk: each company's stage and the next step, like a CRM pipeline
-- [ ] Weekly report: what was sent, what worked, what changes next week
+- [x] Weekly report: what was sent, what worked, what changes next week
 
 ## For the daily lead run
 

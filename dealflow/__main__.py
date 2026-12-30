@@ -2,16 +2,17 @@ import argparse
 import datetime as dt
 import json
 import sys
+from email.utils import parseaddr
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from . import auctions, fees, names, paperwork, reader, warnlists
+from . import answers, auctions, fees, names, paperwork, reader, warnlists
 from .data import load
 from .lanes import load_lanes
 from .match import usable
 from .outbox import outbox
 from .queue import build
-from .replies import back_on, results, sort_reply
+from .replies import back_on, report, results, sort_reply
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -188,6 +189,9 @@ def main():
     kn = sub.add_parser("known", help="is this company already in the system under another spelling?")
     kn.add_argument("names", nargs="+")
     sub.add_parser("sort-reply", help="sort one reply: JSON on stdin with sender, subject and body")
+    wr = sub.add_parser("report", help="the last 7 days in a few lines")
+    wr.add_argument("--state", default=ROOT / "data" / "state.json")
+    sub.add_parser("draft-answer", help="prepare an answer: JSON on stdin with sender, body and item (the state row's item). Prints the fields to merge into the row")
     f = sub.add_parser("fee", help="King Surplus fee for a purchase amount")
     f.add_argument("paid", type=float)
     g = sub.add_parser("agreement")
@@ -222,6 +226,15 @@ def main():
         kind = sort_reply(m["sender"], m["subject"], m["body"])
         back = back_on(m["body"], dt.datetime.now(ZoneInfo("America/New_York")).date()) if kind == "away" else None
         print(kind + (f" {back}" if back else ""))
+        return 0
+    if a.cmd == "report":
+        print(report(json.loads(Path(a.state).read_text()), dt.datetime.now(ZoneInfo("America/New_York")).date()))
+        return 0
+    if a.cmd == "draft-answer":
+        m = json.load(sys.stdin)
+        d = answers.draft_answer(m["body"], m["item"])
+        to = parseaddr(m.get("sender", ""))[1]
+        print(json.dumps({"status": "replied", "reply_to": to, "said": d["said"], "answer": d["answer"], "note": d["note"], "answered_on": ""}))
         return 0
     if a.cmd == "search":
         try:

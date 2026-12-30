@@ -1,0 +1,92 @@
+"""Draft an answer to a reply from paragraphs written in advance. A person always reads it and presses Send.
+
+No draft is made when the reply asks for a signature, tax or bank details, or when nothing here clearly fits.
+"""
+import re
+
+from .drafts import ADDRESS, NAME
+from .replies import own_words
+
+HAND = re.compile(r"\bw-?9\b|\b(?:tax id|ein|ssn|social security)\b|\bbank\b|\bwire\b|routing number|sign(?:ed|ature|ing)?\b(?! up)|\bNDA\b|\bcontract\b|\binvoice\b|lawyer|attorney|legal", re.I)
+EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
+
+LIST = ("To introduce you properly, could you send me:\n\n1. The name and email of the person who decides on the equipment\n"
+        "2. A rough list: machine, make, model, year if known, and whether it still runs\n3. Any photos you already have\n"
+        "4. The date it must be out of the building\n5. Whether any of it is leased or has a loan against it\n\n"
+        "If you've already spoken with dealers or auction companies, tell me which ones so I don't introduce you twice. "
+        "I'll tell you which buyers I have in mind and get your OK before I share anything.")
+
+SELLER = [  # (topic, what to look for, paragraph)
+    ("handled", r"already (?:\w+ ){0,3}(?:handled|sold|arranged|taken care|contracted|working with|have|hired|engaged)|(?:auction(?:eer)?|liquidator|broker) (?:is|has been|was|will be)|"
+                r"(?:being|been) (?:moved|transferred|relocated)|nothing (?:is )?(?:for sale|left)|no(?:t| equipment)(?: is| being)? (?:for sale|selling)",
+     "Thank you for letting me know. I'll leave it there. If anything is left over later, you're welcome to reply to this email."),
+    ("cost", r"how (?:do|are|would) you (?:get |make |be )?(?:paid|money|compensat)|what(?:'s| is| are) (?:your|the) (?:fee|cost|commission|charge)|do you charge|(?:any|a) (?:cost|fee|charge)\b|your (?:fee|commission|cut)|what's the catch",
+     "You pay me nothing. If you sell to a company I introduce, that company may pay me a finder's fee under an agreement between me and them. "
+     "Assume they take it into account when they price an offer, so compare it with any others you get. You can say no to any offer, and I never hold your money or equipment."),
+    ("worth", r"\bworth\b|\bvalue\b|apprais|how much (?:would|could|can|will|do|are)|what (?:would|could|can) (?:we|you|they|it) (?:get|pay|offer|bring)|\bquote\b|\boffer(?:ing)? price",
+     "I'm not an appraiser, so I won't guess at a number. The buyers make their own offers after seeing the list, photos or the machines themselves. "
+     "If you need a value for tax, a lender or insurance, an independent machinery appraiser is the right person."),
+    ("buyers", r"who(?:'s| is| are) (?:the |your |these )?(?:buyers?|compan)|which (?:buyers?|compan)|(?:name|list) of (?:the |your )?(?:buyers?|compan)",
+     "They are used-machinery dealers that publicly say they buy equipment like this. I pick them once I know what's for sale, and I'll tell you which ones before I introduce you."),
+    ("source", r"(?:how|where) did you (?:hear|get|find|know|learn)|who told you|how do you know",
+     "I read about it in a public report: {source}"),
+    ("call", r"\bcall (?:me|us|you)\b|give (?:me|us) a (?:call|ring)|phone call|\bzoom\b|\bteams meeting\b|(?:hop|jump|get) on a|(?:schedule|set up) a (?:call|meeting)|available to (?:talk|speak)|your (?:phone )?number",
+     "I keep everything in email, so we both have a clear written record. Send whatever is easiest and I'll answer here."),
+]
+WRONG = re.compile(r"(?:not|n't) (?:be )?(?:the )?(?:right|correct|best) (?:person|contact|department)|wrong (?:person|department|address)|don't handle", re.I)
+YES = re.compile(r"(?<!not )\binterested\b|\b(?:yes|sure|sounds good|please (?:do|send|share|go ahead)|tell me more|more info|we (?:do |will |may |might )?(?:have|be selling|sell)|i(?:'m| am) the (?:right )?(?:person|contact)|i handle)\b", re.I)
+
+BUYER = [
+    ("known", r"already (?:know|aware|in (?:touch|talks|contact)|spoke|working)",
+     "Thanks for telling me. So we both have a clear record, could you send the date you first had contact with them about this equipment? "
+     "If you were already in talks, I'll drop my claim on this one."),
+    ("leads", r"what (?:do you have|equipment|leads?|machines?)|send (?:me|us|over) (?:the |your |any )?(?:leads?|list|details|info)|(?:which|what) (?:plant|compan|facilit)",
+     "I don't have a seller who has agreed to an introduction to share with you yet, and I won't name a company until they do. "
+     "When one agrees, I'll send you the equipment list and the decision-maker's contact, once your fee terms are confirmed in writing."),
+    ("call", SELLER[-1][1], "I keep everything in email, so we both have a clear written record. Could you answer the questions in my first email here?"),
+]
+
+
+def draft_answer(body, item):
+    """Return {"said", "topics", "answer", "note"}. An empty answer means the person writes it."""
+    said = own_words(body)
+    text = said.replace("\u2019", "'")
+    out = {"said": said[:1500], "topics": [], "answer": "", "note": ""}
+    kind = item.get("kind", "")
+    seller = kind.startswith("plant")
+    if HAND.search(text):
+        out["note"] = "They mention paperwork, a signature, or tax or bank details, so this one is yours to answer."
+        return out
+    if not seller and not kind.startswith("buyer"):
+        out["note"] = "There is no prepared answer for this kind of deal yet."
+        return out
+    others = [e for e in EMAIL.findall(text) if e.lower() != item.get("to", "").lower()]
+    parts = []
+    if WRONG.search(text) and not others:
+        out["topics"] = ["wrong person"]
+        out["answer"] = f"Hello,\n\nThank you for telling me. Could you point me to the person or department that handles this? If you'd rather not, that's fine too.\n\n{NAME}\n{ADDRESS}"
+        return out
+    for topic, pattern, words in SELLER if seller else BUYER:
+        if re.search(pattern, text, re.I):
+            if "{source}" in words:
+                if not item.get("source"):
+                    continue
+                words = words.format(source=item["source"])
+            out["topics"].append(topic)
+            parts.append(words)
+            if topic == "handled":
+                break  # they're done; asking for a list after this would be pushy
+    if seller and "handled" not in out["topics"] and (parts or YES.search(text)):
+        if YES.search(text):
+            out["topics"].append("yes")
+        parts.append(LIST)
+    if others:
+        out["note"] = f"They gave another contact: {others[0]}. Check who should get the answer."
+    if not parts:
+        if not seller and re.search(r"\d\s?%|percent|\$\s?\d", text):
+            out["note"] = "They seem to state a fee. If it covers what you asked, press Terms confirmed in writing."
+        out["note"] = out["note"] or "Nothing prepared fits what they wrote."
+        return out
+    opening = "" if "handled" in out["topics"] else "Thank you for getting back to me.\n\n"
+    out["answer"] = "Hello,\n\n" + opening + "\n\n".join(parts) + f"\n\n{NAME}\n{ADDRESS}"
+    return out

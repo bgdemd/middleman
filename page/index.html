@@ -29,7 +29,7 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weig
 .msg{color:var(--claret);font-weight:600}a{color:var(--teal);overflow-wrap:anywhere}
 .fold{border-top:1px solid var(--line);margin-top:24px}.fold>summary{font-size:18px}.pay{font-weight:600;margin:8px 0 0}.check{display:flex;gap:10px;align-items:center;margin-top:12px}.check input{width:24px;height:24px;flex:none}ul{margin:8px 0;padding-left:20px}pre{white-space:pre-wrap;font:inherit;margin:0}
 table{border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{text-align:right;padding:8px 12px;border-bottom:1px solid var(--line)}th{font-size:14px}th:first-child,td:first-child{text-align:left;padding-left:0}
-.stage{margin-top:16px}
+.stage{margin-top:16px}blockquote{margin:8px 0;padding-left:12px;border-left:3px solid var(--line);white-space:pre-wrap;overflow-wrap:anywhere}
 </style></head><body><main>
 <h1>Finder desk</h1>
 <p id="lead">Loading your queue…</p>
@@ -83,7 +83,7 @@ const locked=i=>!!i.after&&!['agreed','won'].includes(state[i.after]?.status);
 const stopped=i=>saidNo(i)||(i.kind==='follow_up'&&state[i.parent]?.status!=='sent');
 const replies=async i=>{const r=await mcp.callTool('Gmail','search_threads',{query:'from:'+(SHARED.includes(dom(i.to))?i.to:dom(i.to))+' after:'+(state[i.id]?.sent_on||today()).replaceAll('-','/'),pageSize:5});return !!r?.payload?.threads?.length};
 const link=(t,u)=>{const a=el('a',t,'btn');if(/^https:\/\//.test(u)){a.href=u;a.target='_blank';a.rel='noopener'}return a};
-const btn=(t,f,c)=>{const b=el('button',t,c);b.disabled=busy;b.onclick=async()=>{b.disabled=true;try{await f(b)}catch(e){$('note').textContent='That did not save: '+(e.message||e.code||e);b.disabled=false}};return b};
+const btn=(t,f,c)=>{const b=el('button',t,c);b.disabled=busy;b.onclick=async()=>{b.disabled=true;try{await f(b)}catch(e){$('note').textContent="That didn't work: "+(e.message||e.code||e);b.disabled=false}};return b};
 const move=(i,status,extra)=>async()=>{await put(i,{status,...extra},st(i));draw()};
 const compose=i=>'https://mail.google.com/mail/?view=cm&fs=1&to='+encodeURIComponent(i.to)+'&su='+encodeURIComponent(i.subject)+'&body='+encodeURIComponent(textOf(i));
 
@@ -145,13 +145,28 @@ function manualCard(i){const c=el('article',null,'item'),a=el('div',null,'acts')
   a.append(btn('Skip',move(i,'skipped')));c.append(a);return c}
 const SAY={bounced:'The address did not work',opened:'Opened in Gmail. Did you send it?',sent:'Waiting for a reply',sending:'Send interrupted: look in your Sent folder',check:'Unclear: look in your Sent folder',replied:'They replied',agreed:'Agreed',won:'Fee earned'};
 const STAGES=[['Needs you',['replied','check','sending','opened']],['Agreed',['agreed']],['Waiting for a reply',['sent']],['Fee earned',['won']],['Address did not work',['bounced']]];
-const next=(i,s)=>s.status==='replied'?'Next: read it in Gmail, then press what they said.':s.status==='agreed'?(i.kind.startsWith('plant')?'Next: buyers with confirmed terms get introduced after the next daily run.':i.kind.startsWith('buyer')?'Next: sellers who say yes are introduced to them.':i.kind.startsWith('intro')||i.role?'Next: send the invoice when the deal closes, then press Fee paid.':''):s.status==='sent'?(s.away_until?`Away until ${s.away_until}. The follow-up waits until then.`:'Next: one follow-up a week after sending, if they stay quiet.'):'';
-const folds={};
-function board2(p){const out=[];for(const [name,keys] of STAGES){const g=p.filter(i=>keys.includes(state[i.id].status));if(!g.length)continue;
+const next=(i,s)=>s.status==='replied'?(s.answered_on?'You answered on '+s.answered_on+'. Next: wait for them.':s.answer?'Next: check the answer below and press Send answer.':'Next: read it in Gmail, then press what they said.'):s.status==='agreed'?(i.kind.startsWith('plant')?'Next: buyers with confirmed terms get introduced after the next daily run.':i.kind.startsWith('buyer')?'Next: sellers who say yes are introduced to them.':i.kind.startsWith('intro')||i.role?'Next: send the invoice when the deal closes, then press Fee paid.':''):s.status==='sent'?(s.away_until?`Away until ${s.away_until}. The follow-up waits until then.`:'Next: one follow-up a week after sending, if they stay quiet.'):'';
+const folds={},words={};
+// The prepared answer. It is cleared in the database before sending, so a second press or screen can't send it twice.
+async function sendAnswer(i,body){
+  if(!okMe())throw new Error('enter your name and postal address first');
+  if(!mcp)throw new Error('Gmail is not available here');if(!body.trim()||/\{\{|\[ADD|\[your /.test(body))throw new Error('fill in the missing parts first');
+  const s=state[i.id],snap=await db.doc('state/'+i.id).get(),now=snap.exists?snap.data():{};
+  if(now.answer!==s.answer||now.status!=='replied'){state[i.id]=now;draw();throw new Error('it was already handled on another screen')}
+  if(!now.thread)throw new Error('the Gmail conversation is unknown. Answer it in Gmail');
+  const claim=Math.random().toString(36).slice(2),had=now.answer;await put(i,{answer:'',answered_on:today(),answer_claim:claim},'replied');
+  await wait(700);const c=await db.doc('state/'+i.id).get();if(c.data()?.answer_claim!==claim)throw new Error('it is being sent from another screen');
+  try{await mcp.callTool('Gmail','send_message',{to:[s.reply_to||i.to],subject:/^re:/i.test(i.subject)?i.subject:'Re: '+i.subject,body,replyThreadId:now.thread})}
+  catch(e){if(NEVER.includes(e.code)){await put(i,{answer:had,answered_on:''});draw();throw new Error('Gmail refused, so nothing was sent')}
+    draw();throw new Error('Gmail gave no clear answer. Look in your Sent folder before answering again')}
+  delete words[i.id];$('note').textContent='';draw()}
+function board2(p){const out=[];for(const [name,keys] of STAGES){const g=p.filter(i=>keys.includes(state[i.id].status)&&!(name==='Needs you'&&state[i.id].answered_on)||name==='Waiting for a reply'&&state[i.id].status==='replied'&&state[i.id].answered_on);if(!g.length)continue;
   if(name==='Needs you'){out.push(el('h3',`${name} (${g.length})`,'stage'),...g.map(movingCard))}else{const d=el('details');d.open=folds[name]??(name==='Agreed'||g.length<4);d.ontoggle=()=>folds[name]=d.open;d.append(el('summary',`${name} (${g.length})`),...g.map(movingCard));out.push(d)}}
   return out}
 function movingCard(i){const c=el('article',null,'item'),s=state[i.id],a=el('div',null,'acts'),buyer=i.kind.startsWith('buyer')||i.role==='payer';
   c.append(head(i),el('p',SAY[s.status]+(s.sent_on?' · sent '+s.sent_on:'')));if(next(i,s))c.append(el('p',next(i,s),'soft'));
+  if(s.status==='replied'){if(s.said)c.append(el('p','They wrote:','soft'),el('blockquote',s.said));if(s.note)c.append(el('p',s.note,'msg'));
+    if(s.answer){const t=el('textarea');t.value=words[i.id]??fill(s.answer);t.disabled=busy;t.setAttribute('aria-label','Answer to '+i.title);t.oninput=()=>words[i.id]=t.value;c.append(el('p','Goes to '+(s.reply_to||i.to)+' in the same Gmail conversation.','soft'),t);a.append(btn('Send answer',()=>sendAnswer(i,t.value),'main'))}}
   if(/^[0-9a-f]{8,}$/i.test(s.thread||'')){const g=el('a','Open in Gmail','btn');g.href='https://mail.google.com/mail/#all/'+s.thread;g.target='_blank';g.rel='noopener';a.append(g)}
   if(['sending','check','opened'].includes(s.status)){a.append(btn('It was sent',move(i,'sent')));
     if(s.status!=='sending'||Date.now()-(s.at||0)>3e5)a.append(btn('It was not sent',move(i,'ready')));else a.append(el('span','Still in progress. You can reset it in 5 minutes.','soft'))}

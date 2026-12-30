@@ -552,3 +552,40 @@ def test_away_reply_moves_the_follow_up(leads):
     assert back_on("I'm away. Call Jim.", day) is None and back_on("Back on 13/45", day) is None
     s = {"sent_on": "2026-12-20", "away_until": "2027-01-11"}
     assert not due(s, dt.date(2027, 1, 11)) and due(s, dt.date(2027, 1, 12)) and due({"sent_on": "2026-12-20"}, day)
+
+
+def test_prepared_answers():
+    from dealflow.answers import draft_answer
+    plant = {"kind": "plant_email", "to": "info@x.com", "source": "https://n.com/a"}
+    topics = lambda t, item=plant: draft_answer(t, item)["topics"]
+    assert topics("Yes, we have presses. What are they worth and how do you get paid?") == ["cost", "worth", "yes"]
+    assert topics("We already hired an auctioneer. What do you charge?") == ["handled"]
+    assert topics("I'm not the right person for this") == ["wrong person"]
+    r = draft_answer("How did you hear about this?", plant)
+    assert "https://n.com/a" in r["answer"] and "{{NAME}}" in r["answer"] and "{source}" not in r["answer"]
+    for risky in ("Please sign our NDA first", "Send your W-9 and bank details", "Our attorney will write"):
+        r = draft_answer("Yes, interested. " + risky, plant)
+        assert not r["answer"] and "yours" in r["note"]
+    assert "jane@x.com" in draft_answer("Ask jane@x.com", plant)["note"]
+    buyer = {"kind": "buyer_terms", "to": "a@b.com"}
+    assert topics("What do you have?", buyer) == ["leads"]
+    assert "state a fee" in draft_answer("We pay 5% on closing", buyer)["note"]
+    assert not draft_answer("Yes", {"kind": "lane_email"})["answer"]
+    # Our own quoted words must not trigger topics.
+    assert topics("Thanks.\n\nOn Mon, Dec 28, 2026 at 9:00 AM Me <me@x.org> wrote:\n> how do you get paid") == []
+
+
+def test_every_prepared_answer_is_clean():
+    from dealflow import answers
+    for _, _, words in answers.SELLER + answers.BUYER:
+        assert not [w for pat, w in drafts.BANNED if __import__("re").search(pat, words, 2)]
+
+
+def test_weekly_report():
+    from dealflow.replies import report
+    row = lambda status, day, lane="Equipment", **k: {"status": status, "sent_on": day, "item": {"to": "a@b.com", "lane": lane, "title": "Acme"}, **k}
+    assert report({}, TODAY) == ""
+    r = report({"a": row("replied", "2026-12-28"), "b": row("sent", "2026-12-21"), "c": row("replied", "2026-12-22", answered_on="2026-12-23")}, TODAY)
+    assert "last 7 days: 2 sent, 2 replied" in r and "All time: 3 sent" in r and r.count("Acme") == 1 and "Too early" in r
+    r = report({str(n): row("sent", "2026-12-28", "Cars") for n in range(40)}, TODAY)
+    assert "Cars got no replies from 40" in r and "Too early" not in r

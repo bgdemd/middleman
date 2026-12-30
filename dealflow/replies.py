@@ -74,3 +74,31 @@ def results(state):
         r["agreed"] += s["status"] in ("agreed", "won")
         r["bounced"] += s["status"] == "bounced"
     return out
+
+
+ENOUGH = 40  # fewer emails than this say nothing about whether a kind of deal works
+
+
+def report(state, today):
+    """The last 7 days, what waits on the person, and what the numbers say to change. Empty if nothing was ever sent."""
+    everything = results(state)
+    if not everything:
+        return ""
+    since = str(today - dt.timedelta(days=6))
+    week = results({k: s for k, s in state.items() if (s.get("sent_on") or "") >= since})
+    total = lambda rows, key: sum(r[key] for r in rows.values())
+    line = lambda rows: ", ".join(f"{total(rows, k)} {k}" for k in ("sent", "replied", "agreed", "bounced"))
+    out = [f"Sent in the last 7 days: {line(week) if week else 'nothing'}", f"All time: {line(everything)}"]
+    for lane, r in sorted(everything.items(), key=lambda x: (-x[1]["agreed"], -x[1]["replied"], x[0])):
+        out.append(f"  {lane}: {r['sent']} sent, {r['replied']} replied, {r['agreed']} agreed")
+    waiting = [s["item"]["title"] for s in state.values() if s["status"] in ("replied", "check") and not s.get("answered_on") and s.get("item")]
+    if waiting:
+        out.append("Waiting on you: " + "; ".join(sorted(waiting)))
+    for lane, r in sorted(everything.items()):
+        if r["bounced"] >= 3 and r["bounced"] * 10 >= r["sent"]:
+            out.append(f"Change: {lane} has too many dead addresses. Check them again before sending more.")
+        elif r["sent"] >= ENOUGH and not r["replied"]:
+            out.append(f"Change: {lane} got no replies from {r['sent']} emails. Rewrite the email or pause it.")
+    if total(everything, "sent") < ENOUGH:
+        out.append(f"Too early to judge: fewer than {ENOUGH} emails sent in total.")
+    return "\n".join(out)
