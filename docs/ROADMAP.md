@@ -21,7 +21,9 @@ Top unfinished item first. One finished item per hourly run.
 - [x] Fill in the buyer introduction automatically once a seller agrees: take the equipment list and contact from their reply
 - [x] Warn when a buyer's rules exclude a deal (EZ Systems: publicly listed equipment; King Surplus: register before naming the company)
 - [x] Deal value estimate from an equipment list (KD Machinery's published medians, 30 models), used only to put the likely best-paying buyer first
-- [ ] More models in `data/prices.csv`: Open Factory publishes auction prices as CSV (CC BY 4.0), but its site isn't reachable from here and the reader has an hourly limit
+- [ ] Prices for plastics, packaging and food machines, so those lists get an estimate too
+- [ ] Prepared answers for the other lanes (financing, watches, company records), written from each partner's own terms
+- [ ] When a buyer confirms terms, read its rate and conditions from the reply into the buyer's record for the person to check
 - [x] Read equipment lists attached as Excel, Word, CSV or PDF (MarkItDown)
 - [x] Mark deals that go quiet, with one prepared reminder
 - [x] Full dress rehearsal: one made-up deal from first email to invoice, run as a single test

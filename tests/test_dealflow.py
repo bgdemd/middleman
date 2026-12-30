@@ -636,9 +636,12 @@ def test_introductions_are_never_sent_automatically():
 
 def test_equipment_value_picks_the_better_buyer():
     from dealflow import value
-    e = value.estimate("- 2 Haas VF-2SS mills\n- 2014 Haas VF2, runs\n- Haas VF-6/50\n- Haas VF-20\n- 3 conveyors\n- Amada press brake")
-    assert e == {"resale": 2 * 41000 + 33500 + 65000, "known": 3, "lines": 6}
+    e = value.estimate("- 2 Haas VF-2SS mills\n- 2014 Haas VF2, runs\n- Haas VF-6/50\n- Haas VF-20\n- 3 conveyors\n- Amada press brake", year=2026)
+    assert e == {"resale": round(2 * 41000 + 33500 * .836 ** 2 + 65000), "known": 3, "lines": 6}
     assert value.quantity("2014 Haas VF-2") == 1 and value.quantity("(3) Haas TL-1") == 3 and value.quantity("2 x Haas TL-1") == 2 and value.quantity("2 2014 Haas TL-1") == 2
+    # Auction prices of dated VF-2SS machines, from Open Factory: the estimate must not be far above them.
+    for built, hammer in ((2004, 5025), (2008, 14100), (2011, 17030), (2013, 28455)):
+        assert value.estimate(f"{built} Haas VF-2SS", year=2026)["resale"] < 1.25 * hammer
     king, ez, other = {"rules": {"schedule": "king"}}, {"rules": {"profit_share": .3}}, {"rules": {}}
     assert value.fee_guess(ez, 55000) == 4500  # EZ's own example
     assert value.fee_guess(ez, 200000) > value.fee_guess(king, 200000) > 5000

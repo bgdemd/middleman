@@ -1,10 +1,13 @@
 """Rough resale value of an equipment list, from KD Machinery's published medians of its own completed sales.
 
 Source: https://www.kdmachinery.com/price-guide/ (sales since 2020, read 2026-12-30). It covers 30 common CNC and waterjet
-models only. It ignores age and condition, it is what a dealer sold for and not what a seller gets, and it is never
+models only. Age: Open Factory (https://open-factory.com/articles/used-cnc-auction-index/, CC BY 4.0) found that Haas auction
+prices keep 83.6% of their value a year. KD doesn't say how old its sold machines were; treating them as 10 years old puts
+five VF-2SS auction results from 2004 to 2020 models close to this estimate, so machines older than that are marked down. It ignores condition, it is what a dealer sold for and not what a seller gets, and it is never
 quoted to a seller or buyer. Its one use is choosing which buyer to ask first.
 """
 import csv
+import datetime as dt
 import re
 from pathlib import Path
 
@@ -29,17 +32,27 @@ def quantity(line):
     return int(m[1]) if m and int(m[1]) else 1
 
 
-def estimate(equipment, prices=None):
+RETAINED, TYPICAL_AGE = .836, 10
+
+
+def aged(price, line, year):
+    built = re.search(r"\b(19[6-9]\d|20[0-4]\d)\b", line)
+    old = max(0, year - int(built[1]) - TYPICAL_AGE) if built else 0
+    return price * RETAINED ** old
+
+
+def estimate(equipment, prices=None, year=None):
     """Return {"resale", "known", "lines"}: total for the lines whose exact model is in the price list."""
     prices = load_prices() if prices is None else prices
     lines = [re.sub(r"^\s*[-*\u2022]\s*", "", x) for x in equipment.splitlines() if x.strip()]
+    year = year or dt.date.today().year
     total = known = 0
     for line in lines:
         hit = next((r for r in prices if re.search(rf"\b{re.escape(r['make'])}\b", line, re.I) and _pattern(r["model"]).search(line)), None)
         if hit:
             known += 1
-            total += quantity(line) * hit["median_usd"]
-    return {"resale": total, "known": known, "lines": len(lines)}
+            total += quantity(line) * aged(hit["median_usd"], line, year)
+    return {"resale": round(total), "known": known, "lines": len(lines)}
 
 
 def fee_guess(payer, resale):
@@ -57,7 +70,7 @@ def note(payer, equipment):
     if not e["known"]:
         return 0, ""
     fee = fee_guess(payer, e["resale"])
-    text = f"{e['known']} of {e['lines']} listed lines match models that KD Machinery typically sells for ${e['resale']:,} in total"
+    text = f"{e['known']} of {e['lines']} listed lines match models with a published price, worth roughly ${e['resale']:,} at a dealer"
     if fee is None:
         return 0, text + ". This buyer publishes no rate"
-    return fee, text + f". Rough guess at your fee: ${fee:,}, before age and condition"
+    return fee, text + f". Rough guess at your fee: ${fee:,}, before condition"
