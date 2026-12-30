@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from . import fees, paperwork, reader, warnlists
+from . import auctions, fees, paperwork, reader, warnlists
 from .data import load
 from .lanes import load_lanes
 from .match import usable
@@ -108,6 +108,20 @@ def send_list(a):
     return 0
 
 
+def auction_check(a):
+    """Every plant that could be emailed. Exit code 1 means something needs a look before sending."""
+    plants = [p for p in load(ROOT / "data")[0] if not p.get("hold") and (p["email"] or p.get("form_url"))]
+    found, failed = auctions.check(plants)
+    print(f"{len(plants)} plants checked, {len(found)} with a possible sale, {len(failed)} not checked")
+    for pid, h in found.items():
+        print(f"LOOK {pid}")
+        for title, url in h[:4]:
+            print(f"     {title[:110]} | {url}")
+    for pid, e in failed.items():
+        print(f"NOT CHECKED {pid}: {e}")
+    return 1 if found or failed else 0
+
+
 def warn_lists(a):
     failed = 0
     for code in a.states:
@@ -153,6 +167,7 @@ def main():
     w.add_argument("urls", nargs="+")
     q = sub.add_parser("search", help="search the web")
     q.add_argument("query")
+    sub.add_parser("auctions", help="look for announced auctions of queued plants")
     wl = sub.add_parser("warn", help="new rows on state closing-notice lists (needs warn-scraper)")
     wl.add_argument("states", nargs="+")
     wl.add_argument("--limit", type=int, default=200)
@@ -176,6 +191,8 @@ def main():
         return sync(a)
     if a.cmd == "outbox":
         return send_list(a)
+    if a.cmd == "auctions":
+        return auction_check(a)
     if a.cmd == "warn":
         return warn_lists(a)
     if a.cmd == "sort-reply":

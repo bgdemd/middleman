@@ -12,6 +12,7 @@ Finds US factories that are closing, pairs them with machinery buyers that publi
     python3 -m dealflow outbox SETTINGS      # today's automatic emails, if the person turned them on
     python3 -m dealflow sort-reply           # sort one reply: JSON on stdin with sender, subject, body
     python3 -m dealflow warn wi              # new rows on state closing-notice lists (pip install warn-scraper)
+    python3 -m dealflow auctions             # is any queued plant already being auctioned?
     python3 -m dealflow read URL             # whole page as text; `search "words"` searches the web
     python3 -m dealflow fee 250000           # King Surplus published schedule
     python3 -m dealflow agreement "Me" "Buyer Inc"
@@ -30,6 +31,7 @@ Standard library only (pytest for tests, warn-scraper only for `warn`). Python 3
 2. `python3 -m pytest -q` if code changed. Then, right before the run, export the page's `state` collection to a file (all rows: follow the cursor, 100 a page unless you ask for more) and `python3 -m dealflow import-state FILE` (`--empty` only if the page really has no state).
    `python3 -m dealflow run`. Exit code 1 means some rows were rejected: the queue is still good, but fix the rows it names.
 3. Export the `queue` collection to a file, run `python3 -m dealflow sync FILE` (`--empty` if the page has none; at most 50 writes a call), apply the writes it prints, then write `out/board.json` to `meta/board`. Never write to `settings`.
+   Before sending, run `python3 -m dealflow auctions` and open each LOOK link. If the sale is this plant and recent or upcoming, fill the plant's `hold` column and run again. For NOT CHECKED (the free search has an hourly limit), use normal web search. An old sale at another site doesn't count. Do this before step 3 so the page is right.
 4. Automatic sending. The person's switch on the page is the only permission. Export `settings` right before sending and run `python3 -m dealflow outbox FILE`. If it prints 0, send nothing. Otherwise, for each message in `out/outbox.json`, one at a time:
    a. For a message with a `thread`, read that thread first. If they answered, record the answer and don't send.
    b. Claim it: set `state/<id>` from `out/outbox/<id>.json` with no `ifVersion`. If that fails because the row exists, skip the message.

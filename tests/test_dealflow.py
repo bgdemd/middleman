@@ -491,3 +491,16 @@ def test_warn_rows_are_new_once(tmp_path):
     remember(seen, keys)
     f.write_text("Company,Type\nAcme,Closing,extra\nBeta,Closing\n")
     assert [r["Company"] for r in new_rows("wi", tmp_path, get)[0]] == ["Beta"]
+
+
+def test_auction_check_needs_company_city_and_sale():
+    from dealflow import auctions
+    text = ("Title: Complete Plant Closure of PMG Indiana Corp\nURL: https://x.com/auctions/1\nColumbus, IN\n"
+            "Title: PMG Auction\nURL: https://x.com/2\nReno, NV\nTitle: PMG Indiana to close\nURL: https://news.com/3\nColumbus")
+    assert [u for _, u in auctions.hits("PMG Indiana", "Columbus", text)] == ["https://x.com/auctions/1"]
+    plant = {"id": "a", "company": "PMG Indiana", "city": "Columbus", "state": "IN"}
+
+    def broken(*_):
+        raise OSError("down")
+    assert auctions.check([plant], broken) == ({}, {"a": "down"})
+    assert "a" in auctions.check([plant], lambda *_: text)[0]
