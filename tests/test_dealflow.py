@@ -644,3 +644,73 @@ def test_equipment_value_picks_the_better_buyer():
     assert value.fee_guess(ez, 200000) > value.fee_guess(king, 200000) > 5000
     assert value.fee_guess(other, 200000) is None
     assert value.note(king, "3 conveyors") == (0, "")
+
+
+def test_attached_equipment_lists(tmp_path):
+    pytest.importorskip("markitdown")
+    import openpyxl
+    from dealflow import attachments as at
+    wb = openpyxl.Workbook()
+    for r in (["Qty", "Make", "Model", "Year"], [2, "Haas", "VF-2SS", 2014], [1, "Amada", "press brake", None], [None] * 4, ["Total", 3, None, None]):
+        wb.active.append(r)
+    wb.save(tmp_path / "list.xlsx")
+    assert at.rows(at.to_text(tmp_path / "list.xlsx")) == ["2, Haas, VF-2SS, 2014", "1, Amada, press brake"]
+    (tmp_path / "l.csv").write_text("item,year\nHaas VF-4 mill,2012\n")
+    assert at.rows(at.to_text(tmp_path / "l.csv")) == ["Haas VF-4 mill, 2012"]
+    assert at.rows("Dear all,\n1. 2010 Okuma lathe\nThanks for your help in 2026") == ["2010 Okuma lathe"]
+    (tmp_path / "x.zip").write_bytes(b"x")
+    with pytest.raises(ValueError):
+        at.to_text(tmp_path / "x.zip")
+    (tmp_path / "bad.xlsx").write_bytes(b"not a workbook")
+    with pytest.raises(ValueError):
+        at.to_text(tmp_path / "bad.xlsx")
+
+
+def test_one_nudge_when_a_conversation_goes_quiet():
+    from dealflow.answers import nudges
+    row = lambda **k: {"status": "replied", "answered_on": "2026-12-20", "item": {"kind": "plant_email"}, **k}
+    n = nudges({"a": row(), "b": row(nudged=True), "c": row(answered_on="2026-12-26"), "d": row(topics=["handled"]), "e": row(status="opted_out"), "f": row(answered_on=""),
+                "g": row(away_until="2027-01-05")}, TODAY)
+    assert list(n) == ["a"] and n["a"]["nudged"] and "{{NAME}}" in n["a"]["answer"]
+
+
+def test_dress_rehearsal_from_first_email_to_invoice(leads):
+    """One made-up deal, every step in order. Only the sending itself is left out."""
+    from dealflow.answers import draft_answer, facts, nudges
+    from dealflow.replies import sort_reply
+    me, on = {"name": "Pat Example", "address": "1 Main St, Town, MA 01000"}, {"on": True}
+    state, day = {}, dt.date(2026, 12, 28)
+    queue = lambda d: build(*leads, state, [], d)[0]
+    sent, _ = outbox(queue(day), state, me, on, [], day)
+    assert sent and len({m["to"] for m in sent}) == len(sent)
+    for m in sent:
+        state[m["id"]] = {**m["claim"], "status": "sent", "thread": "t" + m["id"]}
+    assert not {m["id"] for m in outbox(queue(day), state, me, on, [], day)[0]} & set(state)  # nobody twice
+
+    buyer = "terms-king-surplus"
+    if buyer not in state:
+        state[buyer] = {"status": "sent", "sent_on": str(day), "item": next(i for i in queue(day) if i["id"] == buyer)}
+    seller = next(k for k, s in state.items() if s["item"]["kind"] == "plant_email")
+    words = "Yes, we are selling. How do you get paid?\n\n- 4 Haas VF-2SS mills\n- 2 Haas ST-20Y lathes\n\nJane Doe, jane@plant.example"
+    assert sort_reply(state[seller]["item"]["to"], "Re: Equipment", words) == "person"
+    a = draft_answer(words, state[seller]["item"])
+    assert a["topics"] == ["cost", "yes"] and a["answer"]
+    state[seller].update(status="replied", answered_on="2026-12-29", topics=a["topics"], **facts(a["said"], state[seller]["item"]["to"]))
+    assert not [i for i in queue(day) if i["kind"].startswith("introduction")]  # no introduction before both sides agree
+    assert list(nudges(state, dt.date(2027, 1, 4))) == [seller]
+    state[seller]["status"] = "agreed"
+    assert not [i for i in queue(day) if i["kind"].startswith("introduction")]
+    state[buyer]["status"] = "agreed"
+
+    first = next(i for i in queue(day) if i["kind"] == "introduction")
+    company = state[seller]["item"]["companies"][0]
+    assert first["id"].startswith("register-") and company not in first["body"] and "VF-2SS" in first["body"] and "[ADD" not in first["body"]
+    assert any("Rough guess at your fee" in w for w in first["why"])
+    assert first["id"] not in {m["id"] for m in outbox(queue(day), state, me, on, [], day + dt.timedelta(1))[0]}
+    state[first["id"]] = {"status": "agreed", "sent_on": "2026-12-30", "item": first}
+    lead = next(i for i in queue(day) if i["id"].startswith("lead-"))
+    assert company in lead["body"] and "jane@plant.example" in lead["body"] and "[ADD" not in lead["body"]
+    state[lead["id"]] = {"status": "won", "sent_on": "2026-12-31", "item": lead}
+    assert fees.king(250_000) == 11_000
+    bill = paperwork.invoice("1", "Pat Example", "King Surplus", company, fees.king(250_000), "their schedule", day)
+    assert "11,000" in bill and company in bill

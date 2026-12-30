@@ -6,7 +6,7 @@ from email.utils import parseaddr
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from . import answers, auctions, fees, names, paperwork, reader, spam, terms, warnlists
+from . import answers, attachments, auctions, fees, names, paperwork, reader, spam, terms, warnlists
 from .data import load
 from .lanes import load_lanes
 from .match import usable
@@ -222,6 +222,10 @@ def main():
     sc = sub.add_parser("spam", help="score every queued email with SpamAssassin")
     sc.add_argument("--all", action="store_true", help="show the clean ones too")
     sub.add_parser("terms", help="check buyers' fee pages for changes")
+    rl = sub.add_parser("read-list", help="equipment lines from a seller's attached xlsx, xls, csv, pdf or docx file")
+    rl.add_argument("file")
+    ng = sub.add_parser("nudge", help="prepare one reminder for each conversation gone quiet: prints the state rows to merge")
+    ng.add_argument("--state", default=ROOT / "data" / "state.json")
     sub.add_parser("draft-answer", help="prepare an answer: JSON on stdin with sender, body and item (the state row's item). Prints the fields to merge into the row")
     f = sub.add_parser("fee", help="King Surplus fee for a purchase amount")
     f.add_argument("paid", type=float)
@@ -262,6 +266,16 @@ def main():
         return spam_check(a)
     if a.cmd == "terms":
         return watch_terms(a)
+    if a.cmd == "read-list":
+        try:
+            print("\n".join("- " + x for x in attachments.rows(attachments.to_text(a.file))))
+        except (OSError, ValueError) as e:
+            sys.exit(f"NOT READ: {e}")
+        return 0
+    if a.cmd == "nudge":
+        due = answers.nudges(json.loads(Path(a.state).read_text()), dt.datetime.now(ZoneInfo("America/New_York")).date())
+        print(json.dumps([{"op": "merge", "path": f"state/{k}", "data": v} for k, v in due.items()]))
+        return 0
     if a.cmd == "report":
         print(report(json.loads(Path(a.state).read_text()), dt.datetime.now(ZoneInfo("America/New_York")).date()))
         return 0
@@ -269,7 +283,7 @@ def main():
         m = json.load(sys.stdin)
         d = answers.draft_answer(m["body"], m["item"])
         to = parseaddr(m.get("sender", ""))[1]
-        print(json.dumps({"status": "replied", "reply_to": to, "said": d["said"], "answer": d["answer"], "note": d["note"], "answered_on": "",
+        print(json.dumps({"status": "replied", "reply_to": to, "said": d["said"], "answer": d["answer"], "note": d["note"], "topics": d["topics"], "nudged": False, "answered_on": "",
                           **(answers.facts(d["said"], m["item"].get("to", "")) if m["item"].get("kind", "").startswith("plant") else {})}))
         return 0
     if a.cmd == "search":

@@ -14,6 +14,8 @@ Star counts are from public trackers read on 2026-12-30.
 | [Twenty](https://github.com/twentyhq/twenty) | CRM with an API and MCP server | well known, star count not read | AGPL-3.0 and others | Not added. Finder desk already holds the deal stages, and Twenty needs its own server. |
 | [KD Machinery price guide](https://www.kdmachinery.com/price-guide/) | Median sale prices for 30 machine models | from its own completed sales | facts, credited | Added as `data/prices.csv`. Used only to choose which buyer to ask first. |
 | [Open Factory data](https://open-factory.com/data/) | Used CNC auction prices | not recorded | CC BY 4.0 | Not added yet. The site isn't reachable from here. |
+| [MarkItDown](https://github.com/microsoft/markitdown) | Reads Excel, Word, CSV and PDF files | about 202k stars, by Microsoft | MIT | Added. `read-list` turns a seller's attached equipment list into lines. Runs in a separate process with limits. |
+| [Docling](https://github.com/docling-project/docling) | Same job, with AI models | well known, count not read | MIT | Not added. Much heavier than one equipment list needs. |
 | [textstat](https://github.com/textstat/textstat) | Readability scores | 1.4k stars | MIT | Not added. The emails are fixed templates, so a score changes nothing day to day. |
 | [email-validator](https://github.com/JoshData/python-email-validator) | Checks that an address can get mail | not recorded | Unlicense | Not added. Its useful part needs DNS, which isn't reachable here, and it then calls every address bad. |
 | [listmonk](https://github.com/knadh/listmonk) | Newsletter sender | 24.9k stars | AGPL-3.0 | Not added. Needs its own server and mail account, and is built for lists that signed up. |
@@ -33,6 +35,7 @@ Star counts are from public trackers read on 2026-12-30.
 | Watch for a signal, then write | [Clay](https://university.clay.com/docs/signals) | closing notices |
 | Prepared answers a person approves | Instantly, Smartlead | `answers.py`, Send answer on Finder desk |
 | Spam check before sending | Instantly, Smartlead | `spam.py` |
+| Mark deals that go quiet | [Pipedrive](https://support.pipedrive.com/en/article/the-rotting-feature) | days without a step on Finder desk, one prepared reminder (`nudge`) |
 | Results by campaign | all | Finder desk, Results |
 | A/B subject lines | all | Not built. Smartlead advises 200 sends before judging, which is weeks away at 10 to 25 a day. |
 | Open and click tracking | all | Left out on purpose. It needs hidden images or rewritten links, which hurt delivery. |

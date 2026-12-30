@@ -2,6 +2,7 @@
 
 No draft is made when the reply asks for a signature, tax or bank details, or when nothing here clearly fits.
 """
+import datetime as dt
 import re
 
 from .drafts import ADDRESS, NAME
@@ -49,6 +50,7 @@ BUYER = [
 
 PHONE = re.compile(r"(?<![\d-])(?:\+?1[ .-]?)?\(?\d{3}\)?[ .-]\d{3}[ .-]\d{4}(?!\d)")
 ROW = re.compile(r"^\s*(?:[-*\u2022]|\d{1,2}[.)]|\(?\d{1,3}\)?\s*x?\s(?=[A-Za-z]))\s*\S|\b(?:19[5-9]\d|20[0-4]\d)\b.*[A-Za-z]{3}|[A-Za-z]{3}.*\b(?:19[5-9]\d|20[0-4]\d)\b")
+YEAR = re.compile(r"\b(?:19[5-9]\d|20[0-4]\d)\b")
 MACHINE = re.compile(r"press|lathe|mill|laser|brake|saw|grind|robot|convey|mixer|oven|fill|pack|wrap|palletiz|extru|mold|compress|boiler|chiller|tank|pump|weld|shear|punch|router|cnc|edm|crane|forklift|line\b|machine|cutter|dryer|furnace|generator|kiln|sealer|labeler|slicer|freezer|tool", re.I)
 
 
@@ -107,4 +109,24 @@ def draft_answer(body, item):
         return out
     opening = "" if "handled" in out["topics"] else "Thank you for getting back to me.\n\n"
     out["answer"] = "Hello,\n\n" + opening + "\n\n".join(parts) + f"\n\n{NAME}\n{ADDRESS}"
+    return out
+
+
+QUIET_DAYS = 5
+
+
+def nudges(state, today):
+    """One short reminder for each conversation that went quiet after our answer. Prepared once, sent only by the person."""
+    out = {}
+    for key, s in state.items():
+        if s.get("status") != "replied" or not s.get("answered_on") or s.get("nudged") or "handled" in (s.get("topics") or []):
+            continue
+        quiet = (today - dt.date.fromisoformat(s["answered_on"])).days
+        kind = (s.get("item") or {}).get("kind", "")
+        if quiet < QUIET_DAYS or str(today) <= (s.get("away_until") or ""):
+            continue
+        ask = ("Is an introduction to used-machinery buyers still useful to you? If so, a rough equipment list and the right contact are all I need."
+               if kind.startswith("plant") else "Is this still something you'd like to do? If so, a short answer to my last message is enough to go ahead.")
+        out[key] = {"nudged": True, "answered_on": "", "note": f"They have been quiet for {quiet} days. This is the only reminder.",
+                    "answer": f"Hello,\n\n{ask} If not, no reply is needed and I'll close this on my side.\n\n{NAME}\n{ADDRESS}"}
     return out

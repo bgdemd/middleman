@@ -25,7 +25,7 @@ def _pattern(model):
 
 
 def quantity(line):
-    m = re.match(r"\s*(?:qty:?\s*)?\(?(\d{1,2})\)?\s*(?:x\b|ea\b)?\s+(?=[A-Za-z(]|(?:19|20)\d\d\b)", line, re.I)
+    m = re.match(r"\s*(?:qty:?\s*)?\(?(\d{1,2})\)?\s*(?:x\b|ea\b)?,?\s+(?=[A-Za-z(]|(?:19|20)\d\d\b)", line, re.I)
     return int(m[1]) if m and int(m[1]) else 1
 
 
