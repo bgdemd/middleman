@@ -271,6 +271,47 @@ def patience(state, follow_up=7):
     return line + (f". {late} came after the follow-up, on day {follow_up}" if late else "")
 
 
+def first_email(key, item):
+    """Which kind of first email this was, or "" for everything that continues a conversation."""
+    kind = item.get("kind", "")
+    if kind not in ("plant_email", "buyer_terms", "lane_email") or key.startswith(("names-", "ref-")) or not item.get("to"):
+        return ""
+    if kind == "buyer_terms":
+        return "Buyers without a published fee" if item.get("subject", "").startswith("Do you pay") else "Buyers with a published fee"
+    return "Closing plants" if kind == "plant_email" else item.get("lane", "Other")
+
+
+def steps(state):
+    """{kind of first email: counts}: how many were answered, before and after the one follow-up. Bounces never arrived, so they are apart."""
+    out = {}
+    for key, s in state.items():
+        kind, sent = first_email(key, s.get("item") or {}), day(s.get("sent_on"))
+        if not kind or not sent:
+            continue
+        r = out.setdefault(kind, {"sent": 0, "bounced": 0, "first": 0, "followed up": 0, "after": 0})
+        if s["status"] == "bounced":
+            r["bounced"] += 1
+            continue
+        r["sent"] += 1
+        again = day((state.get("followup-" + key) or {}).get("sent_on"))
+        r["followed up"] += bool(again)
+        if s["status"] in ("replied", "agreed", "won", "opted_out"):
+            came = day(s.get("replied_on") or (s.get("moved_on") if s["status"] == "opted_out" else ""))
+            r["after" if again and came and came >= again else "first"] += 1
+    return out
+
+
+def steps_text(state):
+    lines = []
+    for kind, r in sorted(steps(state).items(), key=lambda x: -x[1]["sent"]):
+        rate = lambda n, of: f"{n} of {of}" + (f" ({n * 100 // of}%)" if of >= ENOUGH else "")
+        line = f"  {kind}: {rate(r['first'] + r['after'], r['sent'])} answered"
+        if r["followed up"]:
+            line += f", {r['after']} of them after the follow-up ({r['followed up']} sent)"
+        lines.append(line + (f", {r['bounced']} bounced" if r["bounced"] else ""))
+    return "\n".join(lines)
+
+
 ENOUGH = 40  # fewer emails than this say nothing about whether a kind of deal works
 
 
@@ -313,6 +354,8 @@ def report(state, today, restarts=None):
     out = [f"Sent in the last 7 days: {line(week) if week else 'nothing'}", f"All time: {line(everything)}"]
     for lane, r in sorted(everything.items(), key=lambda x: (-x[1]["agreed"], -x[1]["replied"], x[0])):
         out.append(f"  {lane}: {r['sent']} sent, {r['replied']} replied, {r['agreed']} agreed")
+    if first := steps_text(state):
+        out += ["First emails:", first]
     if speed := patience(state):
         out.append(speed)
     waiting = [s["item"]["title"] for s in state.values() if s["status"] in ("replied", "check") and not s.get("answered_on") and s.get("item")]

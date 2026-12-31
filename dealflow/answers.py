@@ -491,6 +491,20 @@ def draft_answer(body, item, sender="", today=None, earlier=""):
                 return out
         out["note"] = "Nothing prepared fits what they wrote."
         return out
+    if registering:
+        if re.search(r"\b(?:registered|acknowledg\w+|approved|accepted|new to us|(?:is|are) protected|go ahead|please (?:send|share|introduce)|lead (?:number|id))\b", text, re.I) and not re.search(r"(?:\b(?:not|before|until|once|unless)|n't)\b[^.\n]{0,40}\b(?:registered|approved|accepted|new)\b", text, re.I):
+            out["topics"] = ["registered"]
+            out["note"] = "They seem to have registered the lead. Check that they say so in writing, sign the agreement if there is one, then press the button that they agreed. The introduction comes with the next daily run."
+            return out
+        if re.search(r"\b(?:who|which|what|name)\b[^.?\n]{0,30}\b(?:company|seller|plant|owner|it|this)\b", text, re.I):
+            out["topics"] = ["seller first"]
+            out["note"] = "They want the name first. Naming it before they register it can cost you the fee."
+            out["answer"] = f"Hello,\n\nThank you for getting back to me. I'll name the company as soon as you confirm in writing that the lead is registered to me. The state, the kind of plant and the equipment are in my first email. Is that enough to register it?\n\n{NAME}\n{ADDRESS}"
+            return out
+        if re.search(r"\b(?:photos?|pictures?|serials?|years?|hours|condition|asking price|more (?:detail|info)\w*|specs?)\b", text, re.I) and not HAND.search(text):
+            out["topics"] = ["details"]
+            out["answer"] = f"Hello,\n\nThank you for getting back to me. What I have so far is in my first email. The seller can give you the rest directly once you've registered the lead and I've introduced you. Could you register it on that basis?\n\n{NAME}\n{ADDRESS}"
+            return out
     if HAND.search(asks) and not (seller and re.search(SELLER[0][1], text, re.I) and not papers(re.sub(r"\bbank\b", " ", said, flags=re.I))):
         asked = papers(said)
         out["note"] = ("They ask for " + " and ".join(asked) + ", so this one is yours to answer. " + " ".join(f"For {n}: {how}." for n, _, how in PAPERS if n in asked) if asked

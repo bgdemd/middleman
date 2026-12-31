@@ -906,6 +906,26 @@ def test_introductions_and_other_lanes_get_answers(item, said, topic, words):
 
 def test_a_buyer_asked_to_register_a_lead_is_not_sent_to_an_unnamed_seller():
     from dealflow.answers import draft_answer, nudges
-    assert not draft_answer("Can you send photos?", {**INTRO, "id": "register-k-plant-x"}, "jo@king.example", TODAY)["answer"]
+    assert "contact in my introduction" not in draft_answer("Can you send photos?", {**INTRO, "id": "register-k-plant-x"}, "jo@king.example", TODAY)["answer"]
     quiet = nudges({"lead-k-plant-x": {"status": "replied", "answered_on": "2026-12-20", "topics": ["received"], "item": INTRO}}, dt.date(2026, 12, 31))
     assert "credited to me" in quiet["lead-k-plant-x"]["answer"]
+
+
+def test_the_report_tells_first_emails_from_follow_ups():
+    from dealflow.replies import report, steps
+    row = lambda key, status, kind="plant_email", **more: {key: {"status": status, "sent_on": "2026-12-01", "item": {"kind": kind, "to": f"a@{key}.example", "title": key, "companies": [key]}, **more}}
+    state = {**row("plant-a", "replied", replied_on="2026-12-03"), **row("plant-b", "agreed", replied_on="2026-12-10"), **row("plant-c", "sent"), **row("plant-d", "bounced"),
+             **row("names-1-plant-b", "agreed", replied_on="2026-12-12"), **row("lead-x-plant-b", "agreed", "introduction"),
+             "followup-plant-b": {"status": "sent", "sent_on": "2026-12-08", "item": {"kind": "follow_up", "to": "a@plant-b.example", "title": "f"}}}
+    assert steps(state) == {"Closing plants": {"sent": 3, "bounced": 1, "first": 1, "followed up": 1, "after": 1}}
+    assert "Closing plants: 2 of 3 answered, 1 of them after the follow-up (1 sent), 1 bounced" in report(state, dt.date(2026, 12, 14))
+
+
+def test_a_lead_is_registered_before_the_seller_is_named():
+    from dealflow.answers import draft_answer
+    item = {**INTRO, "id": "register-k-plant-x"}
+    say = lambda text: draft_answer(text, item, "jo@king.example", TODAY)
+    assert say("Your lead is registered. Please send the company info.")["topics"] == ["registered"]
+    assert say("We can't get it approved without more details.")["topics"] == ["details"]
+    assert say("Which company is it?")["topics"] == ["seller first"] and "Acme" not in say("Which company is it?")["answer"]
+    assert "a signed agreement" in say("Please sign the attached agreement first.")["note"]

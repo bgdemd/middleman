@@ -85,6 +85,7 @@ Top unfinished item first. One finished item per hourly run.
 - [x] Prepared answers for buyers who react to an introduction (credit, "we know them", offers, questions for the seller) and for the other lanes
 - [x] 120 pretend days with random answers, on the real leads: no crash and nothing sent after an opt-out. It found sellers being asked to approve buyers almost daily, and buyers getting a check-in per lead. Both are now spaced out. `tests/test_random_months.py` keeps a short version
 - [x] A buyer that leaves three leads unanswered gets no more until it confirms your credit
+- [x] The weekly report shows each kind of first email: how many were answered, and how many only after the follow-up
 - [x] `export`: everyone written to, as a CSV for another CRM
 - [x] Contact finder and lead finder; found links stay listed until dealt with
 - [x] Contact finder also covers plants with only a web form: four companies moved from by-hand to automatic
