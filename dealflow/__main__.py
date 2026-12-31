@@ -25,8 +25,14 @@ def saved_state(path):
     return json.loads(Path(path).read_text())
 
 
+GONE_DAYS = 120  # a first email about machinery that left long ago only wastes everyone's time
+
+
 def run(a):
     plants, payers, problems = load(a.data)
+    for x in plants:
+        if x["closing_date"] and (a.today - x["closing_date"]).days > GONE_DAYS and not x.get("hold"):
+            x["hold"] = "closed over four months ago, so the machinery has probably gone"
     lane_items, lane_problems = load_lanes(Path(a.data) / "lanes")
     problems += lane_problems
     if Path(a.state).exists():

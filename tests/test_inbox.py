@@ -186,3 +186,11 @@ def test_the_hourly_commands_work_together(tmp_path):
     run("import-state", export, "--state", state)
     last = turn()
     assert "to send" in last and "info@acme.com" not in last
+
+
+def test_a_short_name_in_brackets_counts_as_the_company():
+    from dealflow.contacts import own_domain
+    assert own_domain("www.iacgroup.com", "International Automotive Components (IAC)")
+    assert own_domain("ppg.com", "Ozark Materials (PPG)")
+    assert not own_domain("cngfuel.com", "Charter Next Generation (CNG)")
+    assert not own_domain("clinton.com", "Jabil (Clinton plant)")

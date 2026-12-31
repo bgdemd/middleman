@@ -33,6 +33,9 @@ def own_domain(host, company):
         return False
     name = parts[-2].replace("-", "")
     w = words(company)
+    for short in re.findall(r"\(([A-Z]{3,6})\b", company):  # International Automotive Components (IAC) is iacgroup.com
+        if re.fullmatch(short.lower() + r"(group|corp|inc|usa|na|global)?", name):
+            return True
     return w[0] in name or len(w) > 1 and "".join(w[:2]) in name
 
 
