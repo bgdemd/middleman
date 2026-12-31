@@ -67,7 +67,7 @@ def run(a):
 def exported(path):
     """Rows of a database export: one JSON object a line. Any unreadable line is an error, never skipped."""
     rows = {}
-    for n, line in enumerate(Path(path).read_text().splitlines(), 1):
+    for n, line in enumerate(Path(path).read_text().split("\n"), 1):
         if not line.strip():
             continue
         try:

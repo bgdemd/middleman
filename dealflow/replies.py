@@ -16,12 +16,13 @@ QUOTED = re.compile(r"^(on .{5,200}wrote:|-+ ?original message ?-+|[*_ ]*from:[*
 BOUNCE_FROM = re.compile(r"^(mailer-daemon|postmaster)@", re.I)
 DELAYED = re.compile(r"\b(delayed|will (?:retry|keep trying)|temporar)", re.I)
 AWAY = re.compile(r"out of (?:the )?office|automatic reply|auto-?reply|on (?:vacation|leave|pto)\b|away from (?:my|the) (?:desk|office)", re.I)
-NO = re.compile(r"unsubscribe|remove (?:me|us)\b|take (?:me|us) off|stop (?:emailing|contacting|sending)|do ?n[o']t (?:contact|email)|"
-                r"(?:not|n't) (?:be )?interested|no,? thank|no longer interested|we(?: wi|')ll pass\b|"
+NO = re.compile(r"unsubscribe|remove (?:me|us)\b|take (?:me|us) off|stop (?:emailing|contacting|sending)|do ?n[o']t (?:contact|e-?mail)(?: (?:me|us|our|this|any)\b|[^.\n]{0,40}\bagain\b|\W*(?:[.!\n]|$))|"
+                r"(?:not|n't) (?:ever )?(?:reach out|get in touch|follow up)(?: again| (?:to|with) (?:me|us)\b|\W*(?:[.!\n]|$))|"
+                r"(?:not|n't) (?:(?:be|at all|really|currently|presently|very|that|particularly|actually|even|at this time|looking to be) ){0,2}interested|no,? thank|no longer interested|(?:we|i)(?: wi|')ll pass\b(?! (?:this (?!time)|it\b|that\b|your\b|these\b|them\b|along\b|on to\b))|"
                 r"\bopt(?:ing)?(?: (?:me|us))?[ -]?out\b|\bopt (?:me|us|our \w+) out|(?:quit|cease|refrain from) (?:e-?mail|contact|send|messag)\w*|cease and desist|"
                 r"(?:not|n't|never) (?:ever )?(?:e-?mail|contact|message|write(?: to)?) (?:me|us)|(?:not|n't|never) send (?:me |us )?(?:any ?(?:more|thing|further)|more|these|this|further)|"
                 r"(?:remove|delete|take)\b[^.?\n]{0,40}\b(?:e-?mail|address|name|list)\b[^.?\n]{0,40}\b(?:list|database|system|records)\b|(?:remove|delete) (?:my|our) (?:e-?mail|address|name|info\w*|contact\w*)|"
-                r"lose my (?:number|e-?mail|address)|(?:have|has) no interest|(?:this|your e-?mail) is spam|report(?:ed|ing) (?:this |you )?(?:as|for) spam", re.I)
+                r"leave (?:me|us) alone|no (?:further|more) (?:e-?mails?|contact|messages?|communications?)\b|cease (?:all |any |further )*(?:communication|contact|e-?mail)\w*|(?:not|n't|never) (?:ever )?(?:e-?mail|write|contact|message)\b[^.\n]{0,20}\bagain|lose my (?:number|e-?mail|address)|(?:have|has|got) no interest|(?:we|i) (?:must |will |have to |respectfully )?decline\b|(?:this|your e-?mail) is spam|report(?:ed|ing) (?:this |you )?(?:as|for) spam", re.I)
 # One of these as the whole message, or its first line, is an opt-out too. A bare "no" isn't: it may answer a question we asked.
 ONLY = re.compile(r"\W*(?:please )?(?:stop|remove|unsubscribe|cancel|end|quit)(?: please| thanks| thank you)?\W*(?:\n|$)", re.I)
 
@@ -34,17 +35,30 @@ AUTO = re.compile(r"automat(?:ed|ic) (?:response|reply|message|e-?mail|acknowled
 
 
 # "Not interested in an auction, but we'd sell directly" is an opening. "No thanks", "stop" and the like stay final whatever follows.
-SOFT = re.compile(r"(?:not|n't) (?:be )?interested|no longer interested|(?:have|has) no interest|we(?: wi|')ll pass\b", re.I)
+SOFT = re.compile(r"(?:not|n't) (?:(?:be|at all|really|currently|presently|very|that|particularly|actually|even|at this time|looking to be) ){0,2}interested|no longer interested|(?:have|has|got) no interest|(?:we|i) (?:must |will |have to |respectfully )?decline\b|(?:we|i)(?: wi|')ll pass\b", re.I)
+THANKS = re.compile(r"\bno,? thank(?:s| you)?\b", re.I)
 TURN = re.compile(r"\b(?:but(?!,? (?:thanks|thank you|good luck|best of|we appreciate|appreciate|i appreciate))|however|though|although|instead|unless)\b|\?|[\w.+-]+@[\w-]+\.\w", re.I)
 
 
-def _opening(text):
+def _opening(text, sender=""):
+    if sender:
+        text = re.sub(re.escape(sender), " ", text, flags=re.I)  # their own address in a signature isn't a referral
     return bool(SOFT.search(text) and TURN.search(text) and not NO.search(SOFT.sub(" ", text)))
+
+
+def mild(text):
+    """A no to this one thing, such as "not interested in selling the forklifts", with no request to stop writing."""
+    text = own_words(text)
+    return bool(NO.search(text)) and not NO.search(THANKS.sub(" ", SOFT.sub(" ", text))) and not ONLY.match(text)
+
+
+# Something no automatic reply says. "I was out of the office last week. Yes, we have three presses to sell" is an answer.
+REAL = re.compile(r"\byes\b|\b(?:to|will|might|may|could|can) sell\b|\bfor sale\b|finder'?s fee", re.I)
 
 
 # Legal and mailing-list footers. "Do not contact us" in one of these is the lawyer's text, not an answer to us.
 FOOTER = re.compile(r"^[^\n]*(?:intended (?:recipient|only for|solely for)|confidentiality (?:notice|note)|(?:e-?mail|message|communication|transmission)[^.\n]{0,80}(?:confidential|privileged)|"
-                    r"^\W*(?:to|click here to|if you (?:wish|want|would like) to) unsubscribe|manage (?:your )?(?:email )?preferences|view (?:this (?:email )?)?in (?:your )?browser)", re.I | re.M)
+                    r"^\W*(?:to|click here to|if you (?:wish|want|would like) to) unsubscribe|unsubscribe\W{0,3}\||\|\W{0,3}unsubscribe\b|manage (?:your )?(?:email )?preferences|view (?:this (?:email )?)?in (?:your )?browser)", re.I | re.M)
 
 
 def own_words(body):
@@ -65,7 +79,11 @@ def sort_reply(sender, subject, body):
     text = own_words(body)
     # A long or questioning "no" may still hold an opening or a referral, but an opt-out always counts.
     if NO.search(text) or ONLY.match(text):
-        return "person" if _opening(text) else "no"
+        return "person" if _opening(text, parseaddr(sender)[1]) else "no"
+    if not text and ONLY.match(re.sub(r"^(?:re|fwd?):\s*", "", subject.strip(), flags=re.I)):
+        return "no"
+    if REAL.search(text) and not AWAY.search(subject):
+        return "person"
     if AWAY.search(subject) or AWAY.search(text[:300]):
         return "away"
     if AUTO.search(text) and "?" not in text:

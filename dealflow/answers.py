@@ -6,7 +6,7 @@ import datetime as dt
 import re
 
 from .drafts import ADDRESS, NAME
-from .replies import own_words
+from .replies import SOFT, own_words
 
 HAND = re.compile(r"\bw-?9\b|\b(?:tax id|ein|ssn|social security)\b|\bbank\b|\bwire\b|routing number|sign(?:ed|ature|ing)?\b(?! up)|\bNDA\b|\bcontract\b|\binvoice\b|lawyer|attorney|legal", re.I)
 EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
@@ -123,8 +123,8 @@ def draft_answer(body, item):
             if topic in CLOSED:
                 parts = parts[-1:]
                 break  # they're done, or someone else will answer; asking for a list after this would be pushy
-    if seller and not CLOSED & set(out["topics"]) and (parts or YES.search(text)):
-        if YES.search(text):
+    if seller and not CLOSED & set(out["topics"]) and (parts or YES.search(SOFT.sub(" ", text))):
+        if YES.search(SOFT.sub(" ", text)):
             out["topics"].append("yes")
         parts.append(LIST)
     if others:
