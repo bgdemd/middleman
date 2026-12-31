@@ -929,3 +929,27 @@ def test_a_lead_is_registered_before_the_seller_is_named():
     assert say("We can't get it approved without more details.")["topics"] == ["details"]
     assert say("Which company is it?")["topics"] == ["seller first"] and "Acme" not in say("Which company is it?")["answer"]
     assert "a signed agreement" in say("Please sign the attached agreement first.")["note"]
+
+
+def test_a_written_answer_is_checked_against_the_file(leads):
+    from dealflow.answers import draft_answer
+    from dealflow.compose import check, sheet
+    state = act(leads, JL, "replied")
+    state[JL].update(said="How is this different from an auction? One quoted us 15%.", note="Nothing prepared fits what they wrote.")
+    text = sheet(JL, state)
+    assert "different from an auction" in text and "hold no license" in text and "A rough list" in text
+    end = "\n\n{{NAME}}\n{{ADDRESS}}"
+    ok = "Hello,\n\nAn auction sells on a set day to the highest bidder, and the 15% you were quoted is its fee. I only introduce you to buyers. You pay me nothing, and you can turn down any offer." + end
+    look = lambda words: check(words, JL, state, *leads)
+    assert look(ok) == []
+    for words, why in (("I've helped dozens of plants.", "past"), ("You would get $40,000.", "amount not on file"), ("King Surplus would take it.", "names King Surplus"), ("I'm a real person.", "who or what wrote it"),
+                       ("My team will call.", "team"), ("Write to bob@other.example.", "address not on file"), ("See https://other.example/x", "link not on file"), ("We agree to that.", "accepts"), ("I guarantee it.", "promises"), ("word " * 180, "words, and")):
+        assert any(why in x for x in look(words + end)), words
+    assert any("must end with" in x for x in look("Hello, all fine."))
+    state[JL]["said"] = "Please sign the attached NDA."
+    assert any("person answers this one" in x for x in look(ok))
+    state[JL].update(said="Are you a real person?", note="They ask whether a person or a program wrote this. Answer it yourself, truthfully.")
+    assert any("this one is for the person" in x for x in look(ok))
+    assert "inside the company" in draft_answer("We might have a few items. Let me talk with Bill.", {"kind": "plant_email", "to": "a@b.example"}, "a@b.example", TODAY)["note"]
+    buyer = {"kind": "buyer_terms", "to": "bo@king.example", "title": "King", "companies": ["King Surplus"], "id": "terms-king", "body": "x"}
+    assert any("J.L. Clark" in x for x in check("J.L. Clark has presses." + end, "terms-king", {"terms-king": {"status": "replied", "said": "Which plants?", "item": buyer}}, *leads))

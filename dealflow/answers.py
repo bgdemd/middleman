@@ -471,7 +471,7 @@ def draft_answer(body, item, sender="", today=None, earlier=""):
     if re.search(r"\breferences?\b[^.\n]{0,20}\?|\b(?:are you|do you (?:have|carry)) (?:bonded|insur\w+)", text, re.I):
         out["note"] = "They ask for references or insurance. Only you know what is true, so answer it yourself."
         return out
-    if not re.search(r"\?", text) and re.search(r"\b(?:run|bring|take|discuss|check|talk) (?:this |it |that )?(?:by|up with|to|with|over with) (?:our|my|the)\b(?! (?:auction|dealer|list))|\b(?:need|get|await\w*|pending|wait\w* (?:for|on))\b[^.\n]{0,25}\bapproval\b|\b(?:he|she|they|owner|manager)(?:'s|'re| is| are) (?:out|away|off|traveling|on vacation)\b", text, re.I) and not HAND.search(asks) and not offers(text):
+    if not re.search(r"\?", text) and re.search(r"\b(?:run|bring|take|discuss|check|talk) (?:this |it |that )?(?:by|up with|to|with|over with) (?:our|my|the)\b(?! (?:auction|dealer|list))|\blet me (?:talk|speak|check|discuss)\b[^.\n]{0,15}\b(?:with|to)\b(?! you)|\b(?:need|get|await\w*|pending|wait\w* (?:for|on))\b[^.\n]{0,25}\bapproval\b|\b(?:he|she|they|owner|manager)(?:'s|'re| is| are) (?:out|away|off|traveling|on vacation)\b", text, re.I) and not HAND.search(asks) and not offers(text):
         out["note"] = "They are asking someone inside the company, so nothing needs answering yet."
         return out
     registering = (item.get("id") or "").startswith("register-")  # the seller isn't named to them yet

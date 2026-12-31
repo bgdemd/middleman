@@ -242,7 +242,7 @@ def changes(threads, state, today):
                 row = {"said": row["said"], **{f: row[f] for f in ("equipment", "contact") if row.get(f) and not s.get(f)}, **{f: row[f] for f in ("outcome", "outcome_words", "buyer_choices", "wants", "papers", "terms", "out_by") if row.get(f)}}
                 look.append(f"{key}: wrote again after agreeing. Read it")
             elif not row["answer"]:
-                look.append(f"{key}: no prepared answer. {row['note'] or 'Write one in the same style'}")
+                look.append(f"{key}: no prepared answer. {row['note'] or 'Nothing prepared fits.'} To write one, run write-answer {key}")
             if (who := address(people[-1].get("sender"))) != item.get("to", "").lower() and who.split("@")[-1] != item.get("to", "").lower().split("@")[-1]:
                 look.append(f"{key}: the answer came from another company's address, {who}")
             out[key] = {**row, **done, **({"thread": thread} if not s.get("thread") else {})}

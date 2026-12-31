@@ -9,7 +9,7 @@ from email.utils import parseaddr
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from . import agenda, answers, attachments, auctions, contacts, export, fees, health, inbox, leads, listings, money, names, news, paperwork, plan, proof, quality, reader, similar, spam, statepages, terms, wanted, wants, warnlists
+from . import agenda, answers, attachments, auctions, compose, contacts, export, fees, health, inbox, leads, listings, money, names, news, paperwork, plan, proof, quality, reader, similar, spam, statepages, terms, wanted, wants, warnlists
 from .data import load
 from .history import history
 from .lanes import load_lanes
@@ -581,6 +581,10 @@ def main():
     rl.add_argument("file")
     ng = sub.add_parser("nudge", help="prepare one reminder for each conversation gone quiet: prints the state rows to merge")
     ng.add_argument("--state", default=ROOT / "data" / "state.json")
+    wa = sub.add_parser("write-answer", help="for a reply with no prepared answer: the facts to write one from, or with --file, a check of it and the fields to merge")
+    wa.add_argument("key")
+    wa.add_argument("--file", help="the written answer")
+    wa.add_argument("--state", default=ROOT / "data" / "state.json")
     sub.add_parser("draft-answer", help="prepare an answer: JSON on stdin with sender, body and item (the state row's item). Prints the fields to merge into the row")
     f = sub.add_parser("fee", help="King Surplus fee for a purchase amount")
     f.add_argument("paid", type=float)
@@ -767,6 +771,22 @@ def main():
             sys.exit(f"No such kind of deal. Choose from: {', '.join(sorted(lanes))}")
         RESTARTS.write_text(json.dumps({**lane_restarts(), a.lane: str(dt.datetime.now(ZoneInfo("America/New_York")).date())}, indent=1, sort_keys=True) + "\n")
         print(f"{a.lane} starts again. Emails sent before today no longer count against it")
+        return 0
+    if a.cmd == "write-answer":
+        state = saved_state(a.state)
+        if a.key not in state or not state[a.key].get("item") or not state[a.key].get("said"):
+            sys.exit(f"{a.key} has no reply on file. Run inbox first.")
+        if state[a.key].get("status") != "replied" or state[a.key].get("answer") or state[a.key].get("answered_on"):
+            sys.exit(f"{a.key} already has an answer, or needs none.")
+        if not a.file:
+            print(compose.sheet(a.key, state))
+            return 0
+        plants, payers, _ = load(ROOT / "data")
+        text = Path(a.file).read_text().strip()
+        if problems := compose.check(text, a.key, state, plants, payers):
+            print("\n".join("FIX " + x for x in problems))
+            return 1
+        print(json.dumps({"answer": text, "note": "Claude wrote this answer for you, because none was prepared. Read it before you send it."}))
         return 0
     if a.cmd == "draft-answer":
         m = json.load(sys.stdin)
