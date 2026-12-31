@@ -13,7 +13,7 @@ except ImportError:
 
 OURS = re.compile(r"this is a business solicitation.*?(?:won't write again\.?|$)", re.I | re.S)
 QUOTED = re.compile(r"^(on .{5,200}wrote:|(?:am|le|el|il|op) .{5,200}(?:schrieb|écrit|escribió|ha scritto|schreef)\b.*:|-+ ?original message ?-+|[*_ ]*from:[*_ ].+|_{10,}|>.*)$", re.I | re.M)
-BOUNCE_FROM = re.compile(r"^(mailer-daemon|postmaster)@", re.I)
+BOUNCE_FROM = re.compile(r"^(mailer-daemon|postmaster|microsoftexchange[0-9a-f]{8,})@", re.I)
 DELAYED = re.compile(r"\b(delayed|will (?:retry|keep trying)|temporar)", re.I)
 AWAY = re.compile(r"out of (?:the )?office|automatic reply|auto-?reply|on (?:vacation|leave|pto)\b|away from (?:my|the) (?:desk|office)|(?:offices? (?:is|are|will be)|we are|we're|we will be) closed (?:for|until|through|from)\b[^\n]{0,80}(?:holiday|new year|christmas|re-?open|return)", re.I)
 NO = re.compile(r"unsubscribe|remove (?:me|us)\b|take (?:me|us) off|stop (?:emailing|contacting|sending)|do ?n[o']t (?:contact|e-?mail)(?: (?:me|us|our|this|any)\b|[^.\n]{0,40}\bagain\b|\W*(?:[.!\n]|$))|"
@@ -35,6 +35,11 @@ AUTO = re.compile(r"automat(?:ed|ic) (?:response|reply|message|e-?mail|acknowled
                   r"(?:ticket|case|request)\b[^.\n]{0,40}\b(?:created|opened|received|logged|assigned)|"
                   r"received your (?:message|e-?mail|inquiry|enquiry|request|submission)[^?]{0,160}(?:within|shortly|as soon as possible|business (?:day|hour)|24|48)|"
                   r"(?:respond|reply|get back|be in touch)[^.?\n]{0,30} within (?:\d+|one|two|three|a few|the next)[^.?\n]{0,20} ?(?:hour|day)", re.I)
+
+
+# A spam filter asking the sender to prove they are a person. Our email waits until someone clicks, and only the person may.
+CHALLENGE = re.compile(r"verify (?:that )?you(?:'re| are)\b[^.\n]{0,30}\b(?:human|person|real|sender)|(?:click|follow)[^.\n]{0,60}\bto (?:deliver|release|verify|have your (?:message|e-?mail) delivered)|sender verification|(?:human|sender) verification required", re.I)
+LEFT = re.compile(r"\b(?:no longer|not) (?:with|at|employed|works?|working)\b|\bhas (?:left|retired)\b|\bis retired\b", re.I)
 
 
 # "Not interested in an auction, but we'd sell directly" is an opening. "No thanks", "stop" and the like stay final whatever follows.
@@ -91,7 +96,7 @@ def own_words(body):
 
 def sort_reply(sender, subject, body):
     """bounced, delayed, away, auto, no, or person (the person or Claude has to read it)."""
-    if BOUNCE_FROM.search(parseaddr(sender)[1] or sender.strip()):
+    if BOUNCE_FROM.search(parseaddr(sender)[1] or sender.strip()) or re.match(r"(?:undeliverable|undelivered mail|returned mail|mail delivery (?:failed|failure)|delivery (?:has )?failed|failure notice|delivery status notification)\b", subject.strip(), re.I):
         return "delayed" if DELAYED.search(subject + " " + body) else "bounced"
     text = own_words(body)
     # A long or questioning "no" may still hold an opening or a referral, but an opt-out always counts.
@@ -103,7 +108,7 @@ def sort_reply(sender, subject, body):
         return "person"
     if AWAY.search(subject) or AWAY.search(text[:300]):
         return "away"
-    if AUTO.search(text) and "?" not in text:
+    if CHALLENGE.search(text) or (AUTO.search(text) and "?" not in text):
         return "auto"
     return "person"
 

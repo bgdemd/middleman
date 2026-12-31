@@ -10,7 +10,7 @@ from email.utils import parseaddr
 
 from . import answers
 from .queue import SHARED_MAIL
-from .replies import BOUNCE_FROM, back_on, mild, own_words, sort_reply
+from .replies import BOUNCE_FROM, CHALLENGE, LEFT, back_on, mild, own_words, sort_reply
 
 OPEN = ("sent", "replied", "agreed", "won", "check", "sending")
 SEEN = 30  # message ids kept for each company, so nothing is read twice
@@ -65,7 +65,7 @@ def queries(state, days=4):
         return []
     people = sorted({_sender(a.lower()) for s in live for a in (s["item"]["to"], s.get("reply_to")) if a})
     out = [f"newer_than:{days}d {{{' '.join('from:' + a for a in people[n:n + BATCH])}}}" for n in range(0, len(people), BATCH)]
-    out.append(f"newer_than:{days}d {{from:mailer-daemon from:postmaster}}")
+    out.append(f"newer_than:{days}d {{from:mailer-daemon from:postmaster subject:undeliverable subject:undelivered}}")
     # An answer from another company's address, such as the parent's, still quotes our email.
     out.append(f'newer_than:{days}d -from:me "This is a business solicitation"')
     unclear = sorted({s["item"]["to"].lower() for s in live if s["status"] in ("check", "sending")})
@@ -136,6 +136,12 @@ def _sent_after_all(thread, state):
 
 def _automatic(key, kinds):
     """Read as automatic by its words alone, so worth a glance: a person's answer filed here would be lost."""
+    for _, m in kinds:
+        words = own_words(m.get("plaintextBody", ""))
+        if LEFT.search(words):
+            return [f"{key}: that person has left. If this names who handles it now, tell the person, who can write to them: \"{words[:300]}\""]
+        if CHALLENGE.search(words):
+            return [f"{key}: their spam filter wants a click before it delivers our email. Leave it to the person, and look for another published address: \"{words[:200]}\""]
     return [f"{key}: read as automatic: \"{own_words(m.get('plaintextBody', ''))[:200]}\". If a person wrote it, run draft-answer"
             for k, m in kinds if k in ("away", "auto") and not re.search(r"auto|out of (?:the )?office", m.get("subject", ""), re.I)]
 

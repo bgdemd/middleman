@@ -47,3 +47,16 @@ def test_an_answer_under_our_quoted_email_reaches_the_page():
     state = {"x": {"status": "sent", "sent_on": "2027-01-05", "thread": "T", "item": {"kind": "plant_email", "to": "info@acme.com", "subject": "Plant", "body": ours}}}
     found, _ = inbox.changes([{"id": "T", "messages": [{"id": "m1", "sender": "Jo <jo@acme.com>", "subject": "Re: Plant", "date": "2027-01-06T14:12:00Z", "plaintextBody": body}]}], state, dt.date(2027, 1, 6))
     assert found["x"]["said"] == "Yes, we have 4 presses." and found["x"]["topics"] == ["yes"]
+
+
+def test_bounces_from_exchange_people_who_left_and_spam_filters():
+    from dealflow import inbox
+    run = lambda sender, subject, body: inbox.changes([{"id": "T", "messages": [{"id": "m1", "sender": sender, "subject": subject, "date": "2027-01-06T14:12:00Z", "plaintextBody": body}]}],
+                                                      {"x": {"status": "sent", "sent_on": "2027-01-05", "thread": "T", "item": {"kind": "plant_email", "to": "info@acme.com", "subject": "Plant", "body": "x"}}}, dt.date(2027, 1, 6))
+    found, _ = run("Microsoft Outlook <MicrosoftExchange329e71ec88ae4615bbc36ab6ce41109e@acme.com>", "Undeliverable: Plant", "Your message to info@acme.com couldn't be delivered.")
+    assert found["x"]["status"] == "bounced"
+    found, look = run("info@acme.com", "Automatic reply: Plant", "Jane is no longer with Acme. Please contact dana@acme.com.")
+    assert "status" not in found["x"] and "dana@acme.com" in look[0]
+    found, look = run("info@acme.com", "Please verify", "To deliver your message please click the link to verify you are a human sender.")
+    assert "status" not in found["x"] and "spam filter" in look[0]
+    assert sort_reply("jo@acme.com", "Re: Plant", "Yes. Our delivery failed to pick up two presses.") == "person"
