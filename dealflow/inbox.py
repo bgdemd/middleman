@@ -11,7 +11,7 @@ from email.utils import parseaddr
 from . import answers, wants
 from .data import day
 from .queue import SHARED_MAIL
-from .replies import CHALLENGE, LEFT, back_on, bounce_kind, mild, own_words, sort_reply
+from .replies import CHALLENGE, LEFT, back_on, bounce_kind, mild, own_words, sort_reply, tidy
 
 OPEN = ("sent", "replied", "agreed", "won", "check", "sending")
 LOG = 20  # replies kept in a company's timeline
@@ -179,6 +179,7 @@ def _automatic(key, kinds):
 def changes(threads, state, today):
     """({state id: fields to merge}, [things to look at])."""
     out, look, mail, facts_for = {}, [], {}, {}
+    threads = [{**t, "messages": [{**m, **{f: tidy(m[f]) for f in ("subject", "plaintextBody") if m.get(f)}} for m in t.get("messages", [])]} for t in threads]
     for t in {t["id"]: t for t in threads}.values():
         if key := _sent_after_all(t, state):
             out[key] = {"status": "sent", "thread": t["id"]}

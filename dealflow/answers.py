@@ -241,7 +241,7 @@ def _pattern(table, topic):
 
 BY_SELLER = "The seller agreed to hear from you and knows the machines best, so please ask them directly, at the contact in my introduction. If they don't answer within a few days, tell me and I'll write to them."
 DEAL = [  # a buyer's reaction to an introduction. The first that fits decides
-    ("disputed", r"(?:don't|do not|won't|will not|not going to) (?:owe|pay)\b[^.\n]{0,40}|\bfound (?:it|them|this) (?:ourselves|on our own)|\bnot (?:be )?(?:paying|owed|credited|eligible)\b", ""),
+    ("disputed", r"(?:don't|do not|won't|will not|not going to) (?:owe|pay)\b[^.\n]{0,40}|\bfound (?:it|them|this) (?:ourselves|on our own)|\bnot (?:be )?(?:paying|owed|credited|eligible)\b|\d\s?%,? (?:not|instead of|rather than) (?:the )?\d|\b(?:lower|reduced|smaller|half the) (?:fee|rate|commission)\b", ""),
     ("known", r"already (?:know|knew|aware|had|have|in (?:touch|talks|contact|discussions?)|spoke|talking|working with)|\b(?:knew|know) (?:about )?(?:them|this|it) (?:already|before)|in (?:touch|talks|contact) with (?:them|\w+) (?:since|before)",
      "Thanks for telling me. So we both have a clear record, could you send the date you first had contact with them about this equipment? If you were already in talks, I'll drop my claim on this one."),
     ("credited", r"(?<!not )(?<!n't )\b(?:credit(?:ed)? (?:to|goes to) you|you(?:'re| are| will be|'ll be| have been)? (?:\w+ )?credit(?:ed)?|lead is (?:new|yours|registered|accepted)|(?:is |it's )?new to us|registered (?:it|this|the lead|to you|under your)|we (?:accept|confirm) (?:the|this|your) lead)\b|^\W*confirmed\b",
@@ -249,7 +249,7 @@ DEAL = [  # a buyer's reaction to an introduction. The first that fits decides
     ("no contact", r"(?:not|n't|no|never)\b[^.\n]{0,30}\b(?:answer\w*|respon\w*|repl\w+|call\w* back|returned|reach(?:ed)?|heard (?:back|from))\b[^.\n]{0,40}|\bno (?:answer|response|reply)\b",
      "Thank you for telling me. I'll write to the seller and ask them to get in touch with you."),
     ("relay", r"\b(?:ask|tell|see if) (?:them|the seller|him|her)\b[^.\n]{0,30}\b(?:if|whether|take|accept|that)\b", "I leave price and terms to the two of you, so please put that to the seller directly. If they don't answer within a few days, tell me and I'll write to them."),
-    ("in talks", r"\b(?:made|sent|submitted|gave)\b[^.\n]{0,20}\b(?:offer|bid|quote|proposal)\b|\bnegotiat\w+|\b(?:visited|inspected|toured|site visit|inspection)\b|\bstill (?:in talks|talking|working on|waiting|discussing)\b|\bin (?:talks|discussions)\b",
+    ("in talks", r"\b(?:made|sent|submitted|gave)\b[^.\n]{0,20}\b(?:offer|bid|quote|proposal)\b|\b(?:will|'ll|going to|plan to) (?:bid|quote|make (?:them )?an offer|inspect|visit)\b|\bnegotiat\w+|\b(?:visited|inspected|toured|site visit|inspection)\b|\bstill (?:in talks|talking|working on|waiting|discussing)\b|\bin (?:talks|discussions)\b",
      "Thank you for the update. When it closes, please send me the date and the amount the fee is based on, and I'll send the invoice."),
     ("ask the seller", r"\b(?:serials?|photos?|pictures?|asking price|specs?|hours|condition|under power|when (?:does|do|must|can|could)|still available|how much (?:do|are|does) they|what do they want|videos?|dimensions|voltage|tonnage|model numbers?)\b", BY_SELLER),
     ("received", r"\b(?:got it|received|thanks|thank you|will (?:reach out|contact|call|be in touch)|(?:we|i)'ll (?:reach out|contact|call|get in touch))\b",
@@ -332,7 +332,7 @@ def ask_for_rest(said, to=""):
 
 
 SOLD = re.compile(r"\bwe (?:have |'ve )?(?:bought|purchased|acquired|closed)\b|\b(?:deal|purchase|sale) (?:has |is |was )?(?:closed|done|completed?|gone through)\b", re.I)
-PASSED = re.compile(r"\bpass(?:ed|ing)?\b|\b(?:fell through|too (?:old|far|small|big|expensive|high)|not a (?:good )?fit|couldn't agree|could not agree|didn't work out|did not work out|decided against|sold (?:it )?(?:to|elsewhere))\b", re.I)
+PASSED = re.compile(r"\bpass(?:ed|ing)?\b|\b(?:fell through|too (?:old|far|small|big|expensive|high)|not a (?:good )?fit|couldn't agree|could not agree|didn't work out|did not work out|decided against|sold (?:it )?(?:to|elsewhere)|(?:went|going|gone) with (?:someone|somebody|another|a different)|(?:outside|out) (?:of )?our (?:\w+ )?(?:territory|area|range|region)|not interested|no interest|nothing (?:here |there )?for us|too much junk|(?:don't|do not) (?:buy|handle|deal in) (?:this|these|that|those))\b", re.I)
 
 
 def outcome(said):
@@ -389,6 +389,8 @@ def buyer_choices(text, named):
 
     Anything short of a plain yes is held. A doubt about someone we can't identify holds every buyer.
     """
+    if re.match(r"\W*(?:(?:hi|hello|thanks|thank you)[ ,.!]+)?(?:no|not|none|neither)(?: thanks?| thank you)?,? (?:to|of) (?:both|all|any|either|them|these|those)\b(?![^\n]*\b(?:but|except|yet|only)\b)", text, re.I):
+        return dict.fromkeys(named, "no")
     out = {}
     for clause in re.split(r"[.;:\n]+|,\s*|\bbut\b|\bhowever\b", text, flags=re.I):
         for buyer, name in named.items():
@@ -471,7 +473,7 @@ def draft_answer(body, item, sender="", today=None, earlier=""):
     if re.search(r"\breferences?\b[^.\n]{0,20}\?|\b(?:are you|do you (?:have|carry)) (?:bonded|insur\w+)", text, re.I):
         out["note"] = "They ask for references or insurance. Only you know what is true, so answer it yourself."
         return out
-    if not re.search(r"\?", text) and re.search(r"\b(?:run|bring|take|discuss|check|talk) (?:this |it |that )?(?:by|up with|to|with|over with) (?:our|my|the)\b(?! (?:auction|dealer|list))|\blet me (?:talk|speak|check|discuss)\b[^.\n]{0,15}\b(?:with|to)\b(?! you)|\b(?:need|get|await\w*|pending|wait\w* (?:for|on))\b[^.\n]{0,25}\bapproval\b|\b(?:he|she|they|owner|manager)(?:'s|'re| is| are) (?:out|away|off|traveling|on vacation)\b", text, re.I) and not HAND.search(asks) and not offers(text):
+    if not re.search(r"\?", text) and re.search(r"\b(?:run|bring|take|discuss|check|talk) (?:this |it |that )?(?:by|up with|to|with|over with) (?:our|my|the)\b(?! (?:auction|dealer|list))|\brun (?:this|it|that|them|these|those)(?: \w+){0,2} (?:by|past) \w+|\blet me (?:talk|speak|check|discuss)\b[^.\n]{0,15}\b(?:with|to)\b(?! you)|\b(?:need|get|await\w*|pending|wait\w* (?:for|on))\b[^.\n]{0,25}\bapproval\b|\b(?:he|she|they|owner|manager)(?:'s|'re| is| are) (?:out|away|off|traveling|on vacation)\b", text, re.I) and not HAND.search(asks) and not offers(text):
         out["note"] = "They are asking someone inside the company, so nothing needs answering yet."
         return out
     registering = (item.get("id") or "").startswith("register-")  # the seller isn't named to them yet
@@ -482,7 +484,7 @@ def draft_answer(body, item, sender="", today=None, earlier=""):
         for topic, pattern, words in DEAL:
             if re.search(pattern, text, re.I):
                 out["topics"] = [topic]
-                out["note"] = {"disputed": "They say no fee is due. Run `proof` with the company's name for the dated record, then answer it yourself.",
+                out["note"] = {"disputed": "They say no fee is due, or a lower one than agreed. Run `proof` with the company's name for the dated record, then answer it yourself.",
                                "known": "They say they knew the seller already. Run `proof` with the company's name before you give up the claim.",
                                "credited": "They seem to credit you with this lead. Check, then press Buyer credited me.",
                                "no contact": "The seller isn't answering them. Write to the seller in your thread with them."}.get(topic, "")

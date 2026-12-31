@@ -87,9 +87,10 @@ def summary(state, today):
 
 
 def passes(state, payer):
-    """[(machinery, their reason)] for the leads this buyer passed on."""
+    """[(machinery, their reason)] for the leads this buyer passed on. Losing one to another buyer says nothing about what it wants."""
     return [(set(s["item"].get("machinery") or []), s["outcome_words"]) for s in state.values()
-            if (s.get("item") or {}).get("payer") == payer and s.get("outcome") == "passed" and s.get("outcome_words")]
+            if (s.get("item") or {}).get("payer") == payer and s.get("outcome") == "passed" and s.get("outcome_words")
+            and not re.search(r"\b(?:went|going|gone) with\b|\bsold (?:it )?(?:to|elsewhere)\b", s["outcome_words"], re.I)]
 
 
 def record(state, payer):

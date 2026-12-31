@@ -1045,3 +1045,25 @@ def test_a_search_result_with_an_odd_line_separator_is_read_whole():
     from dealflow.reader import parse_search
     raw = "event: message\r\ndata: " + json.dumps({"result": {"content": [{"type": "text", "text": "one\u2028two\x85three"}]}}, ensure_ascii=False) + "\r\n\r\n"
     assert parse_search(raw) == "one\u2028two\x85three"
+
+
+def test_reactions_to_an_introduction_in_other_words():
+    from dealflow.answers import buyer_choices, draft_answer
+    lead = {"id": "lead-k-plant-x", "kind": "introduction", "to": "bo@king.example", "companies": ["Acme"]}
+    read = lambda said: draft_answer(said, lead, "bo@king.example", TODAY)
+    for said in ("They went with someone else.", "This is outside our territory.", "Not interested, too much junk."):
+        assert read(said).get("outcome") == "passed", said
+    for said in ("We are still interested.", "They haven't gone with someone else yet.", "Has it gone with someone else?"):
+        assert not read(said).get("outcome"), said
+    assert read("We looked at it and will bid next week.")["topics"] == ["in talks"]
+    cheaper = read("Our fee on this would be 3% not 5% because it was public.")
+    assert cheaper["topics"] == ["disputed"] and not cheaper["answer"]
+    named = {"a": "King Surplus", "b": "EquipNet, Inc."}
+    assert buyer_choices("No to both.", named) == {"a": "no", "b": "no"}
+    assert buyer_choices("No to both for now, but EquipNet is fine in March.", named) != {"a": "no", "b": "no"}
+
+
+def test_a_lead_lost_to_another_buyer_is_not_held_against_the_buyer():
+    from dealflow.money import passes
+    row = lambda words: {"outcome": "passed", "outcome_words": words, "item": {"payer": "k", "machinery": ["plastics"]}}
+    assert passes({"a": row("They went with someone else.")}, "k") == [] and len(passes({"a": row("Too old for us.")}, "k")) == 1
