@@ -3,3 +3,4 @@ __pycache__/
 .pytest_cache/
 data/state.json
 data/inbox_read.txt
+contacts*.csv

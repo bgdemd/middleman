@@ -16,6 +16,8 @@ Finds US factories that are closing, pairs them with machinery buyers that publi
     python3 -m dealflow known "Acme Inc"     # already in the system under another spelling?
     python3 -m dealflow history "Acme Inc"   # everything on file: leads, emails, replies
     python3 -m dealflow buyers "Acme Inc"    # which buyers fit a plant, and why others don't
+    python3 -m dealflow plan                 # the emails of the next 14 days, and when new companies run out
+    python3 -m dealflow export FILE          # everyone written to, as a CSV for another CRM (private, never commit)
     python3 -m dealflow resume "Energy"      # start a paused kind of deal again after fixing it
     python3 -m dealflow duplicates           # leads that look like the same company twice
     python3 -m dealflow sources              # which sources and kinds of plant lead to contacts and answers

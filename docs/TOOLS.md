@@ -55,6 +55,8 @@ Star counts are from public trackers read on 2026-12-30.
 | The seller approves each buyer before details are shared | [Axial](https://guide.axial.net/articles/how-do-i-market-a-deal-on-axial/) | `names-` emails |
 | Why a buyer does or doesn't match | Axial | `buyers` |
 | Contact details read from email signatures | [HubSpot](https://knowledge.hubspot.com/connected-email/automatically-populate-contact-properties-with-hubspot-ai) | `signature` |
+| Preview of upcoming sends, and a warning when a campaign runs out of leads | [Instantly](https://help.instantly.ai/en/articles/6222396-campaign-options), Smartlead | `plan`, weekly report |
+| Export to another CRM | HubSpot, Pipedrive | `export` |
 | Results by campaign | all | Finder desk, Results |
 | A/B subject lines | all | Not built. Smartlead advises 200 sends before judging, which is weeks away at 10 to 25 a day. |
 | Open and click tracking | all | Left out on purpose. It needs hidden images or rewritten links, which hurt delivery. |

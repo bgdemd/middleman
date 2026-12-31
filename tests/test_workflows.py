@@ -339,3 +339,26 @@ def test_list_sent_with_the_approval_goes_to_the_seller_row(leads):
     state[JL]["equipment"] = "- 1 old press"
     out, look = inbox.changes(mail, state, TODAY)
     assert "equipment" not in out[JL] and any("another equipment list" in x for x in look)
+
+
+def test_plan_shows_the_days_ahead_and_when_leads_run_out(leads):
+    from dealflow import plan
+    plants, payers = leads
+    state = {}
+    days = plan.plan(plants, payers, [], state, {}, {}, [], dt.date(2027, 1, 4), 21)
+    assert state == {} and len(days) == 14  # 15 weekdays less Martin Luther King Jr. Day
+    sent = [m["id"] for _, ms, _ in days for m in ms]
+    assert len(sent) == len(set(sent)) and len(days[0][1]) <= 10 and not any("{{" in m["body"] for _, ms, _ in days for m in ms)
+    total, last, stops = plan.runs_out(days)
+    assert total and stops and str(last) in plan.warning(days)
+    assert "no new companies" in plan.warning(plan.plan([], [], [], {}, {}, {}, [], dt.date(2027, 1, 4), 3))
+
+
+def test_export_is_importable_and_safe(tmp_path):
+    import csv
+    from dealflow import export
+    state = {"k": {"status": "replied", "sent_on": "2026-12-20", "said": "=HYPERLINK(\"x\")\nhi", "signed": "Bob Lee, CFO", "item": {"kind": "plant_email", "to": "a@x.example", "companies": ["X, Inc"], "source": "https://x.example"}},
+             "followup-k": {"status": "sent", "sent_on": "2026-12-27", "item": {"kind": "follow_up"}}}
+    assert export.write(state, tmp_path / "c.csv") == 1
+    (row,) = csv.DictReader(open(tmp_path / "c.csv"))
+    assert row["Company"] == "X, Inc" and row["Role"] == "seller" and row["Contact"] == "Bob Lee, CFO" and row["Their words"].startswith("'=")

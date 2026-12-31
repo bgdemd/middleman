@@ -52,6 +52,8 @@ Top unfinished item first. One finished item per hourly run.
 - [x] The seller approves the buyers by name before any introduction
 - [x] `buyers`: who fits a plant, and why others don't
 - [x] Name and job title from the reply's signature
+- [x] `plan`: the coming days' emails, and when new companies run out
+- [x] `export`: everyone written to, as a CSV for another CRM
 - [x] Contact finder and lead finder; found links stay listed until dealt with
 - [x] Contact finder also covers plants with only a web form: four companies moved from by-hand to automatic
 - [x] Tests on GitHub after every push

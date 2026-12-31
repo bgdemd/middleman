@@ -8,7 +8,7 @@ from email.utils import parseaddr
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from . import answers, attachments, auctions, contacts, fees, health, inbox, leads, listings, money, names, paperwork, quality, reader, spam, terms, warnlists
+from . import answers, attachments, auctions, contacts, export, fees, health, inbox, leads, listings, money, names, paperwork, plan, quality, reader, spam, terms, warnlists
 from .data import load
 from .history import history
 from .lanes import load_lanes
@@ -108,6 +108,12 @@ RESTARTS = ROOT / "data" / "lane_restarts.json"
 def lane_restarts():
     """The day each paused kind of deal was fixed and started again."""
     return json.loads(RESTARTS.read_text()) if RESTARTS.exists() else {}
+
+
+def coming_days(state, today, days=14):
+    plants, payers, _ = load(ROOT / "data")
+    sup = ROOT / "data" / "suppressed.txt"
+    return plan.plan(plants, payers, load_lanes(ROOT / "data" / "lanes")[0], state, {}, {}, sup.read_text().splitlines() if sup.exists() else [], today, days, lane_restarts())
 
 
 def send_list(a):
@@ -422,6 +428,13 @@ def main():
     kn.add_argument("names", nargs="+")
     bu = sub.add_parser("buyers", help="which buyers fit a plant, best first, and why others don't")
     bu.add_argument("company")
+    pl = sub.add_parser("plan", help="the emails that would go out in the coming days if automatic sending were on")
+    pl.add_argument("--days", type=int, default=14)
+    pl.add_argument("--state", default=ROOT / "data" / "state.json")
+    pl.add_argument("--first-run", action="store_true", help="nothing was ever sent")
+    ex = sub.add_parser("export", help="everyone written to, as a CSV other CRMs can import. Keep it out of the repository")
+    ex.add_argument("file", nargs="?", default=ROOT / "out" / "contacts.csv")
+    ex.add_argument("--state", default=ROOT / "data" / "state.json")
     rs = sub.add_parser("resume", help="start a paused kind of deal again, after its addresses or wording were fixed")
     rs.add_argument("lane")
     sub.add_parser("duplicates", help="leads that look like the same company twice")
@@ -562,6 +575,8 @@ def main():
         print(report(state, today, lane_restarts()))
         if money.ledger(state, today):
             print("\nMoney\n" + money.summary(state, today))
+        if text := plan.warning(coming_days(state, today)):
+            print("\n" + text)
         if stuck := health.warnings(state, load(ROOT / "data")[0], today):
             print("\nStuck deals")
             print("\n".join(f"  {title}: {' '.join(x.rstrip('.') + '.' for x in lines)}" for title, lines in stuck))
@@ -581,6 +596,18 @@ def main():
                 print(f"  Not offered, {why}: {', '.join(who[:6])}" + (f" and {len(who) - 6} more" if len(who) > 6 else ""))
         if not hits:
             print("No such plant on file")
+        return 0
+    if a.cmd == "plan":
+        days = coming_days({} if a.first_run else saved_state(a.state), dt.datetime.now(ZoneInfo("America/New_York")).date(), a.days)
+        for day, messages, reason in days:
+            print(f"{day:%a %b} {day.day}: {len(messages)} emails" + ("" if messages else f" ({reason})"))
+            for m in messages:
+                print(f"  {m['claim']['item']['title']} <{m['to']}>: {m['subject']}")
+        print(plan.warning(days) or f"New companies last for at least {a.days} days")
+        return 0
+    if a.cmd == "export":
+        Path(a.file).parent.mkdir(parents=True, exist_ok=True)
+        print(f"{export.write(saved_state(a.state), a.file)} rows in {a.file}. It holds private replies, so never commit it")
         return 0
     if a.cmd == "resume":
         lanes = {i["lane"] for i in load_lanes(ROOT / "data" / "lanes")[0]} | {"Equipment"}
