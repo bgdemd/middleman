@@ -118,13 +118,16 @@ def own_words(body):
     body = re.sub(r"\S{200,}", " ", body)  # pasted data, never words
     if len(body) > 12000:
         body = body[:9000] + "\n" + body[-3000:]
-    whole = body = BANNER.sub("", body.replace("\r\n", "\n").replace("\u2019", "'"))
+    # A line drawn across their own words isn't the end of them. Outlook draws one too, but right above "From:".
+    body = re.sub(r"(?m)^[ \t]*[_=~*-]{3,}[ \t]*\n(?!\s*[*_ ]*(?:from|sent|to|subject|date)[*_ ]*:)(?=\s*\S)", "\n", body.replace("\r\n", "\n"))
+    body = re.sub(r"(?m)^([ \t]*)-{1,3}(?=\w)", r"\1- ", body)  # the parser takes "-2015 Haas mill" for a signature and drops the whole list
+    whole = body = BANNER.sub("", body.replace("\u2019", "'"))
     if EmailReplyParser:
         body = EmailReplyParser.parse_reply(body)
     body = OURS.sub("", body.replace("\u2019", "'"))
     hit = QUOTED.search(body)
     body = (body[:hit.start()] if hit else body).strip()
-    if not body and re.search(r"^>", whole, re.M):
+    if not body and (re.search(r"^>", whole, re.M) or "business solicitation" not in whole.lower()):
         body = _below(whole)
     foot = FOOTER.search(body)
     return body[:foot.start()].strip() or body if foot else body
