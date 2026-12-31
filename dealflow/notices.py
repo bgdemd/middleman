@@ -36,6 +36,12 @@ def _day(text):
         return None
 
 
+def also_called(company):
+    """The name as written, plus any trade name in it: "Jobbers Meat (Randall Foods) LLC", "Miro Inc dba Realtime"."""
+    parts = re.findall(r"\(([^)]{4,})\)", company) + re.split(r"\s+/\s+|\bd/?b/?a\b", re.sub(r"\(.*?\)", " ", company), flags=re.I)
+    return [company] + [p.strip(" ,.-") for p in parts if len(p.strip(" ,.-")) > 3]
+
+
 def new(text, since, today, least_jobs=0):
     """(rows first published since that day and worth a look, how many were left out as clearly not factories, newest publication day)."""
     reader = csv.DictReader(io.StringIO(text))

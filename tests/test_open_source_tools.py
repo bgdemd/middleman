@@ -47,3 +47,10 @@ def test_notices_say_so_when_the_file_changes():
         new("a,b\n1,2\n", TODAY, TODAY)
     with pytest.raises(ValueError):
         new(HEAD, TODAY, TODAY)
+
+
+def test_a_notice_is_also_known_by_its_trade_name():
+    from dealflow.names import known
+    from dealflow.notices import also_called
+    assert any(known(n, ["Randall Foods"]) for n in also_called("Jobbers Meat Packing Co., (Randall Foods) LLC"))
+    assert "StaCyc, LLC" in also_called("LiveWire EV, LLC / StaCyc, LLC")

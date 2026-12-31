@@ -355,7 +355,7 @@ def notice_list(a):
     except (OSError, ValueError) as e:
         sys.exit(f"NOT READ: {e}")
     have = companies()
-    fresh = [r for r in rows if not names.known(r["company"], have)]
+    fresh = [r for r in rows if not any(names.known(n, have) for n in notices.also_called(r["company"]))]
     print(f"{len(fresh)} to look up, {len(rows) - len(fresh)} already in the system, {skipped} clearly not factories. Newest notice loaded {newest}.")
     if today - newest > dt.timedelta(days=14):
         print("STALE: nothing new in this file for two weeks. Use `warn` and the states' own pages.")
