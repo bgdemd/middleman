@@ -82,6 +82,7 @@ Star counts are from public trackers read on 2026-12-30.
 | No new leads to a partner who doesn't confirm the old ones | partner portals | `UNCONFIRMED` in `queue.py` |
 | Results by step: first email against follow-up | [Instantly](https://instantly.ai), Smartlead | `replies.steps`, weekly report |
 | AI writes the answer, within set facts and rules | [Instantly](https://help.instantly.ai/articles/11774076-ai-reply-agent) | `write-answer`, sent by the person |
+| A short list of the best matched buyers, not all of them | [Axial](https://guide.axial.net/articles/how-do-i-market-a-deal-on-axial/) | `value.best_first`, `NAMES_MAX` in `queue.py` |
 | Partners recruited all the time, not only leads | PartnerStack | `scout` |
 | Results by campaign | all | Finder desk, Results |
 | A/B subject lines | all | Not built. Smartlead advises 200 sends before judging, which is weeks away at 10 to 25 a day. |

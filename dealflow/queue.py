@@ -25,6 +25,7 @@ LISTING_DAYS = 10        # a property listing read longer ago than this is check
 FOLLOW_UP_DAYS = 7       # one follow-up, then stop
 UNCONFIRMED = 3          # leads a buyer may leave unanswered before it gets no more
 CHECK_IN_DAYS = 5        # between two questions to one buyer or seller about how a lead is going
+NAMES_MAX = 4            # buyers a seller is asked to consider at once. More would read as a mailing list
 NAMES_ROUNDS = 3         # times a seller is asked to approve buyers, at least a week apart
 NAMES_DAYS = 3           # a seller who agreed is waited on for less time, because buyers can't be told until it answers
 COUNTED = {"buyer_terms", "plant_email", "follow_up", "lane_email"}
@@ -266,6 +267,11 @@ def build(plants, payers, state, suppressed, today, lane_items=()):
                 approved = {b for v in asked if v["status"] == "agreed" for b in v["item"].get("buyers", []) if choice.get(b, "yes") == "yes"}
                 started = {p["id"] for p in open_to if intro(p) in acted or f"register-{p['id']}-{key}" in acted}
                 new = [p for p in open_to if p["id"] not in started and not any(p["id"] in v["item"].get("buyers", []) for v in asked)]
+                named = {b for v in asked for b in v["item"].get("buyers", [])} | started
+                live = {b for b in named if choice.get(b) != "no" and acted.get(f"lead-{b}-{key}", {}).get("outcome") != "passed"}
+                new = value.best_first(new, s.get("equipment") or "", group, {p["id"]: state.get("terms-" + p["id"], {}).get("terms") or "" for p in new})
+                new, later = new[:max(NAMES_MAX - len(live), 0)], new[max(NAMES_MAX - len(live), 0):]
+                held += [{"id": intro(p), "title": f"Introduce {item['title']} to {p['name']}", "reason": f"{NAMES_MAX} better placed buyers go first. It takes the place of one that drops out"} for p in later]
                 rounds = [v for k, v in acted.items() if k.startswith("names-") and k.endswith("-" + key)]
                 tries, last = len(rounds) + 1, max((day(v.get("sent_on")) or dt.date.min for v in rounds), default=None)
                 waiting = any(v["status"] in ("sent", "sending", "check") or v["status"] == "replied" and not v.get("answered_on") for v in rounds)
@@ -287,7 +293,7 @@ def build(plants, payers, state, suppressed, today, lane_items=()):
                     continue
                 share = [x for x in group if fits(x, p)] or group  # one inbox can cover plants this buyer doesn't take
                 email = usable_email(p)
-                guess, worth = value.note(p, s.get("equipment") or "")
+                guess, worth = value.note(p, s.get("equipment") or "", state.get("terms-" + p["id"], {}).get("terms") or "")
                 warn = p["rules"].get("warn", []) + ([worth] if worth else [])
                 if said := (state.get("terms-" + p["id"], {}).get("terms") or "").strip():
                     warn = [f"Their terms, in their words: {said}", *warn]

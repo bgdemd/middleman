@@ -36,6 +36,12 @@
    "said": "read or judged on 2026-12-31, not a fit",
    "url": "https://martechcnc.com/martech-rewards-form"
   },
+  "nationalcircuitbreakerstore.com": {
+   "done": true,
+   "found": "2026-12-31",
+   "said": "If you know of any electrical equipment for sale, we will pay you a finder's fee for giving us the lead.",
+   "url": "https://nationalcircuitbreakerstore.com/we-buy-surplus/"
+  },
   "ottosolutions.org": {
    "done": true,
    "found": "2026-12-31",
@@ -53,6 +59,12 @@
    "found": "2026-12-31",
    "said": "read or judged on 2026-12-31, not a fit",
    "url": "https://refreshsurplus.com/refer-and-earn"
+  },
+  "rwmartin.com": {
+   "done": true,
+   "found": "2026-12-31",
+   "said": "Equipment Referral Program",
+   "url": "https://www.rwmartin.com/have-laundry-equipment-to-sell-why-not-make-one-call/"
   },
   "smergers.com": {
    "done": true,
@@ -84,6 +96,12 @@
    "said": "read or judged on 2026-12-31, not a fit",
    "url": "https://www.surgicalliquidations.com/rep-referral-program"
   },
+  "toolholderexchange.com": {
+   "done": true,
+   "found": "2026-12-31",
+   "said": "Plant Closures and Referral Commissions",
+   "url": "https://toolholderexchange.com/machine-shop-liquidation/"
+  },
   "trilogicservices.com": {
    "done": true,
    "found": "2026-12-31",
@@ -103,5 +121,5 @@
    "url": "https://www.westermans.com"
   }
  },
- "turn": 1
+ "turn": 7
 }

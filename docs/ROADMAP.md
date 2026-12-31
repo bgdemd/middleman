@@ -75,6 +75,8 @@ Top unfinished item first. One finished item per hourly run.
 - [ ] After 30 days: check the early-first ranking against new `sources` numbers and against real answers
 - [x] `wanted`: machines dealers publicly ask for, matched with sellers' lists
 - [x] A seller's own list decides which specialists are offered the deal
+- [x] A seller is asked about at most four buyers at a time: those that buy its kind of machinery first, then by what their own fee terms would pay. When one drops out, the next takes its place
+- [x] `scout` found Superior Machine & Tool, which pays commissions on plant closings
 - [x] `scout`: searches for more buyers that publish a finder's fee, a few machinery types at a time, and lists each new site once. Its first run found Titan Rack, which pays for closing warehouses
 - [x] Nine more buyers, each read on its own site on 2026-12-31. Three publish a fee: Mohawk Machinery, Bright Side Markets and Used Generator Buyers. Six are asked first: S&G Press, Hariton, Plastic Machinery Exchange, CFM Worldwide, Ex-Factory and Superior Machinery
 - [ ] Not added, with the reason: Universal Press (no address found), ME&C (doesn't say it buys plants), Kendell (its site dates from 2012), Carolina Textile (its page carries gambling spam, so it may be hacked), Tri-Logic (3%, but only oilfield equipment), Local Liquidators (pays for referrals, but prefers to list goods in its own sales)

@@ -988,3 +988,26 @@ def test_racking_on_a_sellers_list_reaches_a_racking_buyer():
     from dealflow.wants import kinds_listed
     assert kinds_listed("- 40 sections of pallet racking") == {"warehouse"}
     assert kinds_listed("- Haas VF-2 mill") == {"machine_tools"}
+
+
+def test_a_seller_hears_of_the_four_best_paying_buyers_first(leads):
+    from dealflow import value
+    assert value.stated_fee("We pay 10% of the purchase price.", 110_000) == 8000
+    assert value.stated_fee("We pay 10% of our gross profit within 30 days.", 110_000) == 3000
+    assert value.stated_fee("Generally 5-10% of the purchase price.", 110_000) == 4000
+    assert value.stated_fee("Flat fee of $1,000 per machine.", 110_000) == 1000
+    assert value.stated_fee("Up to 50% of net profits. Paid net 30.", 110_000) is None and value.stated_fee("", 110_000) is None
+    plants, payers = leads
+    base = next(p for p in payers if p["tier"] == "fee_published" and not p["rules"])
+    buyers = [{**base, "id": f"b{n}", "name": f"Buyer {n}", "email": f"b@buyer{n}.example", "contact_url": f"https://buyer{n}.example", "source_url": f"https://buyer{n}.example", "buys": {"general"}, "rules": {}} for n in range(6)]
+    state = act(leads, JL, "agreed")
+    state[JL].update(equipment="- press", contact="Al, al@jlclark.example", said="Yes")
+    for n, b in enumerate(buyers):
+        state["terms-" + b["id"]] = {"status": "agreed", "terms": f"We pay {n + 1}% of the purchase price.", "item": {"id": "terms-" + b["id"], "kind": "buyer_terms", "to": b["email"], "title": b["name"], "companies": [b["name"]]}}
+    rows, held = build(plants, buyers, state, set(), TODAY)
+    ask = next(i for i in rows if i["id"].startswith("names-1-"))
+    assert ask["buyers"] == ["b5", "b4", "b3", "b2"]
+    assert {h["id"] for h in held if "go first" in h["reason"]} == {f"lead-b1-{JL}", f"lead-b0-{JL}"}
+    state[ask["id"]] = {"status": "agreed", "sent_on": "2026-01-01", "answered_on": "2026-01-02", "buyer_choices": {"b5": "no"}, "item": ask}
+    rows, _ = build(plants, buyers, state, set(), TODAY)
+    assert next(i for i in rows if i["id"].startswith("names-2-"))["buyers"] == ["b1"]  # one said no, so one takes its place
