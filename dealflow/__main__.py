@@ -246,9 +246,12 @@ def news_check(a):
         print(f"LOOK {i}")
         for why, title, url, published in stories:
             print(f"     {why} ({published}): {title[:110]} | {url}")
+    again = quality.holds_to_review(load(ROOT / "data")[0], a.today)
+    for p, why in again:
+        print(f"LOOK AGAIN {p['id']}: {why}. Clear the hold or keep it, and update checked_at")
     for i, e in failed.items():
         print(f"NOT CHECKED {i}: {e}")
-    return 1 if todo or failed else 0
+    return 1 if todo or failed or again else 0
 
 
 def spam_check(a):
@@ -602,6 +605,9 @@ def main():
                 print(f"  {name}: " + ", ".join(f"{v} {k}" for k, v in r.items() if v))
             if single:
                 print(f"  {len(single)} more sources gave one lead each and no answer yet")
+        print("Already with an auction firm or dealer when we checked, by closing date")
+        for name, n, taken in quality.timing(plants, dt.datetime.now(ZoneInfo("America/New_York")).date()):
+            print(f"  {name}: {taken} of {n}")
         return 0
     if a.cmd == "deals":
         if not Path(a.state).exists():

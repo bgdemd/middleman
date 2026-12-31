@@ -1,8 +1,9 @@
 """Records that look like the same company twice, and which sources of leads are worth reading, like a CRM's data tools."""
+import datetime as dt
 import re
 from collections import defaultdict
 
-from .data import usable_email
+from .data import day, usable_email
 from .names import maybe, same
 
 
@@ -41,6 +42,43 @@ def breakdown(plants, state, group):
         r["answered"] += bool(statuses & {"replied", "agreed", "won", "opted_out"})
         r["agreed"] += bool(statuses & {"agreed", "won"})
     return dict(sorted(out.items(), key=lambda x: (-x[1]["agreed"], -x[1]["answered"], -x[1]["reachable"], x[0])))
+
+
+TAKEN = re.compile(r"auction|liquidat|(?:already|being|dealer)[^.]{0,25}\b(?:sold|selling)\b", re.I)
+
+
+def timing(plants, today):
+    """[(how long until it closes, plants, how many another firm already had)]. Shows how early a first email has to be."""
+    steps = [("closed already", -10**6, -1), ("closes within 30 days", 0, 30), ("closes in 31 to 120 days", 31, 120), ("closes later than that", 121, 10**6)]
+    out = []
+    for name, low, high in steps:
+        some = [p for p in plants if p["closing_date"] and low <= (p["closing_date"] - today).days <= high]
+        if some:
+            out.append((name, len(some), sum(bool(TAKEN.search(p.get("hold") or "")) for p in some)))
+    return out
+
+
+FINAL = re.compile(r"auction|sold\b(?! as)|\bselling its|mov(?:es?|ed|ing)\b|demolish|not closing", re.I)
+AGAIN = re.compile(r"\b(?:again|until|after|on)\b[^.;]{0,25}?\b(january|february|march|april|may|june|july|august|september|october|november|december)\b", re.I)
+REVIEW_DAYS = 21
+
+
+def holds_to_review(plants, today):
+    """[(plant, why now)] for holds that were only "not yet". A hold is never lifted here: someone looks and edits plants.csv."""
+    months = "january february march april may june july august september october november december".split()
+    out = []
+    for p in plants:
+        hold, read = p.get("hold") or "", day(p.get("checked_at"))
+        if not hold or FINAL.search(hold) or not read:
+            continue
+        due = read + dt.timedelta(days=REVIEW_DAYS)
+        if m := AGAIN.search(hold):
+            month = months.index(m[1].lower()) + 1
+            year = read.year + (month < read.month)
+            due = max(read + dt.timedelta(days=1), dt.date(year + month // 12, month % 12 + 1, 1) if "after" in m[0].lower() else dt.date(year, month, 1))
+        if due <= today:
+            out.append((p, f"read on {read}: {hold}"))
+    return out
 
 
 REASONS = (  # the first that fits

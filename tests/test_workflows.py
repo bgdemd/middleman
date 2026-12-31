@@ -629,3 +629,22 @@ def test_a_machine_list_alone_does_not_approve_the_buyers():
     said = "- 2015 Haas VF-2 mill\n- 2012 Amada press brake"
     ask = {"kind": "plant_email", "to": "a@b.com", "id": "names-1-plant-a", "buyer_names": {"king": "King Surplus"}}
     assert "approved" not in draft_answer(said, ask)["topics"] and "yes" in draft_answer(said, {**ask, "id": "plant-a"})["topics"]
+
+
+def test_early_closings_come_before_last_minute_ones(leads):
+    from dealflow.match import score
+    at = lambda days, notice="": score(dict(leads[0][0], closing_date=TODAY + dt.timedelta(days=days), notice_date=notice), TODAY)[0]
+    assert at(60) > at(200) > at(10) > at(-10) > at(-60)
+    assert at(60, str(TODAY - dt.timedelta(days=5))) > at(60, str(TODAY - dt.timedelta(days=90))) == at(60, "not a date")
+
+
+def test_timing_and_holds_that_come_back(leads):
+    from dealflow.quality import holds_to_review, timing
+    make = lambda days, hold="", checked="2026-12-20": dict(leads[0][0], closing_date=TODAY + dt.timedelta(days=days), hold=hold, checked_at=checked)
+    plants = [make(5, "an equipment auction is already listed"), make(5), make(60), make(60, "a dealer already sold its equipment"), make(-9, "owner may sell the whole business, so check first")]
+    assert timing(plants, TODAY) == [("closed already", 1, 0), ("closes within 30 days", 2, 1), ("closes in 31 to 120 days", 2, 1)]
+    due = lambda hold, when: bool(holds_to_review([make(5, hold)], when))
+    january = "being sold as a going business; look again after January"
+    assert not due(january, dt.date(2027, 1, 31)) and due(january, dt.date(2027, 2, 1))
+    assert not due("owner may sell, so check first", dt.date(2027, 1, 5)) and due("owner may sell, so check first", dt.date(2027, 1, 12))
+    assert not due("its equipment was already auctioned (Apex, December 4)", dt.date(2027, 6, 1)) and not due("", dt.date(2027, 6, 1))

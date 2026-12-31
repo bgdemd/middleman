@@ -1,8 +1,13 @@
 """Score plants and pair them with buyers. Every point carries a reason a person can read."""
-from .data import usable_email
+from .data import day, usable_email
+
+FRESH = 60  # days since the closing notice
 
 
 def score(plant, today):
+    """Early beats urgent. On 2026-12-31 an auction firm or dealer already had 18 of the 78 plants on file that had closed or
+    were closing within 30 days, and 1 of the 39 closing later. `sources` prints the current numbers.
+    """
     pts, why = 0, []
 
     def add(n, reason):
@@ -18,15 +23,18 @@ def score(plant, today):
         if days < -45:
             add(0, "closed over 45 days ago, machinery may be gone")
         elif days < 0:
-            add(18, f"closed {-days} days ago")
-        elif days <= 14:
-            add(36, f"closes in {days} days" if days else "closes today")
+            add(12, f"closed {-days} days ago, so someone may already be selling the machines")
+        elif days <= 30:
+            add(24, f"closes in {days} days" if days else "closes today")
         elif days <= 120:
-            add(30, f"closes in {days} days")
+            add(36, f"closes in {days} days, early enough to be first")
         elif days <= 270:
-            add(18, f"closes in {days} days")
+            add(26, f"closes in {days} days")
         else:
-            add(6, f"closes in {days} days")
+            add(12, f"closes in {days} days")
+    noticed = day(plant.get("notice_date"))
+    if noticed and 0 <= (today - noticed).days <= FRESH:
+        add(8, f"announced {(today - noticed).days} days ago")
     if plant["event"] == "closure":
         add(25, "full closure")
     elif plant["event"] == "upgrade":

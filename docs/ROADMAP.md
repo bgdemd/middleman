@@ -69,6 +69,9 @@ Top unfinished item first. One finished item per hourly run.
 - [x] The date machines must be out, read from the seller's reply and passed on
 - [x] Partners in the other lanes are asked for missing fee terms too
 - [x] Weekly report shows how far deals get, stage by stage
+- [x] Early closings first: auction firms already had 18 of 78 plants closed or closing within 30 days, and 1 of 39 closing later (2026-12-31)
+- [x] Factories on hold for "not yet" come back for another look
+- [ ] After 30 days: check the early-first ranking against new `sources` numbers and against real answers
 - [x] `export`: everyone written to, as a CSV for another CRM
 - [x] Contact finder and lead finder; found links stay listed until dealt with
 - [x] Contact finder also covers plants with only a web form: four companies moved from by-hand to automatic
