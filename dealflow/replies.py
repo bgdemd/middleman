@@ -12,7 +12,7 @@ except ImportError:
     EmailReplyParser = None
 
 OURS = re.compile(r"this is a business solicitation.*?(?:won't write again\.?|$)", re.I | re.S)
-QUOTED = re.compile(r"^(on .{5,200}wrote:|-+ ?original message ?-+|[*_ ]*from:[*_ ].+|_{10,}|>.*)$", re.I | re.M)
+QUOTED = re.compile(r"^(on .{5,200}wrote:|(?:am|le|el|il|op) .{5,200}(?:schrieb|écrit|escribió|ha scritto|schreef)\b.*:|-+ ?original message ?-+|[*_ ]*from:[*_ ].+|_{10,}|>.*)$", re.I | re.M)
 BOUNCE_FROM = re.compile(r"^(mailer-daemon|postmaster)@", re.I)
 DELAYED = re.compile(r"\b(delayed|will (?:retry|keep trying)|temporar)", re.I)
 AWAY = re.compile(r"out of (?:the )?office|automatic reply|auto-?reply|on (?:vacation|leave|pto)\b|away from (?:my|the) (?:desk|office)|(?:offices? (?:is|are|will be)|we are|we're|we will be) closed (?:for|until|through|from)\b[^\n]{0,80}(?:holiday|new year|christmas|re-?open|return)", re.I)
@@ -64,13 +64,27 @@ FOOTER = re.compile(r"^[^\n]*(?:intended (?:recipient|only for|solely for)|confi
                     r"^\W*(?:to|click here to|if you (?:wish|want|would like) to) unsubscribe|unsubscribe\W{0,3}\||\|\W{0,3}unsubscribe\b|manage (?:your )?(?:email )?preferences|view (?:this (?:email )?)?in (?:your )?browser)", re.I | re.M)
 
 
+# "CAUTION: this email came from outside the organization", added by the receiving company above the message.
+BANNER = re.compile(r"\A\W*(?:caution|external|warning|attention|notice)\b[^\n]*\b(?:outside|external|originated|unknown sender|links?|attachments?)\b[^\n]*\n+", re.I)
+MARK = re.compile(r"^\s*(?:>.*|on .{5,200}wrote:)\s*$", re.I | re.M)
+
+
+def _below(body):
+    """The words of someone who wrote under or between the quoted lines."""
+    text = MARK.sub("", re.sub(r"(?im)^(on [^\n]{5,150})\n(wrote:)", r"\1 \2", body))
+    return re.sub(r"\n{3,}", "\n\n", OURS.sub("", text)).strip()
+
+
 def own_words(body):
     """The reply without the quoted email under it, so our own opt-out line is never read as theirs."""
+    whole = body = BANNER.sub("", body.replace("\r\n", "\n").replace("\u2019", "'"))
     if EmailReplyParser:
         body = EmailReplyParser.parse_reply(body)
     body = OURS.sub("", body.replace("\u2019", "'"))
     hit = QUOTED.search(body)
     body = (body[:hit.start()] if hit else body).strip()
+    if not body and re.search(r"^>", whole, re.M):
+        body = _below(whole)
     foot = FOOTER.search(body)
     return body[:foot.start()].strip() or body if foot else body
 

@@ -91,7 +91,8 @@ def _without_ours(text, item):
         return text
     start = re.search(r"\s+".join(map(re.escape, ours[0].split()[:8])), text)
     before = re.sub(r"\s*Hello,?\s*$", "", text[:start.start()]) if start else ""
-    return before if before.strip(" >\n\t") else text
+    # Nothing of theirs above it: they wrote under or between our lines.
+    return before if own_words(before).strip(" >\n\t") else text
 
 
 def _row_for(thread, inbound, state):
