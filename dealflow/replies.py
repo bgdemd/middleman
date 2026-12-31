@@ -33,6 +33,15 @@ AUTO = re.compile(r"automat(?:ed|ic) (?:response|reply|message|e-?mail|acknowled
                   r"(?:respond|reply|get back|be in touch)[^.?\n]{0,30} within (?:\d+|one|two|three|a few|the next)[^.?\n]{0,20} ?(?:hour|day)", re.I)
 
 
+# "Not interested in an auction, but we'd sell directly" is an opening. "No thanks", "stop" and the like stay final whatever follows.
+SOFT = re.compile(r"(?:not|n't) (?:be )?interested|no longer interested|(?:have|has) no interest|we(?: wi|')ll pass\b", re.I)
+TURN = re.compile(r"\b(?:but(?!,? (?:thanks|thank you|good luck|best of|we appreciate|appreciate|i appreciate))|however|though|although|instead|unless)\b|\?|[\w.+-]+@[\w-]+\.\w", re.I)
+
+
+def _opening(text):
+    return bool(SOFT.search(text) and TURN.search(text) and not NO.search(SOFT.sub(" ", text)))
+
+
 # Legal and mailing-list footers. "Do not contact us" in one of these is the lawyer's text, not an answer to us.
 FOOTER = re.compile(r"^[^\n]*(?:intended (?:recipient|only for|solely for)|confidentiality (?:notice|note)|(?:e-?mail|message|communication|transmission)[^.\n]{0,80}(?:confidential|privileged)|"
                     r"^\W*(?:to|click here to|if you (?:wish|want|would like) to) unsubscribe|manage (?:your )?(?:email )?preferences|view (?:this (?:email )?)?in (?:your )?browser)", re.I | re.M)
@@ -56,7 +65,7 @@ def sort_reply(sender, subject, body):
     text = own_words(body)
     # A long or questioning "no" may still hold an opening or a referral, but an opt-out always counts.
     if NO.search(text) or ONLY.match(text):
-        return "no"
+        return "person" if _opening(text) else "no"
     if AWAY.search(subject) or AWAY.search(text[:300]):
         return "away"
     if AUTO.search(text) and "?" not in text:

@@ -142,3 +142,10 @@ def test_only_their_own_words_are_read():
         assert got["status"] == "replied" and "call" not in got["topics"] and "Could you pass" not in got["said"], tail
     assert go(s, msg("Please unsubscribe us.\n\n" + ours))[0]["p"]["status"] == "opted_out"
     assert go(s, msg("This email is spam, do not contact us."))[0]["p"]["status"] == "opted_out"
+
+
+def test_a_no_with_an_opening_goes_to_the_person():
+    for body in ("We're not interested in an auction, but would sell directly.", "Not interested right now, try Bob at bob@acme.com", "I have no interest in this. Who are you?"):
+        assert sort_reply("info@acme.com", "Re: Equipment", body) == "person", body
+    for body in ("We are not interested.", "No thanks, but good luck.", "We are not interested, but thanks for asking.", "Not interested, but thanks. Please do not email us.", "We'll pass."):
+        assert sort_reply("info@acme.com", "Re: Equipment", body) == "no", body
