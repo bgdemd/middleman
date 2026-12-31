@@ -72,3 +72,25 @@ def test_replies_must_be_read_before_follow_ups(tmp_path):
     assert not inbox.fresh(f, now)
     inbox.mark(f, now)
     assert inbox.fresh(f, now + dt.timedelta(hours=1)) and not inbox.fresh(f, now + dt.timedelta(hours=3))
+
+
+def test_turn_never_skips_a_step(tmp_path, capsys):
+    import json
+    import os
+    from argparse import Namespace
+    from dealflow import __main__ as cli
+    settings, state = tmp_path / "s.jsonl", tmp_path / "state.json"
+    rows = lambda on: settings.write_text("\n".join(json.dumps({"id": i, "version": 1, "data": d}) for i, d in (("auto", {"on": on}), ("me", {"name": "Pat Example", "address": "1 Main St, Town, MA 01000"}))))
+    ask = lambda: (cli.turn(Namespace(settings=settings, state=state, out=tmp_path / "out", today=dt.date(2027, 1, 5))), capsys.readouterr().out)[1]
+    rows(False)
+    assert ask().startswith("OFF")
+    rows(True)
+    assert "import-state" in ask()
+    state.write_text("{}")
+    assert "Gmail searches" in ask()
+    now = dt.datetime.now()
+    inbox.mark(state, now, True)
+    os.utime(state, (now.timestamp() - 60,) * 2)
+    assert "apply the changes" in ask()
+    inbox.mark(state, now)
+    assert "to send" in ask()

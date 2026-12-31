@@ -1,5 +1,7 @@
 import argparse
 import datetime as dt
+import contextlib
+import io
 import json
 import sys
 from email.utils import parseaddr
@@ -112,6 +114,31 @@ def send_list(a):
     for m in messages:
         print(f"{m['id']}  {m['to']}")
     return 0
+
+
+def turn(a):
+    """The hourly sending steps in order. Prints the one thing to do next, or the messages to send. Never skips a step."""
+    auto, me = (exported(a.settings).get(k, (0, {}))[1] for k in ("auto", "me"))
+    state, now = Path(a.state), dt.datetime.now()
+    if auto.get("on") is not True or not me.get("name"):
+        print("OFF: automatic sending is off or the name is missing. Send nothing")
+        return 0
+    if not state.exists() or now - dt.datetime.fromtimestamp(state.stat().st_mtime) > dt.timedelta(minutes=30):
+        print("NEXT: export the page's state and run import-state, then run this again")
+        return 1
+    if not inbox.fresh(state, now):
+        print("\n".join(["NEXT: run these Gmail searches, then inbox FILES (or inbox --none), then this again", *inbox.queries(json.loads(state.read_text()))]))
+        return 1
+    if inbox.unsaved(state):
+        print("NEXT: apply the changes inbox printed, export the page's state and run import-state, then run this again")
+        return 1
+    a.whole_day, a.data, a.first_run = False, ROOT / "data", False
+    with contextlib.redirect_stdout(io.StringIO()) as quiet:
+        bad = run(a)
+    if bad:
+        print("STOP: the queue has data problems. Fix them first\n" + "\n".join(x for x in quiet.getvalue().splitlines() if x.startswith("PROBLEM")))
+        return 1
+    return send_list(a)
 
 
 def auction_check(a):
@@ -299,6 +326,11 @@ def main():
     wl.add_argument("--limit", type=int, default=200)
     kn = sub.add_parser("known", help="is this company already in the system under another spelling?")
     kn.add_argument("names", nargs="+")
+    tu = sub.add_parser("turn", help="the hourly sending steps in order: says what to do next, or what to send")
+    tu.add_argument("settings")
+    tu.add_argument("--state", default=ROOT / "data" / "state.json")
+    tu.add_argument("--out", default=ROOT / "out")
+    tu.add_argument("--today", type=dt.date.fromisoformat, default=dt.datetime.now(ZoneInfo("America/New_York")).date())
     ib = sub.add_parser("inbox", help="the Gmail searches to run; with the threads they found, the changes to save")
     ib.add_argument("files", nargs="*", help="Gmail threads as JSON, as get_thread returns them")
     ib.add_argument("--none", action="store_true", help="every search was run and found nothing")
@@ -332,6 +364,8 @@ def main():
         return import_state(a)
     if a.cmd == "sync":
         return sync(a)
+    if a.cmd == "turn":
+        return turn(a)
     if a.cmd == "outbox":
         return send_list(a)
     if a.cmd == "auctions":
@@ -394,7 +428,7 @@ def main():
         print(json.dumps([{"op": "merge", "path": f"state/{k}", "data": v} for k, v in found.items()], indent=1))
         for x in look:
             print("LOOK " + x)
-        inbox.mark(Path(a.state), dt.datetime.now())
+        inbox.mark(Path(a.state), dt.datetime.now(), bool(found))
         return 0
     if a.cmd == "search":
         try:

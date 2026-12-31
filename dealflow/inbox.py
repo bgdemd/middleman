@@ -20,15 +20,21 @@ def _stamp(state_file):
     return state_file.with_name("inbox_read.txt")
 
 
-def mark(state_file, now):
-    _stamp(state_file).write_text(now.isoformat())
+def mark(state_file, now, changed=False):
+    _stamp(state_file).write_text(now.isoformat() + ("\nchanges" if changed else ""))
+
+
+def unsaved(state_file):
+    """Did the last reading change something that a fresh import hasn't picked up yet?"""
+    stamp = _stamp(state_file)
+    return "changes" in stamp.read_text() and state_file.stat().st_mtime < stamp.stat().st_mtime
 
 
 def fresh(state_file, now, hours=2):
     """Were replies read in the last few hours?"""
     try:
-        return dt.timedelta(0) <= now - dt.datetime.fromisoformat(_stamp(state_file).read_text().strip()) <= dt.timedelta(hours=hours)
-    except (OSError, ValueError):
+        return dt.timedelta(0) <= now - dt.datetime.fromisoformat(_stamp(state_file).read_text().split()[0]) <= dt.timedelta(hours=hours)
+    except (OSError, ValueError, IndexError):
         return False
 
 
