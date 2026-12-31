@@ -108,7 +108,7 @@ def _sent_after_all(thread, state):
 
 def changes(threads, state, today):
     """({state id: fields to merge}, [things to look at])."""
-    out, look, mail = {}, [], {}
+    out, look, mail, facts_for = {}, [], {}, {}
     for t in {t["id"]: t for t in threads}.values():
         if key := _sent_after_all(t, state):
             out[key] = {"status": "sent", "thread": t["id"]}
@@ -140,6 +140,15 @@ def changes(threads, state, today):
                 done["replied_on"] = (people[0].get("date") or "")[:10] if day((people[0].get("date") or "")[:10]) else str(today)
             if row.get("buyer_choices"):  # what they said earlier about the other buyers still holds
                 row["buyer_choices"] = {**(s.get("buyer_choices") or {}), **row["buyer_choices"]}
+            if key.startswith("names-") and item.get("parent") in state:
+                # Introductions read the equipment and contact from the seller's first row, so they belong there.
+                parent = state[item["parent"]]
+                for f in ("equipment", "contact"):
+                    if new_facts := row.pop(f, ""):
+                        if not parent.get(f):
+                            facts_for.setdefault(item["parent"], {})[f] = new_facts
+                        elif new_facts != parent[f]:
+                            look.append(f"{key}: sent another {'equipment list' if f == 'equipment' else 'contact'}: {new_facts!r}. Compare it with the one on {item['parent']} and update that row if it is newer")
             if s["status"] in ("agreed", "won"):
                 # Already agreed: keep that, show what they wrote, and fill in only what is still missing.
                 row = {"said": row["said"], **{f: row[f] for f in ("equipment", "contact") if row.get(f) and not s.get(f)}, **{f: row[f] for f in ("outcome", "outcome_words", "buyer_choices") if row.get(f)}}
@@ -160,4 +169,6 @@ def changes(threads, state, today):
             out[key] = {**seen, **({"away_until": str(back)} if back else {}), **back_to_sent}
         elif "auto" in names:  # a help desk's acknowledgement: remember it was read, change nothing else
             out[key] = {**seen, **back_to_sent}
+    for key, found in facts_for.items():
+        out[key] = {**found, **out.get(key, {})}  # what they wrote on that thread itself comes first
     return out, look

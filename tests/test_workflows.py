@@ -320,3 +320,22 @@ def test_left_out_buyer_is_never_introduced(leads):
     assert row["buyer_choices"] == {"king-surplus": "no", "liberty-machinery": "unclear"} and offered(row) == set()
     held = build(*leads, {**state, ask["id"]: row}, [], TODAY)[1]
     assert any("isn't clear" in h["reason"] for h in held)
+
+
+def test_list_sent_with_the_approval_goes_to_the_seller_row(leads):
+    from dealflow import inbox
+    from test_dealflow import JL, act
+    state = {**act(leads, JL, "agreed"), **act(leads, "terms-king", "agreed")}
+    ask = next(i for i in build(*leads, state, [], TODAY)[0] if i["id"].startswith("names-"))
+    state[ask["id"]] = {"status": "sent", "sent_on": str(TODAY), "thread": "t", "item": ask}
+    mail = [{"id": "t", "messages": [{"id": "m1", "labelIds": ["INBOX"], "sender": ask["to"], "subject": "Re: x", "date": "2026-12-28T10:00:00Z",
+                                      "plaintextBody": "Yes, go ahead.\n- 2015 Haas VF-2SS mill\nAnn decides: ann@plant.example"}]}]
+    out, look = inbox.changes(mail, state, TODAY)
+    assert "VF-2SS" in out[JL]["equipment"] and "ann@plant.example" in out[JL]["contact"] and "status" not in out[JL]
+    assert "equipment" not in out[ask["id"]] and "contact" not in out[ask["id"]]
+    merged = {k: {**s, **out.get(k, {})} for k, s in state.items()}
+    merged[ask["id"]]["status"] = "agreed"
+    assert any("VF-2SS" in i["body"] for i in build(*leads, merged, [], TODAY)[0] if i["kind"].startswith("introduction"))
+    state[JL]["equipment"] = "- 1 old press"
+    out, look = inbox.changes(mail, state, TODAY)
+    assert "equipment" not in out[JL] and any("another equipment list" in x for x in look)
