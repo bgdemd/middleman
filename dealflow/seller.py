@@ -4,6 +4,8 @@ The first answer to every seller asks for these three. Read from its saved words
 """
 import re
 
+from .answers import called
+
 PLAIN = {"first", "world", "liberty", "machine", "machinery", "manufacturing", "integrated", "proven", "national", "general", "sterling", "federal", "perfection", "superior", "universal", "master", "republic", "revelation"}
 NOT_TALKING = re.compile(r"\b(?:not|never|no|none|nobody)\b|n't\b", re.I)
 WISH = re.compile(r"\b(?:like|love|want|happy|prefer|willing|open|please|could you|can you)\b", re.I)
@@ -51,6 +53,22 @@ def talking_to(s, payers):
             if pattern and pattern.search(line):
                 out.setdefault(p["id"], line[:200])
     return out
+
+
+SOLD = re.compile(r"\b(?:sold|bought|purchased|took (?:it|them|everything|all of it))\b", re.I)
+STILL = re.compile(r"\b(?:not|never|nothing|none|unsold|until|if|when|once|hope|before)\b|n't\b", re.I)
+
+
+def report(said, named):
+    """What a seller answered about its introductions: {} or {"sold_to": buyer id, or "" when it's another firm or unclear, "sold_words": its sentence}."""
+    lines = [x for x in sentences(said.replace("\u2019", "'")) if SOLD.search(x) and not x.endswith("?") and not STILL.search(x[:SOLD.search(x).start()]) and not re.search(r"\bunsold|sold (?:nothing|none)", x, re.I)]
+    for line in lines:
+        for buyer, name in named.items():
+            if re.search(called(name), line, re.I):
+                return {"sold_to": buyer, "sold_words": line[:300]}
+    if lines and len(named) == 1 and re.search(r"\bthey\b[^.]{0,30}\b(?:bought|purchased|took)\b|\bsold\b[^.]{0,40}\bto them\b", lines[0], re.I):
+        return {"sold_to": next(iter(named)), "sold_words": lines[0][:300]}
+    return {"sold_to": "", "sold_words": lines[0][:300]} if lines else {}
 
 
 def claims(s):

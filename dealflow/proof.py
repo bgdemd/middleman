@@ -52,6 +52,11 @@ def build(state, key, payers=()):
             add(v.get("sent_on"), f"Wrote to {name}: {v['item'].get('subject', '')}")
             for on, said in _replies(v):
                 add(on, f"{name} wrote:", said)
+    for k, v in sorted(state.items()):
+        if k.startswith("asked-") and (v.get("item") or {}).get("parent") == seller_key and payer in (v["item"].get("buyer_names") or {}):
+            add(v.get("sent_on"), "Asked the seller how the introduction went")
+            for on, said in _replies(v):
+                add(on, "The seller wrote:", said)
     if s.get("sent_on"):
         add(s["sent_on"], f"Introduced {' and '.join(item['companies'])} to {name}, at {item.get('to') or 'its web form'}. Subject: {item.get('subject', '')}", item.get("body", ""))
     else:

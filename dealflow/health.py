@@ -30,7 +30,7 @@ def warnings(state, plants, today):
                 out.append((item.get("title", key), ["The seller hasn't said yes to the buyers yet, so no introduction can go out. Write to them in the same thread"]))
             if status != "replied":
                 continue
-        if status not in ("replied", "agreed") or not item or status == "agreed" and key.startswith(("status-", "overdue-", "credit-")):
+        if status not in ("replied", "agreed") or not item or status == "agreed" and key.startswith(("status-", "overdue-", "credit-", "asked-", "claim-")):
             continue
         found = []
         quiet = _since(s, today, "moved_on", "answered_on", "sent_on")
@@ -59,6 +59,11 @@ def warnings(state, plants, today):
                 found.append("Only one buyer has seen this deal")
         if key.startswith("lead-") and status == "agreed" and not s.get("sold_on") and not (state.get("terms-" + item.get("payer", "")) or {}).get("terms"):
             found.append("The buyer's fee terms aren't on file in their own words. Find them in the email thread before a sale closes")
+        if key.startswith("lead-") and not s.get("sold_on"):
+            for v in state.values():
+                if v.get("sold_to") and v["sold_to"] == item.get("payer") and (v.get("item") or {}).get("parent") == item.get("parent"):
+                    found.append(f"The seller says it sold to them: \"{v.get('sold_words', '')}\". Ask the buyer for the date and your fee")
+                    break
         if key.startswith("terms-") and status == "agreed" and s.get("terms") and not s.get("answered_on"):
             if gaps := fee_gaps(s["terms"] + "\n" + "\n".join(x.get("said", "") for x in s.get("log") or [])):
                 found.append("You accepted this buyer's terms, but it never stated " + ", ".join(gaps) + ". Ask before the first introduction")

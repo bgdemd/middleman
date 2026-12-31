@@ -126,6 +126,20 @@ def status_check(company, introduced):
             "If a purchase has closed, I'll send the invoice.") + SIGN + OPT_OUT
 
 
+def seller_check(buyers, introduced):
+    """Asks the seller how it went. A sale the buyer never reports shows up here."""
+    who = buyers[0] if len(buyers) == 1 else ", ".join(buyers[:-1]) + " and " + buyers[-1]
+    return "How did the introduction go?", (f"Hello,\n\nOn {introduced} I introduced you to {who}. Could you tell me how it went?\n\n"
+            f"1. Did {'they' if len(buyers) == 1 else 'each of them'} get in touch?\n2. Have you sold anything, and to whom?\n3. Is anything still for sale, so I can look for another buyer?\n\n"
+            "A line or two is enough. You still owe me nothing. I ask so my records match what the buyers tell me.") + SIGN + OPT_OUT
+
+
+def sale_claim(company, introduced):
+    """To a buyer, after the seller says it bought and the buyer hasn't said so."""
+    return f"Purchase from {company}"[:90], (f"Hello,\n\nOn {introduced} I introduced {company} to you under our finder's fee terms. I understand from them that you have bought equipment. Is that right?\n\n"
+            "If so, please send me the purchase date, what the fee is calculated on, and the amount, and I'll send the invoice. If I have it wrong, just tell me where it stands.") + SIGN + OPT_OUT
+
+
 def fee_reminder(company, fee, due):
     return f"Finder's fee for {company}"[:90], (f"Hello,\n\nMy records show a finder's fee of ${fee:,.2f} for the introduction to {company}, due on {due:%B} {due.day}, {due.year}. "
             "I haven't recorded a payment.\n\nCould you tell me when it will go out? If it was already paid, please send the date and I'll check on my side. "

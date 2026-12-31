@@ -360,6 +360,17 @@ def draft_answer(body, item, sender="", today=None, earlier=""):
         return out
     kind = item.get("kind", "")
     seller = kind.startswith("plant")
+    if (item.get("id") or "").startswith("asked-"):  # the seller, about the buyers it met
+        from .seller import report
+        names = item.get("buyer_names") or {}
+        found = report(said, names)
+        out.update(found)
+        who = names.get(found.get("sold_to"))
+        out["note"] = (f"They say they sold to {who}. A message asking {who} for the date and the fee comes with the next daily run." if who else
+                       "They report a sale, but not clearly to a buyer you introduced. Read it, and if it was one, ask that buyer for the fee." if found else "Read what they say about the buyers.")
+        if found and "?" not in text and not HAND.search(text):
+            out.update(topics=["sold"], answer=f"Hello,\n\nThank you for telling me, and I'm glad it moved. If anything else comes up for sale, you're welcome to reply here.\n\n{NAME}\n{ADDRESS}")
+        return out
     if kind.startswith("introduction"):
         how, words = outcome(text)
         if how:

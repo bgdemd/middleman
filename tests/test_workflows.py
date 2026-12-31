@@ -777,3 +777,39 @@ def test_leases_and_photos_reach_the_buyer():
     body = buyer_lead({}, [plant], "a@acme.example", "- Haas", "Jo", None, claims(s), photos(s))[1]
     assert "in the seller's words: The Haas is leased from DLL." in body and "Photos from the seller: https://www.dropbox.com" in body
     assert "Leases" not in buyer_lead({}, [plant], "a@acme.example")[1]
+
+
+def test_the_seller_reveals_a_sale_the_buyer_never_reported(leads):
+    from dealflow import proof
+    from dealflow.answers import draft_answer
+    from dealflow.health import warnings
+    from dealflow.inbox import changes
+    from dealflow.seller import report
+    king = next(p for p in leads[1] if p["name"].startswith("King"))
+    state = act(leads, JL, "agreed")
+    lead = {"id": f"lead-{king['id']}-{JL}", "kind": "introduction", "title": "Introduce JL to King Surplus", "to": king["email"], "phone": "", "source": "https://x.example", "plants": state[JL]["item"]["plants"],
+            "companies": state[JL]["item"]["companies"], "payer": king["id"], "parent": JL, "body": "b", "subject": "s"}
+    state[lead["id"]] = {"status": "agreed", "sent_on": str(TODAY), "item": lead}
+    on = lambda n: ids(build(*leads, state, [], TODAY + dt.timedelta(days=n))[0])
+    key = f"asked-1-{JL}"
+    assert key not in on(27)
+    ask = on(28)[key]
+    assert ask["to"] == state[JL]["item"]["to"] and "introduced you to King Surplus" in ask["body"]
+    me, auto = {"name": "Pat Example", "address": "1 Main St, Town, PA 10000"}, {"on": True}
+    assert outbox([{**ask}], state, me, auto, [], TODAY + dt.timedelta(days=28))[0] == []  # the person sends it
+    then = TODAY + dt.timedelta(days=28)
+    state[key] = {"status": "sent", "sent_on": str(then), "thread": "t9", "item": ask}
+    mail = [{"id": "t9", "messages": [{"id": "m9", "sender": ask["to"], "date": "2027-01-27", "subject": "Re: x", "plaintextBody": "King bought the two presses last week. Thanks!"}]}]
+    got, _ = changes(mail, state, then + dt.timedelta(days=2))
+    assert got[key]["sold_to"] == king["id"] and "comes with the next daily run" in got[key]["note"]
+    state[key].update(got[key])
+    claim = on(31)[f"claim-{lead['id']}"]
+    assert claim["to"] == king["email"] and "bought equipment" in claim["body"] and f"asked-2-{JL}" not in on(85)
+    assert any("says it sold to them" in w for _, ws in warnings(state, leads[0], then) for w in ws)
+    assert "King bought the two presses" in proof.build(state, lead["id"], leads[1])
+    state[lead["id"]]["sold_on"] = str(then)
+    assert f"claim-{lead['id']}" not in on(31)
+    named = {"king": "King Surplus", "mfo": "Machine Factory Outlet Inc. (MFO)"}
+    assert report("We haven't sold anything. Did King buy?", named) == {} and report("Sold it all to a local shop.", named)["sold_to"] == ""
+    assert report("They bought the lathe", {"king": "King Surplus"})["sold_to"] == "king" and report("They bought the lathe", named)["sold_to"] == ""
+    assert not draft_answer("Nobody has called us yet.", ask)["answer"]

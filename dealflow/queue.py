@@ -19,6 +19,7 @@ DAILY_TOTAL = 25         # across all lanes, so a personal Gmail account is not 
 DAILY_FORMS = 5          # closing plants reachable only by web form; each takes a minute by hand
 STALE_DAYS = 45          # a source page read longer ago than this is read again before anyone is emailed
 CREDIT_DAYS = 5          # after an introduction the buyer never confirmed
+ASK_SELLER_DAYS = (28, 80)  # after the first introduction, when the seller is asked the same
 STATUS_DAYS = (21, 45, 90)  # after an introduction, when the buyer is asked how it went
 LISTING_DAYS = 10        # a property listing read longer ago than this is checked again before anyone is emailed
 FOLLOW_UP_DAYS = 7       # one follow-up, then stop
@@ -331,6 +332,30 @@ def build(plants, payers, state, suppressed, today, lane_items=()):
             add(item["kind"], f"status-{n}-{key}", f"Ask how it went: {item['title']}", item["to"], item["phone"], 190,
                 [f"Introduced {(today - sent).days} days ago and no fee recorded", "Buyers don't always report a sale"], subject, body, item["source"],
                 item["plants"], item["companies"], payer=item.get("payer", ""), machinery=item.get("machinery", []))
+
+    for key, s in acted.items():  # the seller's side of the same question
+        item = s.get("item") or {}
+        met = {k: v for k, v in acted.items() if k.startswith("lead-") and (v.get("item") or {}).get("parent") == key and v["status"] in ("sent", "replied", "agreed") and day(v.get("sent_on"))}
+        told = {k: v for k, v in acted.items() if k.startswith("asked-") and (v.get("item") or {}).get("parent") == key}
+        bought = {v["sold_to"] for v in told.values() if v.get("sold_to")}
+        for k, v in met.items():
+            if v["item"].get("payer") in bought and not v.get("sold_on") and not money.amount(v.get("fee")) and not block.blocks(v["item"]):
+                sent, it = day(v["sent_on"]), v["item"]
+                subject, body = drafts.sale_claim(" and ".join(it["companies"]), f"{sent:%B} {sent.day}")
+                words = next(x["sold_words"] for x in told.values() if x.get("sold_to") == it["payer"])
+                add(it["kind"], f"claim-{k}", f"Ask for your fee: {it['title']}", it["to"], it["phone"], 292, [f"The seller says it sold to them: \"{words}\"", "The buyer hasn't reported it"], subject, body, it["source"],
+                    it["plants"], it["companies"], payer=it["payer"], machinery=it.get("machinery", []))
+        seller = s.get("reply_to") or item.get("to")
+        open_ = {k: v for k, v in met.items() if not v.get("sold_on")}
+        if not open_ or not seller or any("sold_words" in v for v in told.values()) or block.blocks({**item, "to": seller}) or block.blocks(item):
+            continue
+        first_on = min(day(v["sent_on"]) for v in open_.values())
+        n = sum((today - first_on).days >= d for d in ASK_SELLER_DAYS)
+        names = {v["item"]["payer"]: on_file[v["item"]["payer"]]["name"] for v in open_.values() if v["item"].get("payer") in on_file}
+        if n and names and str(today) > (s.get("away_until") or ""):
+            subject, body = drafts.seller_check(list(names.values()), f"{first_on:%B} {first_on.day}")
+            add("introduction", f"asked-{n}-{key}", f"Ask the seller how it went: {item['title']}", seller, "", 188, [f"Introduced {(today - first_on).days} days ago and no sale recorded", "Buyers don't always report a sale, and the seller knows"],
+                subject, body, item["source"], item["plants"], item["companies"], parent=key, buyer_names=names)
 
     for row in money.ledger(state, today):
         n = money.reminder(row, today)
