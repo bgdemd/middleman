@@ -459,7 +459,7 @@ def main():
     g = sub.add_parser("agreement")
     g.add_argument("finder")
     g.add_argument("buyer")
-    g.add_argument("--rate", default="", help="the fee this buyer agreed to in writing, such as '5% of the price it pays the owner'")
+    g.add_argument("--rate", default="", help="the fee this buyer agreed to in writing, such as '5%% of the price it pays the owner'")
     v = sub.add_parser("invoice")
     for name in ("number", "finder", "buyer", "lead"):
         v.add_argument(name)
