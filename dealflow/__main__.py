@@ -25,6 +25,7 @@ def saved_state(path):
     return json.loads(Path(path).read_text())
 
 
+CLEARED_DAYS = 45
 GONE_DAYS = 120  # a first email about machinery that left long ago only wastes everyone's time
 
 
@@ -162,14 +163,20 @@ def auction_check(a):
     recent = str(a.today - dt.timedelta(days=7))
     plants = [p for p in plants if seen.get(p["id"], "") <= recent][:a.limit]
     found, failed = auctions.check(plants)
+    cleared_log = ROOT / "data" / "auction_cleared.json"  # pages opened and found harmless, asked about again after CLEARED_DAYS because lists change
+    cleared = json.loads(cleared_log.read_text()) if cleared_log.exists() else {}
+    for k in a.looked:
+        cleared.setdefault(k, {}).update({url: str(a.today) for _, url in found.get(k, [])})
     if a.looked:
-        found = {k: v for k, v in found.items() if k not in a.looked}
+        cleared_log.write_text(json.dumps(cleared, indent=1, sort_keys=True) + "\n")
+    still = str(a.today - dt.timedelta(days=CLEARED_DAYS))
+    found = {k: new for k, v in found.items() if (new := [x for x in v if cleared.get(k, {}).get(x[1], "") <= still])}
     seen.update({p["id"]: str(a.today) for p in plants if p["id"] not in found and p["id"] not in failed})
     log.write_text(json.dumps(seen, indent=1, sort_keys=True) + "\n")
     print(f"{len(plants)} plants checked, {len(found)} with a possible sale, {len(failed)} not checked")
     for pid, h in found.items():
         print(f"LOOK {pid}")
-        for title, url in h[:4]:
+        for title, url in h:
             print(f"     {title[:110]} | {url}")
     for pid, e in failed.items():
         print(f"NOT CHECKED {pid}: {e}")
