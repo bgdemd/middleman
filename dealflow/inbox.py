@@ -9,6 +9,7 @@ import re
 from email.utils import parseaddr
 
 from . import answers
+from .data import day
 from .replies import BOUNCE_FROM, back_on, own_words, sort_reply
 
 OPEN = ("sent", "replied", "agreed", "won", "check", "sending")
@@ -123,9 +124,11 @@ def changes(threads, state, today):
         if people:
             body = "\n\n".join(own_words(m.get("plaintextBody", "")) for m in people)
             row = reply_row(people[-1].get("sender", ""), body, item, today)
+            if not s.get("replied_on"):  # the first answer, for the buyers' answer times
+                done["replied_on"] = (people[0].get("date") or "")[:10] if day((people[0].get("date") or "")[:10]) else str(today)
             if s["status"] in ("agreed", "won"):
                 # Already agreed: keep that, show what they wrote, and fill in only what is still missing.
-                row = {"said": row["said"], **{f: row[f] for f in ("equipment", "contact") if row.get(f) and not s.get(f)}}
+                row = {"said": row["said"], **{f: row[f] for f in ("equipment", "contact") if row.get(f) and not s.get(f)}, **{f: row[f] for f in ("outcome", "outcome_words") if row.get(f)}}
                 look.append(f"{key}: wrote again after agreeing. Read it")
             elif not row["answer"]:
                 look.append(f"{key}: no prepared answer. {row['note'] or 'Write one in the same style'}")

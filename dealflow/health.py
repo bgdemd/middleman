@@ -1,0 +1,52 @@
+"""Warnings on open deals, like Gong's deal monitor: what is stuck, and the one thing that would move it."""
+import datetime as dt
+
+from .answers import missing
+from .data import day
+
+UNANSWERED, STALLED, CLOSING_SOON, ONE_BUYER = 2, 14, 21, 14
+
+
+def _since(s, today, *fields):
+    days = [d for f in fields if (d := day(s.get(f)))]
+    return (today - max(days)).days if days else None
+
+
+def introductions(state, seller_key):
+    """Introduction rows for one seller. Registering a lead without naming the company is not an introduction yet."""
+    return {k: s for k, s in state.items() if k.startswith("lead-") and k.endswith("-" + seller_key) and s.get("status") not in ("skipped", "ready")}
+
+
+def warnings(state, plants, today):
+    """[(title, [warnings])] for every open deal that has one, most warnings first."""
+    closing = {p["id"]: p["closing_date"] for p in plants}
+    terms = [s for k, s in state.items() if k.startswith("terms-") and s.get("status") == "agreed"]
+    out = []
+    for key, s in state.items():
+        item, status = s.get("item") or {}, s.get("status")
+        if status not in ("replied", "agreed") or not item or status == "agreed" and key.startswith(("status-", "overdue-")):
+            continue
+        found = []
+        quiet = _since(s, today, "moved_on", "answered_on", "sent_on")
+        if day(s.get("later_until")) and day(s["later_until"]) > today:
+            continue  # they asked for time
+        if status == "replied" and not s.get("answered_on") and (quiet or 0) >= UNANSWERED:
+            found.append(f"They wrote {quiet} days ago and nobody has answered. " + ("The prepared answer is on Finder desk." if s.get("answer") else "It needs an answer written by hand."))
+        elif quiet is not None and quiet >= STALLED and not (key.startswith("lead-") or key.startswith("terms-") and status == "agreed"):
+            found.append(f"Nothing has happened for {quiet} days")
+        if item.get("kind", "").startswith("plant") and status == "agreed":
+            intros = introductions(state, key)
+            if not intros:
+                found.append("The seller said yes but no buyer has been introduced. " + ("No buyer has confirmed terms yet." if not terms else "Look for the introduction on Finder desk."))
+                if gaps := missing(s.get("equipment", ""), s.get("contact", ""), s.get("said", "")):
+                    found.append("Still missing from the seller: " + ", ".join(gaps))
+                ends = [closing[p] for p in item.get("plants", []) if closing.get(p)]
+                if ends and 0 <= (min(ends) - today).days <= CLOSING_SOON:
+                    found.append(f"The plant closes in {(min(ends) - today).days} days")
+            elif len(intros) == 1 and (_since(next(iter(intros.values())), today, "sent_on") or 0) >= ONE_BUYER and next(iter(intros.values()))["status"] != "won":
+                found.append("Only one buyer has seen this deal")
+        if key.startswith("lead-") and status == "agreed" and not s.get("sold_on") and not (state.get("terms-" + item.get("payer", "")) or {}).get("terms"):
+            found.append("The buyer's fee terms aren't on file in their own words. Find them in the email thread before a sale closes")
+        if found:
+            out.append((item.get("title", key), found))
+    return sorted(out, key=lambda x: (-len(x[1]), x[0]))

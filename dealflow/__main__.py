@@ -8,7 +8,7 @@ from email.utils import parseaddr
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from . import answers, attachments, auctions, contacts, fees, inbox, leads, money, names, paperwork, reader, spam, terms, warnlists
+from . import answers, attachments, auctions, contacts, fees, health, inbox, leads, money, names, paperwork, reader, spam, terms, warnlists
 from .data import load
 from .history import history
 from .lanes import load_lanes
@@ -327,6 +327,8 @@ def main():
     wl.add_argument("--limit", type=int, default=200)
     kn = sub.add_parser("known", help="is this company already in the system under another spelling?")
     kn.add_argument("names", nargs="+")
+    de = sub.add_parser("deals", help="open deals that are stuck, and why")
+    de.add_argument("--state", default=ROOT / "data" / "state.json")
     mo = sub.add_parser("money", help="fees owed, overdue and paid, and each buyer's record")
     mo.add_argument("--state", default=ROOT / "data" / "state.json")
     hi = sub.add_parser("history", help="everything on file about a company: leads, emails, replies")
@@ -382,6 +384,15 @@ def main():
         for n in a.names:
             near = names.maybe(n, have)
             print(f"{n}: {'; '.join(names.known(n, have)) or ('check, it may be ' + '; '.join(near) if near else 'new')}")
+        return 0
+    if a.cmd == "deals":
+        if not Path(a.state).exists():
+            sys.exit(f"{a.state} is missing. Run import-state first.")
+        found = health.warnings(json.loads(Path(a.state).read_text()), load(ROOT / "data")[0], dt.datetime.now(ZoneInfo("America/New_York")).date())
+        for title, lines in found:
+            print("\n".join([title, *("  " + x for x in lines)]))
+        if not found:
+            print("No open deal needs attention")
         return 0
     if a.cmd == "money":
         if not Path(a.state).exists():

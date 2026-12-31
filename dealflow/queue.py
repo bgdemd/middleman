@@ -10,6 +10,7 @@ from collections import defaultdict
 from urllib.parse import urlparse
 
 from . import drafts, fees, money, value
+from .answers import missing
 from .data import EMAIL, day, slug, usable_email
 from .match import buyers_for, fits, score, usable
 
@@ -213,6 +214,8 @@ def build(plants, payers, state, suppressed, today, lane_items=()):
                 if said := (state.get("terms-" + p["id"], {}).get("terms") or "").strip():
                     warn = [f"Their terms, in their words: {said}", *warn]
                 rank = 200 + min(guess // 1000, 99)  # the buyer likely to pay most comes first
+                if gaps := missing(s.get("equipment") or "", s.get("contact") or "", s.get("said") or ""):
+                    warn = [*warn, "The buyer will ask for: " + ", ".join(gaps)]
                 reg = f"register-{p['id']}-{key}"
                 if p["rules"].get("register_first") and state.get(reg, {}).get("status") != "agreed":
                     subject, body = drafts.register_lead(p, group, s.get("equipment") or "")
@@ -231,6 +234,8 @@ def build(plants, payers, state, suppressed, today, lane_items=()):
             continue
         sent = dt.date.fromisoformat(s["sent_on"])
         n = sum((today - sent).days >= d for d in STATUS_DAYS)
+        if s.get("outcome") or any(state.get(f"status-{x}-{key}", {}).get("outcome") for x in range(1, len(STATUS_DAYS) + 1)):
+            continue  # they already said how it went
         if n:
             subject, body = drafts.status_check(" and ".join(item["companies"]), f"{sent:%B} {sent.day}")
             add(item["kind"], f"status-{n}-{key}", f"Ask how it went: {item['title']}", item["to"], item["phone"], 190,

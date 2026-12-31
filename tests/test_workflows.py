@@ -120,3 +120,45 @@ def test_mistyped_dates_do_not_stop_a_run(leads):
     plants, payers = leads
     _, held = build([{**p, "checked_at": "2026-12-2x"} for p in plants], payers, {}, [], TODAY)
     assert any("read it again" in h["reason"] for h in held)
+
+
+def test_seller_is_asked_only_for_what_is_missing():
+    from dealflow.answers import draft_answer, missing
+    item = {"kind": "plant_email", "to": "info@plant.example"}
+    a = draft_answer("Yes, we are selling.\n- 2015 Haas VF-2SS mill\n- 2012 Mazak lathe\nBoth run in good condition. Photos attached.", item, today=TODAY)["answer"]
+    assert "could you also send me" in a and "1. The name and email" in a and "must be out" in a and "photos" not in a and "still run" not in a and "serial number" not in a
+    assert "A rough list" in draft_answer("Yes, interested.", item, today=TODAY)["answer"]
+    assert missing("- 2015 Haas VF-2SS", "jane@x.example", "It runs, photos attached, must be out by May, nothing leased") == []
+    assert missing("", "", "")[0] == "the equipment list"
+
+
+def test_buyer_outcome_is_read_and_stops_further_questions(leads):
+    from dealflow import money
+    from dealflow.answers import draft_answer, outcome
+    assert outcome("We bought the two mills on May 3.")[0] == "sold"
+    assert outcome("We passed, the presses were too old.") == ("passed", "We passed, the presses were too old.")
+    for text in ("We haven't bought anything yet.", "I'll let you know once we have closed.", "Did the deal close?", "Still talking."):
+        assert outcome(text)[0] == "", text
+    lead = {"kind": "introduction", "title": "Introduce X to B", "to": "a@b.example", "phone": "", "source": "https://x.example", "plants": ["x"], "companies": ["X Foods"], "payer": "b"}
+    assert "Enter the fee" in draft_answer("We bought it for $90,000. Send your invoice.", lead)["note"]
+    d = draft_answer("We passed, the presses were too old.", lead)
+    assert d["outcome"] == "passed" and "Thank you for telling me" in d["answer"]
+    state = {"lead-b-x": {"status": "agreed", "sent_on": "2026-11-01", "replied_on": "2026-11-04", "item": lead},
+             "status-1-lead-b-x": {"status": "replied", "sent_on": "2026-11-25", "replied_on": "2026-11-30", "outcome": "passed", "outcome_words": d["outcome_words"], "item": lead}}
+    assert not [i for i in build(*leads, state, [], TODAY)[0] if i["id"].startswith("status-")]
+    text = money.summary(state, TODAY)
+    assert "too old" in text and "(2 answers)" in text and "The buyer passed: 1" in text
+
+
+def test_stuck_deals_say_what_would_move_them(leads):
+    from dealflow.health import warnings
+    p = next(p for p in leads[0] if p["closing_date"])
+    item = {"kind": "plant_email", "title": "Plant X", "to": "a@x.example", "plants": [p["id"]], "companies": ["X"]}
+    today = p["closing_date"] - dt.timedelta(days=5)
+    state = {"plant-x": {"status": "agreed", "sent_on": str(today - dt.timedelta(days=20)), "moved_on": str(today), "item": item}}
+    lines = dict(warnings(state, leads[0], today))["Plant X"]
+    assert any("No buyer has confirmed terms" in x for x in lines) and any("closes in 5 days" in x for x in lines) and any("equipment list" in x for x in lines)
+    state = {"plant-x": {"status": "replied", "moved_on": "2026-12-20", "answer": "Hi", "item": item}}
+    assert "nobody has answered" in warnings(state, [], TODAY)[0][1][0]
+    state["plant-x"]["later_until"] = "2027-03-01"
+    assert warnings(state, [], TODAY) == []

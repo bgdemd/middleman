@@ -82,6 +82,58 @@ def stated_terms(said):
     return "\n".join(dict.fromkeys(x for x in parts if RATE.search(x) and not x.endswith("?")))[:800]
 
 
+GAPS = [  # (short name, what shows it is already answered, the question)
+    ("the person who decides", r"\bi(?:'m| am) (?:the|in charge|responsible|handling)|\bi handle\b|\b(?:contact|decision|decides?|owner|manager)\b[^\n]*@", "The name and email of the person who decides on the equipment"),
+    ("years or serial numbers", None, "The year or serial number of the machines that don't have one in your list"),
+    ("whether it runs", r"\b(?:runs|running|operational|working (?:order|condition)|in (?:good|fair|poor|excellent) (?:shape|condition|order)|under power|not working|down)\b", "Whether the machines still run"),
+    ("photos", r"\b(?:photos?|pictures?|images?)\b", "Any photos you already have"),
+    ("the date it must be out", r"\b(?:out|removed|gone|vacate\w*|cleared) (?:of [\w ]{1,20} )?by\b|\bdeadline\b|\bmust be out\b|\blease (?:ends|is up|expires)", "The date it must be out of the building"),
+    ("leases or loans", r"\b(?:leased|loans?|liens?|financed|own(?:ed)? (?:it |them |everything )?outright|free and clear|paid off)\b", "Whether any of it is leased or has a loan against it"),
+]
+
+
+def missing(equipment, contact, said, questions=False):
+    """What a buyer will ask that the seller hasn't said yet. Marketplaces score listings the same way."""
+    text = f"{equipment}\n{said}".replace("\u2019", "'")
+    rows = [x for x in (equipment or "").splitlines() if x.strip()]
+    out = [] if rows else [("the equipment list", "A rough list: machine, make, model, year if known, and whether it still runs")]
+    for name, pattern, question in GAPS:
+        if name.startswith("years"):
+            have = not rows or all(YEAR.search(x) or re.search(r"\bs/?n\b|serial", x, re.I) for x in rows)
+        else:
+            have = bool(re.search(pattern, text, re.I)) or (name == "the person who decides" and bool(contact))
+        if not have:
+            out.append((name, question))
+    return [q if questions else n for n, q in out]
+
+
+def ask_for_rest(said, to=""):
+    """The full list of questions, or only the ones a seller who already sent a list hasn't answered."""
+    got = facts(said, to)
+    if not got.get("equipment"):
+        return LIST
+    rest = missing(got["equipment"], got.get("contact", ""), said, questions=True)
+    tail = LIST.split("\n\n")[-1]
+    if not rest:
+        return "Thank you for the list. That's everything I need for now.\n\n" + tail
+    return "Thank you for the list. To introduce you properly, could you also send me:\n\n" + "\n".join(f"{n}. {q}" for n, q in enumerate(rest, 1)) + "\n\n" + tail
+
+
+SOLD = re.compile(r"\bwe (?:have |'ve )?(?:bought|purchased|acquired|closed)\b|\b(?:deal|purchase|sale) (?:has |is |was )?(?:closed|done|completed?|gone through)\b", re.I)
+PASSED = re.compile(r"\bpass(?:ed|ing)?\b|\b(?:too (?:old|far|small|big|expensive|high)|not a (?:good )?fit|couldn't agree|could not agree|didn't work out|did not work out|decided against|sold (?:it )?(?:to|elsewhere))\b", re.I)
+
+
+def outcome(said):
+    """("sold" | "passed" | "", their sentence) from a buyer answering how an introduction went."""
+    parts = [x.strip() for x in re.split(r"(?<=[.!?;])\s+|\n+", said.replace("\u2019", "'")) if x.strip()]
+    for kind, pattern in (("sold", SOLD), ("passed", PASSED)):
+        for x in parts:
+            hit = pattern.search(x)
+            if hit and not x.endswith("?") and not re.search(r"\b(?:not|n't|never|once|if|when|until|before|hope)\b[^.]{0,30}$", x[:hit.start()], re.I) and not re.search(r"n't\b[^.]{0,20}$", x[:hit.start()]):
+                return kind, x[:300]
+    return "", ""
+
+
 POINTER = re.compile(r"\b(?:contact|reach(?: out)?|e-?mail|write|speak|talk|get in touch|connect|forward\w*|cc'?(?:ed|ing)?|copy(?:ing)?|copied|handle[sd]?|handling|in charge|responsible|right person|best person|oversees?)\b", re.I)
 
 
@@ -113,6 +165,17 @@ def draft_answer(body, item, sender="", today=None):
     out = {"said": said[:1500], "topics": [], "answer": "", "note": ""}
     kind = item.get("kind", "")
     seller = kind.startswith("plant")
+    if kind.startswith("introduction"):
+        how, words = outcome(text)
+        if how:
+            out.update(topics=[how], outcome=how, outcome_words=words)
+        if how == "sold":
+            out["note"] = "They report a sale. Enter the fee and sale date on the introduction, then send the invoice."
+            return out
+        if how == "passed" and not HAND.search(text):
+            out["note"] = "They passed on this one. Their reason is kept, so later leads can fit them better."
+            out["answer"] = f"Hello,\n\nThank you for telling me. That helps me send you better leads. I'll be in touch when I have one that fits.\n\n{NAME}\n{ADDRESS}"
+            return out
     if HAND.search(text):
         out["note"] = "They mention paperwork, a signature, or tax or bank details, so this one is yours to answer."
         return out
@@ -149,7 +212,7 @@ def draft_answer(body, item, sender="", today=None):
     if seller and not when and "handled" not in out["topics"] and (parts or YES.search(text)):
         if YES.search(text):
             out["topics"].append("yes")
-        parts.append(LIST)
+        parts.append(ask_for_rest(said, item.get("to", "")))
     if others:
         out["note"] = f"They gave another contact: {others[0]}. Check who should get the answer."
     if not parts:

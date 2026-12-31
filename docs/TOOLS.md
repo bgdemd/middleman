@@ -46,6 +46,8 @@ Star counts are from public trackers read on 2026-12-30.
 | Old data refreshed before use | [Apollo](https://www.apollo.io/product/enrichment-job-change-alerts) | 45-day hold in `queue.py` |
 | Track what became of each introduction | [Axial](https://guide.axial.net/articles/how-do-i-market-a-deal-on-axial/) | `status_check`, 21, 45 and 90 days |
 | Expected and overdue fees | [Pipedrive forecast](https://support.pipedrive.com/en/article/probability-in-pipedrive), commission trackers | `money`. No win percentages: there is no history to base them on yet |
+| Warnings on open deals: no activity, stalled, too few contacts | [Gong](https://help.gong.io/docs/understanding-ai-deal-monitor) | `deals` |
+| Listing details that attract buyers: year, maker, model, condition | [Machinio](https://www.machinio.com/blog/optimizing-your-listings-the-basics) | `missing`: asks the seller only for what is left |
 | Results by campaign | all | Finder desk, Results |
 | A/B subject lines | all | Not built. Smartlead advises 200 sends before judging, which is weeks away at 10 to 25 a day. |
 | Open and click tracking | all | Left out on purpose. It needs hidden images or rewritten links, which hurt delivery. |

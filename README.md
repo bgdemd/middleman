@@ -15,6 +15,7 @@ Finds US factories that are closing, pairs them with machinery buyers that publi
     python3 -m dealflow warn wi              # new rows on state closing-notice lists (pip install warn-scraper)
     python3 -m dealflow known "Acme Inc"     # already in the system under another spelling?
     python3 -m dealflow history "Acme Inc"   # everything on file: leads, emails, replies
+    python3 -m dealflow deals                # open deals that are stuck, and what would move them
     python3 -m dealflow money                # fees owed, overdue and paid, and each buyer's record
     python3 -m dealflow auctions             # is any queued plant already being auctioned?
     python3 -m dealflow read URL             # whole page as text; `search "words"` searches the web
@@ -52,6 +53,7 @@ Runs on the standard library. `pip install -r requirements.txt` adds better repl
 11. A plant whose source was read more than 45 days ago is held until someone reads the page again and updates `checked_at`.
 12. 21, 45 and 90 days after a credited introduction with no fee recorded, `run` queues an email asking the buyer how it went. The person sends it.
 13. When a buyer reports a sale, put `fee` (dollars) and `sold_on` (YYYY-MM-DD) on that introduction's state row. `money` then tracks the due date from the buyer's own stated terms (30 days if none), and `run` queues a reminder 3, 14 and 30 days after it passes. The person sends it.
+14. Each working day after `import-state`, run `python3 -m dealflow deals` and act on what it lists where you can: write missing answers, find another buyer, look up a buyer's terms in its thread.
 
 ## Rules built in
 Real name, postal address, solicitation notice and opt-out in every email. Opt-outs are permanent and cover the whole company. No phone calls, ever. Automatic sending: ten a day for the first three sending days, then 25, on working days only; it stops after three bounced or unclear sends in a week. Twenty emails per lane a day, 25 in total, and five factory web forms. Items marked `low` (can't reach $5,000) go last and are not sent unless ticked. One follow-up. Buyers never see a plant's name until the seller agrees and the buyer confirms terms. No press inboxes. Text that claims a buyer, promises a result or fakes urgency is blocked.
