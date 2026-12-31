@@ -1,4 +1,8 @@
 {
+ "https://approjects-warn-act-notices.static.hf.space/industry/manufacturing.html": {
+  "found": "2026-12-30",
+  "title": "US Factory & Plant Closings \u2014 manufacturing layoffs from the WARN Act filings, rebuilt daily"
+ },
  "https://fox4kc.com/news/conagra-to-close-missouri-plant-cut-more-than-400-jobs/": {
   "found": "2026-12-30",
   "title": "Conagra to close Macon MO plant, 442 jobs, Jan 15 2027 (contact form only: conagrabrands.com/contact-us)"
@@ -27,6 +31,16 @@
   "done": true,
   "found": "2026-12-30",
   "title": "https://tctranscontinental.com/en-ca/company-overview/news-room/press-releases/optimization-of-tc-transcontinentals-printing-network"
+ },
+ "https://whatnow.com/detroit/local-news/a-major-automotive-supplier-is-closing-its-detroit-facility-affecting-more-than-100-employees/": {
+  "done": true,
+  "found": "2026-12-30",
+  "title": "A Major Automotive Supplier Is Closing Its Detroit Facility, Affecting More Than 100 Employees | Whatnow"
+ },
+ "https://whatnow.com/news/local-news/printing-technology-manufacturer-near-buffalo-set-to-close-affecting-199-employees/": {
+  "done": true,
+  "found": "2026-12-30",
+  "title": "Printing Technology Manufacturer Near Buffalo Set to Close, Affecting 199 Employees | Whatnow"
  },
  "https://www.al.com/business/2026/07/chemical-manufacturer-to-cutback-alabama-operations-laying-off-80.html": {
   "done": true,
@@ -92,5 +106,10 @@
  "https://www.wsfa.com/2026/11/11/nexpoint-materials-close-burkville-manufacturing-site-2027-move-production-indiana/": {
   "found": "2026-12-30",
   "title": "NexPoint Materials to close Burkville AL plant, March 2027"
+ },
+ "https://www.wsfa.com/video/2026/11/12/sabic-plant-lowndes-county-close-2027/": {
+  "done": true,
+  "found": "2026-12-30",
+  "title": "SABIC Plant in Lowndes County to close in 2027"
  }
 }
