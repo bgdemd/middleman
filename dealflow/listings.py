@@ -1,7 +1,7 @@
 """Is a property listing still for sale? Only a clear answer counts; anything else is for a person or Claude to open."""
 import re
 
-GONE = re.compile(r"^\W*(?:status\W*)?(?:sold|closed|pending|under contract|off[ -]market|contingent|no longer available|withdrawn|expired|cancell?ed)\b[^a-z]*$", re.I | re.M)
+GONE = re.compile(r"^\W*(?:status\W*)?(?:active\W+)?(?:sold|closed|pending|under contract|off[ -]market|contingent|no longer available|withdrawn|expired|cancell?ed)\b[^a-z]*$", re.I | re.M)
 LIVE = re.compile(r"^\W*(?:status\W*)?(?:active|for sale|new listing)\b[^a-z]*$", re.I | re.M)
 
 

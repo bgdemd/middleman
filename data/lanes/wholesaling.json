@@ -84,7 +84,7 @@
     },
     {
       "key": "az-9618-n-13th-ave",
-      "seen_on": "2026-12-30",
+      "seen_on": "2026-12-31",
       "channel": "email",
       "role": "source",
       "title": "9618 N 13th Avenue, Phoenix (MLS 7116635)",
@@ -106,7 +106,7 @@
     },
     {
       "key": "az-3112-w-taylor-st",
-      "seen_on": "2026-12-30",
+      "seen_on": "2026-12-31",
       "channel": "email",
       "role": "source",
       "title": "3112 W Taylor Street, Phoenix (MLS 7114749)",
@@ -127,7 +127,7 @@
     },
     {
       "key": "az-2664-n-43rd-ave-d",
-      "seen_on": "2026-12-30",
+      "seen_on": "2026-12-31",
       "channel": "email",
       "role": "source",
       "title": "2664 N 43rd Avenue Unit D, Phoenix (MLS 7110319)",
@@ -148,6 +148,7 @@
     },
     {
       "key": "tx-3210-mckinley-ave",
+      "hold": "Listed as active under contract again on December 29, 2026",
       "seen_on": "2026-12-30",
       "channel": "email",
       "role": "source",
@@ -169,7 +170,7 @@
     },
     {
       "key": "tx-6718-weston-st",
-      "seen_on": "2026-12-30",
+      "seen_on": "2026-12-31",
       "channel": "email",
       "role": "source",
       "title": "6718 Weston St, Houston",
@@ -191,7 +192,7 @@
     },
     {
       "key": "tx-13311-mystic-wood-dr",
-      "seen_on": "2026-12-30",
+      "seen_on": "2026-12-31",
       "channel": "email",
       "role": "source",
       "title": "13311 Mystic Wood Dr, Houston",
