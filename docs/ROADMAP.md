@@ -65,6 +65,9 @@ Top unfinished item first. One finished item per hourly run.
 - [x] A buyer who answers only part of the fee questions is asked for the rest
 - [x] Every reply kept with its date, and changed fee terms pointed out
 - [x] `proof`: the dated record of an introduction
+- [x] The date machines must be out, read from the seller's reply and passed on
+- [x] Partners in the other lanes are asked for missing fee terms too
+- [x] Weekly report shows how far deals get, stage by stage
 - [x] `export`: everyone written to, as a CSV for another CRM
 - [x] Contact finder and lead finder; found links stay listed until dealt with
 - [x] Contact finder also covers plants with only a web form: four companies moved from by-hand to automatic

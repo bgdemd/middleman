@@ -19,6 +19,8 @@ def coming(state, plants, today, days=14):
         if status in ("sent", "replied") and (d := day(s.get("away_until"))):
             out.append((d, f"{title} is back in the office"))
         if item.get("kind", "").startswith("plant") and not key.startswith(("names-", "ref-")) and status in ("replied", "agreed") and not CLOSED & set(s.get("topics") or []):
+            if d := day(s.get("out_by")):
+                out.append((d, f"{title}: the machines must be out"))
             if ends := [closing[p] for p in item.get("plants", []) if closing.get(p)]:
                 out.append((min(ends), f"{title} closes, and the deal is still open"))
     for r in ledger(state, today):

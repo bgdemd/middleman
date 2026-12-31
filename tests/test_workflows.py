@@ -554,3 +554,71 @@ def test_proof_of_an_introduction():
     order = [text.index(x) for x in ("We pay 5%", "Yes, fine", "Here is a lead", "Yes, credited to you")]
     assert order == sorted(order) and "Not on file: king's written confirmation" in text
     assert "never stated" in " ".join(line for _, lines in health.warnings({"terms-king": state["terms-king"]}, [], dt.date(2026, 12, 8)) for line in lines)
+
+
+@pytest.mark.parametrize("said, day", [
+    ("Everything must be out by February 15.", "2027-02-15"),
+    ("The building has to be empty by the end of January", "2027-01-31"),
+    ("Our lease ends March 31, 2027.", "2027-03-31"),
+    ("It needs to be removed by 1/20", "2027-01-20"),
+    ("I am out of the office until January 5", None),
+    ("We may sell the press in March", None),
+    ("Does it have to be out by March 1?", "2027-03-01"),
+    ("The lease isn't up until May 1. No rush.", None),
+])
+def test_when_the_machines_must_be_out(said, day):
+    from dealflow.answers import out_by
+    assert str(out_by(said, dt.date(2026, 12, 31))) == str(day)
+
+
+def test_partners_are_asked_for_missing_terms_too():
+    from dealflow.answers import draft_answer
+    lane = {"kind": "lane_email", "role": "payer", "lane": "Energy", "to": "a@b.com", "id": "x"}
+    got = draft_answer("Yes, you can take part. We pay 15%.", lane)["answer"]
+    assert "calculated on\n" in got and "public" not in got and "the seller" not in got
+
+
+def test_one_deal_through_the_inbox_to_a_paid_fee(leads):
+    """Every reply goes through the real reader and every item comes from the real queue."""
+    from dealflow import agenda, health, money, proof, quality
+    from dealflow.inbox import changes
+    state, day = {}, TODAY
+
+    def send(prefix, when):
+        item = next(i for i in build(*leads, state, [], when)[0] if i["id"].startswith(prefix))
+        state[item["id"]] = {"status": "sent", "sent_on": str(when), "thread": "t-" + item["id"], "item": item}
+        return item["id"]
+
+    def answer(key, when, body, who):
+        mail = {"id": f"{key}{when}", "sender": who, "subject": "Re: x", "date": f"{when}T15:00:00Z", "plaintextBody": body, "labelIds": ["INBOX"]}
+        for k, fields in changes([{"id": state[key]["thread"], "messages": [mail]}], state, when)[0].items():
+            state[k].update(fields)
+        return state[key]
+    at = lambda n: day + dt.timedelta(days=n)
+    buyer, seller = send("terms-king", day), send(JL, day)
+    king = state[buyer]["item"]["to"]
+    first = answer(buyer, at(1), "We pay 5% of what we pay the seller.", king)
+    assert "When you pay it" in first["answer"]
+    assert "covers everything" in answer(buyer, at(2), "Within 30 days of closing. Leads stay credited to you for 12 months. Public closings qualify.", king)["answer"]
+    state[buyer]["status"] = "agreed"
+    got = answer(seller, at(1), "Yes, we want to sell.\n- 2015 Haas VF-2 mill, runs\n- 2012 Amada press brake\nIt must be out by March 1.\n\nThanks,\nJo Hall, Plant Manager", "jo@jlclark.com")
+    assert got["out_by"] == f"{at(1).year + (at(1).month > 3)}-03-01" and "Haas" in got["equipment"] and got["signed"].startswith("Jo Hall")
+    state[seller]["status"] = "agreed"
+    names = send("names-1-", at(2))
+    assert "press Seller said yes" in answer(names, at(3), "Yes, that's fine.", "jo@jlclark.com")["note"]
+    state[names]["status"] = "agreed"
+    if reg := next((i["id"] for i in build(*leads, state, [], at(3))[0] if i["id"].startswith("register-")), None):
+        send(reg, at(3))
+        state[reg]["status"] = "agreed"
+    lead = send("lead-", at(4))
+    assert "Must be out of the building by: March 1" in state[lead]["item"]["body"] and "Haas" in state[lead]["item"]["body"]
+    answer(lead, at(5), "New to us, credited to you.", king)
+    state[lead]["status"] = "agreed"
+    assert any("must be out" in what for _, what in agenda.coming(state, [], at(5), 90))
+    status = send("status-1-", at(26))
+    assert answer(status, at(27), "We bought both machines on January 20.", king)["outcome"] == "sold"
+    state[lead].update(sold_on=str(at(25)), fee=5000)
+    assert money.ledger(state, at(27))[0]["stage"] == "owed" and money.ledger(state, at(80))[0]["stage"] == "overdue"
+    state[lead]["status"] = "won"
+    assert "1 fee paid (100%)" in quality.funnel_text(state) and "Not on file: nothing is missing" in proof.build(state, lead)
+    assert not any(lead in str(w) for w in health.warnings(state, [], at(30)))

@@ -666,6 +666,8 @@ def main():
             print("\n" + text)
         if lost := quality.losses(state):
             print("\nWhy they said no\n" + "\n".join(f"  {why}: {len(who)} ({', '.join(who[:5])})" for why, who in lost.items()))
+        if steps := quality.funnel_text(state):
+            print("\nHow far deals get\n" + steps)
         if ahead := agenda.coming(state, load(ROOT / "data")[0], today):
             print("\nComing up")
             print("\n".join(f"  {d:%a %b} {d.day}: {what}" for d, what in ahead))

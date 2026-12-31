@@ -50,6 +50,8 @@ def warnings(state, plants, today):
                 found.append("The seller said yes but no buyer has been introduced. " + ("No buyer has confirmed terms yet." if not terms else "The buyers must be named to the seller first. Look for that email on Finder desk, or for their answer to it."))
                 if gaps := missing(s.get("equipment", ""), s.get("contact", ""), s.get("said", "")):
                     found.append("Still missing from the seller: " + ", ".join(gaps))
+                if day(s.get("out_by")) and 0 <= (day(s["out_by"]) - today).days <= CLOSING_SOON:
+                    found.append(f"The machines must be out in {(day(s['out_by']) - today).days} days")
                 ends = [closing[p] for p in item.get("plants", []) if closing.get(p)]
                 if ends and 0 <= (min(ends) - today).days <= CLOSING_SOON:
                     found.append(f"The plant closes in {(min(ends) - today).days} days")

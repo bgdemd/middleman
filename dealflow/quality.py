@@ -67,6 +67,33 @@ def losses(state):
     return dict(sorted(out.items(), key=lambda x: (-len(x[1]), x[0])))
 
 
+def funnel(state):
+    """[(who, [(stage, how many got that far)])] for sellers and for buyers, each stage a part of the one before."""
+    good = ("replied", "agreed", "won", "opted_out")
+    sellers = {k: s for k, s in state.items() if (s.get("item") or {}).get("kind") in ("plant_email", "plant_form") and s.get("sent_on") and not k.startswith(("names-", "ref-"))}
+    agreed = {k for k, s in sellers.items() if s["status"] in ("agreed", "won")}
+    leads = [s for k, s in state.items() if k.startswith("lead-") and s.get("sent_on") and s.get("status") not in ("ready", "skipped") and (s.get("item") or {}).get("parent") in agreed]
+    parents = lambda rows: len({s["item"]["parent"] for s in rows})
+    buyers = [s for k, s in state.items() if k.startswith("terms-") and s.get("sent_on")]
+    return [(who, steps) for who, steps in (
+        ("Sellers", [("written to", len(sellers)), ("answered", sum(s["status"] in good for s in sellers.values())), ("agreed", len(agreed)), ("introduced", parents(leads)),
+                     ("sold", parents(s for s in leads if s.get("sold_on") or s["status"] == "won")), ("fee paid", parents(s for s in leads if s["status"] == "won"))]),
+        ("Buyers", [("asked", len(buyers)), ("answered", sum(s["status"] in good for s in buyers)), ("agreed terms", sum(s["status"] in ("agreed", "won") for s in buyers))])) if steps[0][1]]
+
+
+def funnel_text(state):
+    out = []
+    for who, steps in funnel(state):
+        parts, last = [], None
+        for stage, n in steps:
+            parts.append(f"{n} {stage}" + (f" ({n * 100 // last}%)" if last else ""))
+            last = n
+            if not n:
+                break  # nothing after this can have happened
+        out.append(f"  {who}: {', '.join(parts)}")
+    return "\n".join(out)
+
+
 def size(plant):
     n = plant["employees"]
     return "size unknown" if not n else "250 or more jobs" if n >= 250 else "100 to 249 jobs" if n >= 100 else "under 100 jobs"

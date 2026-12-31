@@ -83,6 +83,8 @@ def reply_row(sender, body, item, today, earlier=""):
         row["signed"] = signed
     if plant:
         row.update(answers.facts(d["said"], item.get("to", "")))
+        if d_out := answers.out_by(d["said"], today):
+            row["out_by"] = str(d_out)
     else:
         if t := answers.stated_terms(d["said"]):
             row["terms"] = t
@@ -205,7 +207,7 @@ def changes(threads, state, today):
                 look.append(f"{key}: attached {a.get('filename') or a.get('name') or 'a file'} in message {m['id']}. Download it and run read-list")
         if people:
             body = "\n\n".join(own_words(m.get("plaintextBody", "")) for m in people)
-            row = reply_row(people[-1].get("sender", ""), body, item, today, s.get("terms") or "")
+            row = reply_row(people[-1].get("sender", ""), body, item, today, "\n".join([s.get("terms") or "", *(x.get("said", "") for x in s.get("log") or [])]))
             done.update(_log(s, people, today))
             if row.get("terms") and s.get("terms"):
                 row["terms"], changed = _new_terms(s["terms"], row["terms"])
@@ -218,6 +220,8 @@ def changes(threads, state, today):
             if key.startswith("names-") and item.get("parent") in state:
                 # Introductions read the equipment and contact from the seller's first row, so they belong there.
                 parent = state[item["parent"]]
+                if row.get("out_by"):  # the latest date they give is the one that counts
+                    facts_for.setdefault(item["parent"], {})["out_by"] = row.pop("out_by")
                 for f in ("equipment", "contact"):
                     if new_facts := row.pop(f, ""):
                         if not parent.get(f):
@@ -226,7 +230,7 @@ def changes(threads, state, today):
                             look.append(f"{key}: sent another {'equipment list' if f == 'equipment' else 'contact'}: {new_facts!r}. Compare it with the one on {item['parent']} and update that row if it is newer")
             if s["status"] in ("agreed", "won"):
                 # Already agreed: keep that, show what they wrote, and fill in only what is still missing.
-                row = {"said": row["said"], **{f: row[f] for f in ("equipment", "contact") if row.get(f) and not s.get(f)}, **{f: row[f] for f in ("outcome", "outcome_words", "buyer_choices", "wants", "papers", "terms") if row.get(f)}}
+                row = {"said": row["said"], **{f: row[f] for f in ("equipment", "contact") if row.get(f) and not s.get(f)}, **{f: row[f] for f in ("outcome", "outcome_words", "buyer_choices", "wants", "papers", "terms", "out_by") if row.get(f)}}
                 look.append(f"{key}: wrote again after agreeing. Read it")
             elif not row["answer"]:
                 look.append(f"{key}: no prepared answer. {row['note'] or 'Write one in the same style'}")

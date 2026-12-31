@@ -110,6 +110,29 @@ def signature(said):
     return f"{name}, {title}" if title else name
 
 
+MONTH = "january february march april may june july august september october november december".split()
+OUT_BY = re.compile(r"\b(?:out|removed|gone|cleared|empt(?:y|ied)|vacat\w*|deadline|lease (?:ends|is up|expires|runs out))\b[^\n?]{0,60}?(?:\b(?P<end>end of )?(?P<month>" + "|".join(f"{m[:3]}(?:{m[3:]})?" for m in MONTH)
+                    + r")\b\.?(?: (?P<day>\d{1,2})(?:st|nd|rd|th)?\b(?!\d))?(?:,? (?P<year>20\d\d))?|\b(?P<m>\d{1,2})/(?P<d>\d{1,2})(?:/(?P<y>(?:20)?\d\d))?\b)", re.I)
+NO_DATE = re.compile(r"\bout of (?:the )?office\b|\b(?:not|n't|no)\b[^.\n]{0,15}$", re.I)
+
+
+def out_by(said, today):
+    """The date the seller says the machines must be out of the building, or None. A month alone counts as its last day."""
+    for m in OUT_BY.finditer(said):
+        if NO_DATE.search(said[max(0, m.start() - 25):m.start()]) or NO_DATE.search(m[0]):
+            continue
+        month = int(m["m"]) if m["m"] else [x[:3] for x in MONTH].index(m["month"][:3].lower()) + 1
+        number, year = m["d"] or m["day"], m["y"] or m["year"]
+        for y in [int(year) % 100 + 2000] if year else [today.year, today.year + 1]:
+            try:
+                d = dt.date(y, month, int(number)) if number else (dt.date(y + month // 12, month % 12 + 1, 1) - dt.timedelta(days=1))
+            except ValueError:
+                break
+            if today <= d <= today + dt.timedelta(days=500):
+                return d
+    return None
+
+
 def facts(said, to=""):
     """What a seller's reply already tells a buyer: lines that list machines, and the contact they gave. Only what was found."""
     rows = [re.sub(r"^\s*(?:[-*\u2022]|\d{1,2}[.)])\s*", "", x).strip() for x in said.splitlines() if ROW.search(x) and MACHINE.search(x) and len(x) < 200
@@ -133,9 +156,9 @@ RATE = re.compile(r"\d(?:\.\d+)?\s?%|\bpercent\b|\$\s?\d|\b(?:within|net|after) 
 
 
 def stated_terms(said):
-    """The sentences where a buyer states a rate, an amount or when it pays, word for word."""
+    """The sentences where a buyer states a rate, an amount, when it pays or how long a lead is credited, word for word."""
     parts = (x.strip(" -*\t") for x in re.split(r"(?<=[.!?;])\s+|\n+", said))
-    return "\n".join(dict.fromkeys(x for x in parts if RATE.search(x) and not x.endswith("?")))[:800]
+    return "\n".join(dict.fromkeys(x for x in parts if (RATE.search(x) or re.search(FEE_GAPS[2][1], x, re.I)) and not x.endswith("?")))[:800]
 
 
 GAPS = [  # (short name, what shows it is already answered, the question)
@@ -262,11 +285,14 @@ FEE_GAPS = [  # (short name, what shows it is answered, the question)
 ]
 
 
-def fee_gaps(said, questions=False):
-    """What a buyer's fee terms still leave open. Agreeing without these is how a fee gets lost."""
+PAYS = re.compile(r"\d\s?%|percent|\$\s?\d|flat fee", re.I)
+
+
+def fee_gaps(said, questions=False, partner=False):
+    """What a payer's fee terms still leave open. Agreeing without these is how a fee gets lost. A partner in another lane buys no plants."""
     text = said.replace("\u2019", "'")
     parts = [x for x in re.split(r"(?<=[.!?;])\s+|\n+", text) if not x.strip().endswith("?")]
-    return [q if questions else n for n, pattern, q in FEE_GAPS if not any(re.search(pattern, x, re.I) for x in parts)]
+    return [(q.split(", for example")[0].split(", including")[0] if partner else q) if questions else n for n, pattern, q in FEE_GAPS[:3 if partner else 4] if not any(re.search(pattern, x, re.I) for x in parts)]
 
 
 def draft_answer(body, item, sender="", today=None, earlier=""):
@@ -349,15 +375,15 @@ def draft_answer(body, item, sender="", today=None, earlier=""):
         if YES.search(SOFT.sub(" ", text)):
             out["topics"].append("yes")
         parts.append(ask_for_rest(said, item.get("to", "")))
-    elif kind.startswith("buyer") and not closed and not when and re.search(r"\d\s?%|percent|\$\s?\d|flat fee", stated_terms(text), re.I):
-        rest = fee_gaps(earlier + "\n" + text, questions=True)
+    elif (partner or kind.startswith("buyer")) and not closed and not when and (PAYS.search(stated_terms(text)) or PAYS.search(stated_terms(earlier)) and len(fee_gaps(earlier + "\n" + text)) < len(fee_gaps(earlier))):
+        rest = fee_gaps(earlier + "\n" + text, questions=True, partner=partner)
         out["topics"].append("fee terms")
         if rest:
-            out["note"] = "They state a fee but leave open " + ", ".join(fee_gaps(earlier + "\n" + text)) + ". The prepared answer asks for that. Wait for it before you press Terms confirmed in writing."
+            out["note"] = "They state a fee but leave open " + ", ".join(fee_gaps(earlier + "\n" + text, partner=partner)) + ". The prepared answer asks for that. Wait for it before you press Terms confirmed in writing."
             parts.append("Thank you for the terms. So we both have them in writing, could you also confirm:\n\n" + "\n".join(f"{n}. {q}" for n, q in enumerate(rest, 1)))
         else:
             out["note"] = "They answered every question about the fee. If the terms suit you, press Terms confirmed in writing."
-            parts.append("That covers everything I asked. I'll write to you when a seller has agreed to be introduced.")
+            parts.append("That covers everything I asked. I'll write to you when " + ("someone" if partner else "a seller") + " has agreed to be introduced.")
     if others:
         out["note"] = f"They gave another contact: {others[0]}. Check who should get the answer."
     if not parts:
