@@ -10,13 +10,22 @@ except ImportError:
         a, b = (" ".join(sorted(x.split())) for x in (a, b))
         return 100 * SequenceMatcher(None, a, b).ratio()
 
-FILLER = re.compile(r"\b(the|inc|llc|llp|lp|ltd|co|corp|corporation|company|companies|incorporated|limited|group|holdings?|usa?|america|americas|north)\b")
+FILLER = re.compile(r"\b(the|inc|llc|llp|lp|ltd|co|corp|corporation|company|companies|incorporated|limited|plc|gmbh|group|holdings?|usa?|america|americas|north)\b")
 
 
 def plain(name):
     text = re.sub(r"\bd/b/a\b", "dba", re.sub(r"\(.*?\)", " ", name.lower().replace("&", " and ")))
     text = re.sub(r"[^a-z0-9 ]", "", re.sub(r"[-/\u2013\u2014]", " ", text))
-    return " ".join(FILLER.sub(" ", text).split()) or text.strip()
+    return re.sub(r" and$", "", " ".join(FILLER.sub(" ", text).split())) or text.strip()  # "Smith & Co." is "Smith"
+
+
+OTHER_NAME = re.compile(r"[\s,;]+(?:d/?b/?a|a/?k/?a|f/?k/?a|doing business as|also known as|formerly(?: known as)?)[:\s]+([^()]+)$", re.I)
+
+
+def bracketed(name):
+    """Puts a second name in brackets, as the lists here do: "Compass Group, Inc. d/b/a Chartwells" becomes "Compass Group, Inc. (Chartwells)"."""
+    name = name + ")" * (name.count("(") - name.count(")"))
+    return OTHER_NAME.sub(r" (\1)", name.strip())
 
 
 def same(a, b, limit=90):
@@ -29,8 +38,8 @@ def known(name, others):
 
     Two brackets are never compared with each other: they often hold a town, and "Ford (Lansing)" isn't "GM (Lansing)".
     """
-    mine = parts(name)[1:]
-    return sorted({o for o in others if same(name, o) or any(same(name, p) for p in parts(o)[1:]) or any(same(p, o) for p in mine)})
+    first, mine = parts(name)[0], parts(name)[1:]
+    return sorted({o for o in others if same(first, parts(o)[0]) or any(same(first, p) for p in parts(o)[1:]) or any(same(p, parts(o)[0]) for p in mine)})
 
 
 ROLE = re.compile(r"^\s*(?:formerly|former|previously|now|part of|owned by|(?:a )?(?:division|subsidiary|unit|brand) of|dba|d/b/a|aka)\s+", re.I)
@@ -38,6 +47,7 @@ ROLE = re.compile(r"^\s*(?:formerly|former|previously|now|part of|owned by|(?:a 
 
 def parts(name):
     """The name without its brackets, then each name in brackets: "Rec Boat (Four Winns, Glastron)" gives three."""
+    name = bracketed(name)
     inner = [ROLE.sub("", x) for b in re.findall(r"\((.*?)\)", name) for x in re.split(r"[,;]", b)]
     return [plain(name)] + [plain(x) for x in inner if FILLER.sub("", re.sub(r"[^a-z0-9 ]", "", x.lower())).strip()]
 
