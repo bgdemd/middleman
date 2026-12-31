@@ -363,3 +363,33 @@ def test_export_is_importable_and_safe(tmp_path):
     assert export.write(state, tmp_path / "c.csv") == 1
     (row,) = csv.DictReader(open(tmp_path / "c.csv"))
     assert row["Company"] == "X, Inc" and row["Role"] == "seller" and row["Contact"] == "Bob Lee, CFO" and row["Their words"].startswith("'=")
+
+
+def test_similar_companies_skip_what_is_on_file(leads):
+    from dealflow import similar
+    plants = [{"id": "a", "company": "Acme Snacks (Bigfood Corp)", "city": "Troy", "state": "OH", "employees": 200, "product": "snack foods"},
+              {"id": "b", "company": "Zeta Tools LLC", "city": "Erie", "state": "PA", "employees": 90, "product": "hand tools"}]
+    assert similar.owner(plants[0]["company"]) == "Bigfood" and similar.owner("Pella (Reidsville plant)") == "Pella"
+    row = lambda title, url, body="", date="2026-12-01": f"Title: {title}\nURL: {url}\nPublished: {date}T00:00:00Z\n{body}"
+    pages = "\n".join([row("Bigfood to close Ohio plant", "https://n.example/1"), row("Bigfood to close Reno plant", "https://n.example/2"), row("Bigfood closing second factory", "https://n.example/3", "in Troy"),
+                       row("Quality Chips plant closing in Boise", "https://n.example/4"), row("Quality Chips closing, 90 jobs at factory", "https://n.example/5"), row("Snack factory closing", "https://n.example/6", "Acme Snacks of Troy"),
+                       row("Crisp Co closing Ontario plant", "https://n.example/7"), row("Oldies plant closing", "https://n.example/8", date="2025-01-01")])
+    found, failed = similar.find(plants, {}, TODAY, {p["company"] for p in plants}, set(), search=lambda q, n: pages)
+    urls = {u for _, _, u in found}
+    assert "https://n.example/2" in urls and "https://n.example/4" in urls and not failed
+    assert not urls & {f"https://n.example/{n}" for n in (1, 3, 5, 6, 7, 8)}
+
+    def down(q, n):
+        raise ValueError("limit")
+    assert similar.find(plants, {}, TODAY, set(), set(), search=down)[1]
+    state = {"k": {"status": "agreed", "item": {"plants": ["b"]}}}
+    assert similar.ranked(plants, state)[0]["id"] == "b"
+
+
+def test_losses_group_the_reasons():
+    from dealflow.quality import losses
+    row = lambda said, **x: {"status": "opted_out", "said": said, "item": {"companies": [said[:5]]}, **x}
+    got = losses({"a": row("We already hired an auction company, thanks."), "b": row("An auctioneer has it."), "c": row("No thanks"), "d": {"status": "replied", "outcome": "passed", "outcome_words": "The presses were too old.", "item": {"companies": ["X"]}},
+                  "e": {"status": "sent", "item": {"companies": ["Y"]}}})
+    assert list(got)[0] == "an auctioneer or liquidator already has it" and len(got["an auctioneer or liquidator already has it"]) == 2
+    assert got["no reason given"] == ["No th"] and got["the machines are too old or don't fit"] == ["X"] and sum(map(len, got.values())) == 4

@@ -8,7 +8,7 @@ from email.utils import parseaddr
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from . import answers, attachments, auctions, contacts, export, fees, health, inbox, leads, listings, money, names, paperwork, plan, quality, reader, spam, terms, warnlists
+from . import answers, attachments, auctions, contacts, export, fees, health, inbox, leads, listings, money, names, paperwork, plan, quality, reader, similar, spam, terms, warnlists
 from .data import load
 from .history import history
 from .lanes import load_lanes
@@ -233,9 +233,14 @@ def find_leads(a):
         if not a.list:
             new, failed = leads.find(a.today, companies, seen)
             seen |= {url: {"title": title[:130], "found": str(a.today)} for title, url in new}
-        todo = [(u, r) for u, r in seen.items() if not r.get("done") and not leads.is_known(r["title"], companies)]
+            if getattr(a, "similar", False):
+                state = ROOT / "data" / "state.json"
+                more, bad = similar.find(load(ROOT / "data")[0], json.loads(state.read_text()) if state.exists() else {}, a.today, companies, seen)
+                seen |= {url: {"title": title[:130], "found": str(a.today), "why": why} for why, title, url in more}
+                failed = [*failed, *bad]
+        todo = [(u, r) for u, r in seen.items() if not r.get("done") and (r.get("why", "").startswith("Same owner") or not leads.is_known(r["title"], companies))]
         for url, r in todo:
-            print(f"{r['found']}  {r['title']}\n     {url}")
+            print(f"{r['found']}  {r['title']}" + (f"  [{r['why']}]" if r.get("why") else "") + f"\n     {url}")
         print(f"{len(todo)} links to read")
         for f in failed:
             print(f"NOT SEARCHED {f}")
@@ -410,6 +415,7 @@ def main():
     au.add_argument("--looked", nargs="*", default=[], help="plant ids whose links you opened and found harmless")
     au.add_argument("--today", type=dt.date.fromisoformat, default=dt.datetime.now(ZoneInfo("America/New_York")).date())
     ld = sub.add_parser("leads", help="today's lead searches, without anything known or seen before")
+    ld.add_argument("--similar", action="store_true", help="also search for other sites of owners on file and makers of the same products")
     ld.add_argument("--list", action="store_true", help="only show what is still to read, without searching")
     ld.add_argument("--done", nargs="+", default=[], metavar="URL", help="links dealt with")
     ld.add_argument("--today", type=dt.date.fromisoformat, default=dt.datetime.now(ZoneInfo("America/New_York")).date())
@@ -577,6 +583,8 @@ def main():
             print("\nMoney\n" + money.summary(state, today))
         if text := plan.warning(coming_days(state, today)):
             print("\n" + text)
+        if lost := quality.losses(state):
+            print("\nWhy they said no\n" + "\n".join(f"  {why}: {len(who)} ({', '.join(who[:5])})" for why, who in lost.items()))
         if stuck := health.warnings(state, load(ROOT / "data")[0], today):
             print("\nStuck deals")
             print("\n".join(f"  {title}: {' '.join(x.rstrip('.') + '.' for x in lines)}" for title, lines in stuck))

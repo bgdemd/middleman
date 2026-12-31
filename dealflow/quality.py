@@ -1,4 +1,5 @@
 """Records that look like the same company twice, and which sources of leads are worth reading, like a CRM's data tools."""
+import re
 from collections import defaultdict
 
 from .data import usable_email
@@ -40,6 +41,30 @@ def breakdown(plants, state, group):
         r["answered"] += bool(statuses & {"replied", "agreed", "won", "opted_out"})
         r["agreed"] += bool(statuses & {"agreed", "won"})
     return dict(sorted(out.items(), key=lambda x: (-x[1]["agreed"], -x[1]["answered"], -x[1]["reachable"], x[0])))
+
+
+REASONS = (  # the first that fits
+    ("an auctioneer or liquidator already has it", r"auction|liquidat"),
+    ("the machines are already sold", r"already (?:been )?sold|sold (?:it|them|everything|the)|nothing (?:is )?(?:left|for sale)"),
+    ("the machines are moving or staying", r"(?:moving|moved|transferr\w*|relocat\w*|going) to|keeping|stay(?:ing)? (?:in place|here)|not (?:for sale|selling)"),
+    ("it's already handled", r"already (?:\w+ ){0,3}(?:handled|arranged|taken care|contracted|working|engaged)|have (?:a|someone)"),
+    ("they pay no finder's fee", r"(?:don't|do not|never|no) (?:\w+ ){0,2}(?:pay|offer|fee|commission|finder|referral)"),
+    ("the machines are too old or don't fit", r"too (?:old|small|big|far)|not a (?:good )?fit|don't buy|not what we"),
+    ("the price didn't work", r"price|too (?:high|expensive)|couldn't agree|could not agree"),
+)
+
+
+def losses(state):
+    """{reason: [companies]} for every no, most common first. Knowing why shows what to change: reach them earlier, or offer something else."""
+    out = defaultdict(list)
+    for key, s in state.items():
+        lost = s.get("status") == "opted_out" or s.get("outcome") == "passed" or "handled" in (s.get("topics") or []) or "no fee" in (s.get("topics") or [])
+        if not lost or not s.get("item"):
+            continue
+        text = " ".join(str(s.get(f) or "") for f in ("said", "outcome_words")).replace("\u2019", "'")
+        why = next((name for name, pattern in REASONS if re.search(pattern, text, re.I)), "no reason given" if len(text.split()) < 8 else "another reason")
+        out[why].append((s["item"].get("companies") or [key])[0])
+    return dict(sorted(out.items(), key=lambda x: (-len(x[1]), x[0])))
 
 
 def size(plant):

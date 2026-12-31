@@ -128,7 +128,8 @@ def changes(threads, state, today):
         names = [k for k, _ in kinds]
         people = [m for k, m in kinds if k == "person"]
         if "no" in names:
-            out[key] = {"status": "opted_out", **done}
+            said = own_words(next(m for k, m in kinds if k == "no").get("plaintextBody", ""))[:500]
+            out[key] = {"status": "opted_out", **({"said": said} if said else {}), **done}
             continue
         for m in people:
             for a in m.get("attachments", []) or []:
