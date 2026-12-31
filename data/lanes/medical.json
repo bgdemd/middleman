@@ -21,7 +21,8 @@
       "score": 93,
       "topic": "your referral program",
       "payout": "10% of what it pays: $10,000 on a $100,000 purchase. $5,000 needs a $50,000 purchase",
-      "low": false
+      "low": false,
+      "urgent": true
     },
     {
       "key": "surgical-equipment-partners-terms",

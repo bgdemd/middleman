@@ -65,7 +65,7 @@ def _item(lane, name, d):
     if issues:
         raise ValueError("; ".join(issues))
     return {"id": f"{lane}-{slug(d['key'])}", "kind": kind, "lane": name, "role": d["role"], "title": d["title"], "to": to, "phone": phone,
-            "score": d["score"], "why": [str(w) for w in d["why"]], "subject": d["subject"], "body": d["body"], "source": d["source"],
+            "score": d["score"] + (100 if d.get("urgent") is True else 0), "why": [str(w) for w in d["why"]], "subject": d["subject"], "body": d["body"], "source": d["source"],
             "topic": d.get("topic") or "", "plants": [], "companies": [d["company"]], "payer": "", "parent": "",
             "payout": d["payout"], "low": d.get("low") is True, **({"hold": d["hold"]} if d.get("hold") else {}),
             **({"seen_on": str(dt.date.fromisoformat(d["seen_on"]))} if d.get("seen_on") else {})}

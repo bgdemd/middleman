@@ -31,3 +31,12 @@ def test_lead_search_marks_medical_closings():
     found, failed = leads.find(dt.date(2027, 1, 5), [], [], search=lambda q, n: page)
     assert [t for t, _ in found] == ["Medical: Twin Falls imaging center closes Dec. 11", "Acme plant closing in Ohio"] and not failed
     assert any("hospital" in q or "center closing" in q for q in leads.queries(dt.date(2027, 1, 5)))
+
+
+def test_an_urgent_buyer_is_asked_on_the_first_day():
+    plants, payers, _ = load(DATA)
+    lanes = load_lanes(DATA / "lanes")[0]
+    day = dt.date(2027, 1, 4)
+    items = build(plants, payers, {}, [], day, lanes)[0]
+    first_day = outbox(items, {}, {"name": "Pat Example", "address": "1 Main St, Town, MA 01000"}, {"on": True}, [], day)[0]
+    assert len(first_day) == 10 and FIRST in [m["id"] for m in first_day]
