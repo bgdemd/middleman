@@ -41,7 +41,8 @@ def run(a):
     for i in live:
         (out / "docs" / f"{i['id']}.json").write_text(json.dumps(i, indent=1))
     board = {"built_on": str(a.today), "lanes": sorted({i["lane"] for i in live}), "plants": len(plants), "buyers": sum(map(usable, payers)),
-             "held": held, "problems": problems, "results": results(state)}
+             "held": held, "problems": problems, "results": results(state),
+             "warnings": health.warnings(state, plants, a.today)}
     (out / "board.json").write_text(json.dumps(board, indent=1))
     print(f"{len(live)} queued, {len(held)} held, {len(problems)} data problems")
     for i in live:

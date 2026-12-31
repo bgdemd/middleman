@@ -162,3 +162,17 @@ def test_stuck_deals_say_what_would_move_them(leads):
     assert "nobody has answered" in warnings(state, [], TODAY)[0][1][0]
     state["plant-x"]["later_until"] = "2027-03-01"
     assert warnings(state, [], TODAY) == []
+
+
+def test_board_carries_the_warnings(tmp_path):
+    import json
+    import subprocess
+    import sys
+    from test_dealflow import DATA, HERE
+    item = {"kind": "plant_email", "title": "Plant X", "to": "a@x.example", "phone": "", "plants": [], "companies": ["X"], "source": "", "score": 1, "subject": "S"}
+    (tmp_path / "s.json").write_text(json.dumps({"plant-x": {"status": "replied", "sent_on": "2026-12-15", "moved_on": "2026-12-20", "answer": "Hi", "item": item}}))
+    r = subprocess.run([sys.executable, "-m", "dealflow", "run", "--data", str(DATA), "--state", str(tmp_path / "s.json"), "--out", str(tmp_path / "out"), "--today", str(TODAY)],
+                       cwd=HERE.parent, capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    title, lines = json.loads((tmp_path / "out" / "board.json").read_text())["warnings"][0]
+    assert title == "Plant X" and "nobody has answered" in lines[0]

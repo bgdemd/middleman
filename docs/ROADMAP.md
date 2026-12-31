@@ -41,7 +41,7 @@ Top unfinished item first. One finished item per hourly run.
 - [x] Buyer scorecard in `money`: answer time, and why leads were passed on, in their words
 - [x] A seller who already sent a list is asked only for what is missing
 - [x] `deals`: open deals that are stuck, and why
-- [ ] Show `deals` warnings on Finder desk
+- [x] Show `deals` warnings on Finder desk
 - [ ] Send a new lead first to buyers whose earlier reasons for passing don't apply
 - [x] Contact finder and lead finder; found links stay listed until dealt with
 - [x] Tests on GitHub after every push
