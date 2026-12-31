@@ -1038,3 +1038,10 @@ def test_a_buyer_gets_two_new_leads_a_day_and_a_silent_one_gives_up_its_place(le
     assert not [i for i in build(plants, buyers, state, set(), TODAY)[0] if i["id"].startswith("names-")]
     state[f"lead-b2-{key}"]["sent_on"] = str(TODAY - dt.timedelta(days=15))
     assert [i["buyers"] for i in build(plants, buyers, state, set(), TODAY)[0] if i["id"].startswith("names-2-")] == [["b4"]]
+
+
+def test_a_search_result_with_an_odd_line_separator_is_read_whole():
+    import json
+    from dealflow.reader import parse_search
+    raw = "event: message\r\ndata: " + json.dumps({"result": {"content": [{"type": "text", "text": "one\u2028two\x85three"}]}}, ensure_ascii=False) + "\r\n\r\n"
+    assert parse_search(raw) == "one\u2028two\x85three"
