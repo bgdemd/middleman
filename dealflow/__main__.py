@@ -243,12 +243,13 @@ def check_listings(a):
 
 
 def find_contacts(a):
-    """Published inboxes for plants that have neither an email nor a form. Remembers what was searched for 14 days."""
+    """Published inboxes for plants that have no email yet. Remembers what was searched for 14 days."""
     log = ROOT / "data" / "contact_checks.json"
     seen = json.loads(log.read_text()) if log.exists() else {}
     recent = str(a.today - dt.timedelta(days=14))
-    plants = [p for p in load(ROOT / "data")[0] if not p.get("hold") and not p["email"] and not p.get("form_url") and seen.get(p["id"], "") <= recent]
-    plants.sort(key=lambda p: -(p["employees"] or 0))
+    plants = [p for p in load(ROOT / "data")[0] if not p.get("hold") and not p["email"] and seen.get(p["id"], "") <= recent]
+    # A plant with only a web form needs the person's hands, so an address for it saves them work too. Those come second.
+    plants.sort(key=lambda p: (bool(p.get("form_url")), -(p["employees"] or 0)))
     failed = 0
     for p in plants[:a.limit]:
         try:
@@ -273,18 +274,25 @@ def check_inboxes(a):
     """Is each address we would write to still on the page it came from? A dead address bounces and hurts the sending account."""
     plants, payers, _ = load(ROOT / "data")
     rows = [(p["company"], p["email"], p["contact_url"]) for p in plants if p["email"] and not p.get("hold")] + [(p["name"], p["email"], p["contact_url"]) for p in payers if p["email"] and usable(p)]
+    rows += [(i["title"], i["to"], i["source"]) for i in load_lanes(ROOT / "data" / "lanes")[0] if i["to"] and not i.get("hold")]
+    rows = list({r[1].lower(): r for r in rows}.values())
     log = ROOT / "data" / "inbox_checks.json"
     seen = json.loads(log.read_text()) if log.exists() else {}
     old = str(a.today - dt.timedelta(days=30))
     look = 0
     for name, email, url in [r for r in rows if seen.get(r[1].lower(), "") <= old][:a.limit]:
         try:
-            if url and email.lower() in reader.read(url).lower():
+            try:
+                found = bool(url) and email.lower() in reader.read(url).lower()
+            except (OSError, ValueError):
+                found = False
+            # Some addresses came from another page of the same company, so look for it by name before giving up.
+            if found or email.lower() in reader.search(f'"{email}" {name}', 8).lower():
                 seen[email.lower()] = str(a.today)
                 continue
-            why = "address not on its page"
+            why = "address not found on its page or anywhere else"
         except (OSError, ValueError) as e:
-            why = f"page not read: {str(e)[:90]}"
+            why = f"not checked: {str(e)[:90]}"
         look += 1
         print(f"LOOK {name}  {email}: {why}\n     {url}")
         if "rate limit" in why:
@@ -311,6 +319,8 @@ def coverage(a):
 def watch_terms(a):
     log = ROOT / "data" / "fee_pages.json"
     payers = [p for p in load(ROOT / "data")[1] if p["tier"] == "fee_published"]
+    # The other kinds of deal rest on published terms too: a referral page that changed makes our email wrong.
+    payers += [{"id": i["id"], "name": f"{i['title']} ({i['lane']})", "source_url": i["source"]} for i in load_lanes(ROOT / "data" / "lanes")[0] if i["role"] == "payer" and not i.get("hold")]
     changes, failed, now = terms.watch(payers, json.loads(log.read_text()) if log.exists() else {})
     log.write_text(json.dumps(now, indent=1, sort_keys=True, ensure_ascii=False) + "\n")
     print(f"{len(payers)} fee pages, {len(changes)} changed, {len(failed)} not read")

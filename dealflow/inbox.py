@@ -67,6 +67,16 @@ def reply_row(sender, body, item, today):
     return row
 
 
+def _without_ours(text, item):
+    """Cut our own email from under their answer, for mail programs that quote it with no mark at all."""
+    ours = [x for x in (item.get("body") or "").split("\n\n") if len(x) > 40]
+    if not ours:
+        return text
+    start = re.search(r"\s+".join(map(re.escape, ours[0].split()[:8])), text)
+    before = re.sub(r"\s*Hello,?\s*$", "", text[:start.start()]) if start else ""
+    return before if before.strip(" >\n\t") else text
+
+
 def _row_for(thread, inbound, state):
     """The company a thread belongs to: by Gmail thread, else by exact sender, else by the address named in a bounce."""
     rows = [(k, s) for k, s in state.items() if s.get("status") in OPEN and s.get("item")]
@@ -109,7 +119,7 @@ def changes(threads, state, today):
             continue
         s, item = state[key], state[key]["item"]
         found.sort(key=lambda x: x[0].get("date") or "")
-        new, thread = [m for m, _ in found], found[-1][1]
+        new, thread = [{**m, "plaintextBody": _without_ours(m.get("plaintextBody", ""), item)} for m, _ in found], found[-1][1]
         seen = {"seen": (s.get("seen", []) + [m["id"] for m in new])[-SEEN:]}
         done = {**seen, "moved_on": str(today)}
         kinds = [(sort_reply(m.get("sender", ""), m.get("subject", ""), m.get("plaintextBody", "")), m) for m in new]

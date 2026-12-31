@@ -12,12 +12,18 @@ except ImportError:
     EmailReplyParser = None
 
 OURS = re.compile(r"this is a business solicitation.*?(?:won't write again\.?|$)", re.I | re.S)
-QUOTED = re.compile(r"^(on .{5,200}wrote:|-+ ?original message ?-+|from: .+|_{10,}|>.*)$", re.I | re.M)
+QUOTED = re.compile(r"^(on .{5,200}wrote:|-+ ?original message ?-+|[*_ ]*from:[*_ ].+|_{10,}|>.*)$", re.I | re.M)
 BOUNCE_FROM = re.compile(r"^(mailer-daemon|postmaster)@", re.I)
 DELAYED = re.compile(r"\b(delayed|will (?:retry|keep trying)|temporar)", re.I)
 AWAY = re.compile(r"out of (?:the )?office|automatic reply|auto-?reply|on (?:vacation|leave|pto)\b|away from (?:my|the) (?:desk|office)", re.I)
 NO = re.compile(r"unsubscribe|remove (?:me|us)\b|take (?:me|us) off|stop (?:emailing|contacting|sending)|do ?n[o']t (?:contact|email)|"
-                r"(?:not|n't) (?:be )?interested|no,? thank|no longer interested|we(?: wi|')ll pass\b", re.I)
+                r"(?:not|n't) (?:be )?interested|no,? thank|no longer interested|we(?: wi|')ll pass\b|"
+                r"\bopt(?:ing)?(?: (?:me|us))?[ -]?out\b|\bopt (?:me|us|our \w+) out|(?:quit|cease|refrain from) (?:e-?mail|contact|send|messag)\w*|cease and desist|"
+                r"(?:not|n't|never) (?:ever )?(?:e-?mail|contact|message|write(?: to)?) (?:me|us)|(?:not|n't|never) send (?:me |us )?(?:any ?(?:more|thing|further)|more|these|this|further)|"
+                r"(?:remove|delete|take)\b[^.?\n]{0,40}\b(?:e-?mail|address|name|list)\b[^.?\n]{0,40}\b(?:list|database|system|records)\b|(?:remove|delete) (?:my|our) (?:e-?mail|address|name|info\w*|contact\w*)|"
+                r"lose my (?:number|e-?mail|address)|(?:have|has) no interest|(?:this|your e-?mail) is spam|report(?:ed|ing) (?:this |you )?(?:as|for) spam", re.I)
+# One of these as the whole message, or its first line, is an opt-out too. A bare "no" isn't: it may answer a question we asked.
+ONLY = re.compile(r"\W*(?:please )?(?:stop|remove|unsubscribe|cancel|end|quit)(?: please| thanks| thank you)?\W*(?:\n|$)", re.I)
 
 
 # A help desk or contact form answering by itself. Nobody has read our email yet, so it isn't an answer.
@@ -27,13 +33,29 @@ AUTO = re.compile(r"automat(?:ed|ic) (?:response|reply|message|e-?mail|acknowled
                   r"(?:respond|reply|get back|be in touch)[^.?\n]{0,30} within (?:\d+|one|two|three|a few|the next)[^.?\n]{0,20} ?(?:hour|day)", re.I)
 
 
+# "Not interested in an auction, but we'd sell directly" is an opening. "No thanks", "stop" and the like stay final whatever follows.
+SOFT = re.compile(r"(?:not|n't) (?:be )?interested|no longer interested|(?:have|has) no interest|we(?: wi|')ll pass\b", re.I)
+TURN = re.compile(r"\b(?:but(?!,? (?:thanks|thank you|good luck|best of|we appreciate|appreciate|i appreciate))|however|though|although|instead|unless)\b|\?|[\w.+-]+@[\w-]+\.\w", re.I)
+
+
+def _opening(text):
+    return bool(SOFT.search(text) and TURN.search(text) and not NO.search(SOFT.sub(" ", text)))
+
+
+# Legal and mailing-list footers. "Do not contact us" in one of these is the lawyer's text, not an answer to us.
+FOOTER = re.compile(r"^[^\n]*(?:intended (?:recipient|only for|solely for)|confidentiality (?:notice|note)|(?:e-?mail|message|communication|transmission)[^.\n]{0,80}(?:confidential|privileged)|"
+                    r"^\W*(?:to|click here to|if you (?:wish|want|would like) to) unsubscribe|manage (?:your )?(?:email )?preferences|view (?:this (?:email )?)?in (?:your )?browser)", re.I | re.M)
+
+
 def own_words(body):
     """The reply without the quoted email under it, so our own opt-out line is never read as theirs."""
     if EmailReplyParser:
         body = EmailReplyParser.parse_reply(body)
     body = OURS.sub("", body.replace("\u2019", "'"))
     hit = QUOTED.search(body)
-    return (body[:hit.start()] if hit else body).strip()
+    body = (body[:hit.start()] if hit else body).strip()
+    foot = FOOTER.search(body)
+    return body[:foot.start()].strip() or body if foot else body
 
 
 def sort_reply(sender, subject, body):
@@ -42,8 +64,8 @@ def sort_reply(sender, subject, body):
         return "delayed" if DELAYED.search(subject + " " + body) else "bounced"
     text = own_words(body)
     # A long or questioning "no" may still hold an opening or a referral, but an opt-out always counts.
-    if NO.search(text):
-        return "no"
+    if NO.search(text) or ONLY.match(text):
+        return "person" if _opening(text) else "no"
     if AWAY.search(subject) or AWAY.search(text[:300]):
         return "away"
     if AUTO.search(text) and "?" not in text:
