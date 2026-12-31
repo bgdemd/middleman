@@ -12,7 +12,7 @@ except ImportError:
     EmailReplyParser = None
 
 OURS = re.compile(r"this is a business solicitation.*?(?:won't write again\.?|$)", re.I | re.S)
-QUOTED = re.compile(r"^(on .{5,200}wrote:|-+ ?original message ?-+|from: .+|_{10,}|>.*)$", re.I | re.M)
+QUOTED = re.compile(r"^(on .{5,200}wrote:|-+ ?original message ?-+|[*_ ]*from:[*_ ].+|_{10,}|>.*)$", re.I | re.M)
 BOUNCE_FROM = re.compile(r"^(mailer-daemon|postmaster)@", re.I)
 DELAYED = re.compile(r"\b(delayed|will (?:retry|keep trying)|temporar)", re.I)
 AWAY = re.compile(r"out of (?:the )?office|automatic reply|auto-?reply|on (?:vacation|leave|pto)\b|away from (?:my|the) (?:desk|office)", re.I)
@@ -33,13 +33,20 @@ AUTO = re.compile(r"automat(?:ed|ic) (?:response|reply|message|e-?mail|acknowled
                   r"(?:respond|reply|get back|be in touch)[^.?\n]{0,30} within (?:\d+|one|two|three|a few|the next)[^.?\n]{0,20} ?(?:hour|day)", re.I)
 
 
+# Legal and mailing-list footers. "Do not contact us" in one of these is the lawyer's text, not an answer to us.
+FOOTER = re.compile(r"^[^\n]*(?:intended (?:recipient|only for|solely for)|confidentiality (?:notice|note)|(?:e-?mail|message|communication|transmission)[^.\n]{0,80}(?:confidential|privileged)|"
+                    r"^\W*(?:to|click here to|if you (?:wish|want|would like) to) unsubscribe|manage (?:your )?(?:email )?preferences|view (?:this (?:email )?)?in (?:your )?browser)", re.I | re.M)
+
+
 def own_words(body):
     """The reply without the quoted email under it, so our own opt-out line is never read as theirs."""
     if EmailReplyParser:
         body = EmailReplyParser.parse_reply(body)
     body = OURS.sub("", body.replace("\u2019", "'"))
     hit = QUOTED.search(body)
-    return (body[:hit.start()] if hit else body).strip()
+    body = (body[:hit.start()] if hit else body).strip()
+    foot = FOOTER.search(body)
+    return body[:foot.start()].strip() or body if foot else body
 
 
 def sort_reply(sender, subject, body):

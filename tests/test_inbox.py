@@ -130,3 +130,15 @@ def test_every_way_of_opting_out_is_final():
         assert go(row(), msg(body))[0]["p"]["status"] == "opted_out", body
     for body in ("No.", "We stop production in March, would buyers come before then?", "Yes. The end date is June 1.", "We can send you the list."):
         assert go(row(), msg(body))[0]["p"]["status"] == "replied", body
+
+
+def test_only_their_own_words_are_read():
+    ours = "Hello,\n\nCould you pass this to whoever is handling equipment at your Troy facility?\n\nWe can call. Reply no thanks if not interested.\n\nPat"
+    s = row()
+    s["item"]["body"] = ours
+    for tail in ("**From:** Pat <p@x.com>\n**Sent:** Monday\n\n" + ours, ours, "Jo Lee\nThis email is confidential. If you are not the intended recipient, delete it and do not contact us.",
+                 "Jo Lee\nTo unsubscribe from our newsletter, click here."):
+        got = go(s, msg("Yes, we have two presses.\n\n" + tail))[0]["p"]
+        assert got["status"] == "replied" and "call" not in got["topics"] and "Could you pass" not in got["said"], tail
+    assert go(s, msg("Please unsubscribe us.\n\n" + ours))[0]["p"]["status"] == "opted_out"
+    assert go(s, msg("This email is spam, do not contact us."))[0]["p"]["status"] == "opted_out"
