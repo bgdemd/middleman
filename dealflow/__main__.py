@@ -67,7 +67,7 @@ def run(a):
 def exported(path):
     """Rows of a database export: one JSON object a line. Any unreadable line is an error, never skipped."""
     rows = {}
-    for n, line in enumerate(Path(path).read_text().splitlines(), 1):
+    for n, line in enumerate(Path(path).read_text().split("\n"), 1):
         if not line.strip():
             continue
         try:
@@ -156,7 +156,7 @@ def turn(a):
         print("NEXT: export the page's state and run import-state, then run this again")
         return 1
     if not inbox.fresh(state, now):
-        print("\n".join(["NEXT: run these Gmail searches, then inbox FILES (or inbox --none), then this again", *inbox.queries(json.loads(state.read_text()), inbox.since(state, now))]))
+        print("\n".join(["NEXT: run these Gmail searches (pageSize 50, and every further page), then inbox FILES (or inbox --none), then this again", *inbox.queries(json.loads(state.read_text()), inbox.since(state, now))]))
         return 1
     if inbox.unsaved(state):
         print("NEXT: apply the changes inbox printed, export the page's state and run import-state, then run this again")
