@@ -46,6 +46,7 @@ Star counts are from public trackers read on 2026-12-30.
 | [Crawl4AI](https://github.com/unclecode/crawl4ai), [Scrapling](https://github.com/D4Vinci/Scrapling) | Crawl web pages | well known, star count not read | Apache-2.0, BSD-3-Clause | Not added. Both visit sites directly, which this network allows for only a few. Exa already returns the page text. |
 | [Splink](https://github.com/moj-analytical-services/splink), [dedupe](https://github.com/dedupeio/dedupe) | Match the same company across lists | well known, star count not read | MIT | Not added. Built for large tables. RapidFuzz and `names.py` cover a few hundred companies. |
 | [markdownify-mcp](https://github.com/zcaceres/markdownify-mcp), [WebReaper](https://github.com/alex-on-ai/WebReaper) | MCP servers that turn pages and files into text | about 3k and 150 stars | MIT | Not added. MarkItDown and Exa already do both jobs. |
+| Industry code finders ([naics](https://pypi.org/project/naics), [pyisic](https://pypi.org/project/pyisic/) and similar) | Industry codes for companies | small projects, not looked at closely | not checked | Not added. None found on 2026-12-31 that is popular and works from a company's name alone. The word lists in `notices.py` do the sorting. |
 
 ## Updating versions
 Change the version in `requirements.txt`, install into a fresh environment, run the tests, then `pip-audit -r requirements.txt`. Read the package's release notes for anything the live run uses.
