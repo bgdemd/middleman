@@ -76,3 +76,13 @@ def test_three_weeks(agrees):
     answered = [k for k, s in state.items() if s["status"] == "replied"]
     assert answered and all(state[k]["answer"] if k.startswith("plant") else "10%" in state[k]["terms"] for k in answered)
     assert {'sent', 'replied', 'opted_out', 'bounced'} == {s['status'] for s in state.values()}
+
+
+def test_a_plant_closed_long_ago_is_held(tmp_path):
+    import json, subprocess, sys
+    root = Path(__file__).resolve().parent.parent
+    (tmp_path / "s.json").write_text("{}")
+    for day, held in (("2026-12-30", False), ("2027-04-01", True)):
+        subprocess.run([sys.executable, "-m", "dealflow", "run", "--state", str(tmp_path / "s.json"), "--out", str(tmp_path / "o"), "--today", day], cwd=root, check=True, capture_output=True)
+        board = json.loads((tmp_path / "o" / "board.json").read_text())
+        assert any("four months ago" in h["reason"] for h in board["held"]) == held
