@@ -828,7 +828,11 @@ def test_inbox_check_remembers_what_it_confirmed(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(cli, "ROOT", tmp_path)
     monkeypatch.setattr(cli, "load", lambda d: ([{"company": c, "email": f"info@{c}.com", "contact_url": f"https://{c}.com"} for c in ("a", "b")], [], []))
     read = []
+    monkeypatch.setattr(cli, "load_lanes", lambda d: ([], []))
+    monkeypatch.setattr(cli.reader, "search", lambda q, n: "nothing")
     monkeypatch.setattr(cli.reader, "read", lambda u: read.append(u) or "Write to Info@A.com")
     assert cli.check_inboxes(Namespace(today=TODAY, limit=9)) == 1 and "LOOK b" in capsys.readouterr().out
+    monkeypatch.setattr(cli.reader, "search", lambda q, n: "Title: b\nReach us at info@b.com")
     cli.check_inboxes(Namespace(today=TODAY, limit=9))
+    assert "2 of 2" in capsys.readouterr().out
     assert read == ["https://a.com", "https://b.com", "https://b.com"]
