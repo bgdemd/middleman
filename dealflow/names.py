@@ -14,8 +14,8 @@ FILLER = re.compile(r"\b(the|inc|llc|llp|lp|ltd|co|corp|corporation|company|comp
 
 
 def plain(name):
-    text = re.sub(r"\(.*?\)", " ", name.lower().replace("&", " and "))
-    text = re.sub(r"[^a-z0-9 ]", "", text.replace("-", " "))
+    text = re.sub(r"\bd/b/a\b", "dba", re.sub(r"\(.*?\)", " ", name.lower().replace("&", " and ")))
+    text = re.sub(r"[^a-z0-9 ]", "", re.sub(r"[-/\u2013\u2014]", " ", text))
     return " ".join(FILLER.sub(" ", text).split()) or text.strip()
 
 
@@ -25,20 +25,41 @@ def same(a, b, limit=90):
 
 
 def known(name, others):
-    return sorted({o for o in others if same(name, o)})
+    """Companies with the same name, or whose former, parent or brand name in brackets is this name, or the other way round.
+
+    Two brackets are never compared with each other: they often hold a town, and "Ford (Lansing)" isn't "GM (Lansing)".
+    """
+    mine = parts(name)[1:]
+    return sorted({o for o in others if same(name, o) or any(same(name, p) for p in parts(o)[1:]) or any(same(p, o) for p in mine)})
+
+
+ROLE = re.compile(r"^\s*(?:formerly|former|previously|now|part of|owned by|(?:a )?(?:division|subsidiary|unit|brand) of|dba|d/b/a|aka)\s+", re.I)
 
 
 def parts(name):
-    """The name without its brackets, then each name in brackets: "Tinnerman (ARaymond)" gives both."""
-    return [t for t in (plain(x) for x in [name, *re.findall(r"\((.*?)\)", name)]) if t]
+    """The name without its brackets, then each name in brackets: "Rec Boat (Four Winns, Glastron)" gives three."""
+    inner = [ROLE.sub("", x) for b in re.findall(r"\((.*?)\)", name) for x in re.split(r"[,;]", b)]
+    return [plain(name)] + [plain(x) for x in inner if FILLER.sub("", re.sub(r"[^a-z0-9 ]", "", x.lower())).strip()]
+
+
+TRADE = {"foods", "food", "brands", "products", "industries", "manufacturing", "mfg", "international", "enterprises"}
+COMMON = {"american", "pacific", "atlantic", "national", "united", "general", "global", "superior", "premier", "quality", "advanced", "precision", "universal", "midwest", "western", "eastern", "southern", "northern"}
+
+
+def core(words):
+    while len(words) > 1 and words[-1] in TRADE:
+        words = words[:-1]
+    return words
 
 
 def alike(a, b):
-    if a.replace(" ", "") == b.replace(" ", ""):
+    if a and a.replace(" ", "") == b.replace(" ", ""):
         return True
     a, b = a.split(), b.split()
     n = min(len(a), len(b))
-    return a[:n] == b[:n] and len(" ".join(a[:n])) > 3
+    if n and a[:n] == b[:n] and (len(" ".join(a[:n])) > 3 or n == 1 and len(a[0]) > 1):  # "ZF" and "ZF Active Safety"
+        return True
+    return core(a) == core(b) and len(" ".join(core(a))) > 4 and core(a)[0] not in COMMON  # "Conagra Foods" and "Conagra Brands"
 
 
 def maybe(name, others):

@@ -77,24 +77,45 @@ def _run(command):
     return r.stdout.decode("utf-8", "replace")
 
 
-def rows(text):
-    """One line per machine. In a table every filled row under the heading counts; in running text only lines that name a machine."""
-    out, header, last = [], False, ""
+# Makers whose name alone marks a line as a machine: "Okuma LB3000 EX, 2012" has no word for what it is.
+MAKER = re.compile(r"\b(?:Haas|Okuma|Amada|Mazak|Mori Seiki|DMG|Doosan|Fanuc|FANUC|Makino|Hurco|Trumpf|TRUMPF|Bystronic|Bridgeport|Hardinge|Engel|ENGEL|Arburg|ARBURG|Krauss|Sumitomo|Demag|Nissei|JSW|"
+                   r"Milacron|Haitian|Husky|Negri|Toyo|Kuka|KUKA|ABB|Motoman|OMAX|Omax|Multivac|MULTIVAC|Hobart|Urschel|Tetra Pak|Krones|Sidel|Heidelberg|Komori|Hyster|Toyota|Atlas Copco|Ingersoll|Kaeser|"
+                   r"Miller|Cincinnati|Strippit|Mitsubishi|Sodick|Kitamura|Matsuura|Hyundai|Daewoo|Leadwell|Nakamura|Citizen|Tsugami|Brother|Biesse|Homag|HOMAG|Weeke)\b")
+DATED = re.compile(r"^(?:\(?\d{1,3}\)?\s*x?\s+)?(?:19[5-9]\d|20[0-4]\d)\s+[A-Z]")  # "2015 Haas ...", "2 2010 Amada ..."
+HEADING = re.compile(r"(?:the )?(?:items?|no|number|#|qty|quantity|count|makes?|makers?|manufacturers?|mfg|mfr|brand|models?|years?|built|serial|s/?n|types?|descriptions?|equipment|machines?|machinery|assets?|"
+                     r"names?|conditions?|locations?|dept|department|notes?|comments?|hours|price|value|cost|capacity|size|tonnage|status|photos?|id|tag|category)(?: (?:no|number|name|id|list|type|year|#))?[.:#]*", re.I)
+TITLE = re.compile(r"^[^\d,]*\b(?:equipment|machine(?:ry)?|asset)s? (?:list|inventory|schedule)\b[^,]*$", re.I)
+
+
+def is_machine(line):
+    """Does a line of running text name a machine? A word for one with a number, a maker with a number, or a year followed by a name."""
+    return bool(re.search(r"\d", line) and (MACHINE.search(line) or MAKER.search(line)) or DATED.match(line))
+
+
+def is_heading(cells):
+    named = sum(bool(HEADING.fullmatch(c)) for c in cells)
+    return len(cells) == 1 and bool(TITLE.match(cells[0])) or named * 2 > len(cells) or named * 2 == len(cells) and not any(re.search(r"\d", c) for c in cells)
+
+
+def read_rows(text):
+    """(one line per machine, lines left out). In a table every filled row but headings and totals counts, and three equal rows are three machines."""
+    out, skipped = [], []
     for line in text.splitlines():
-        cells = [c.strip() for c in line.strip().strip("|").split("|")] if line.strip().startswith("|") else None
-        if cells is None:
-            header = False
+        if not line.strip():
+            continue
+        if not line.strip().startswith("|"):
             line = re.sub(r"^\s*(?:[-*\u2022]|\d{1,3}[.)])\s*", "", line).strip()
-            if 4 < len(line) < 200 and MACHINE.search(line) and (YEAR.search(line) or re.search(r"\d", line)):
-                out.append(line)
+            (out if 4 < len(line) < 200 and is_machine(line) else skipped).append(line[:200])
             continue
-        if all(re.fullmatch(r":?-{2,}:?", c) for c in cells if c) and any(cells):
-            if last and out and out[-1] == last:
-                out.pop()  # the line above the dashes was the heading
-            header = True
-            continue
+        cells = [c.strip(" *") for c in line.strip().strip("|").split("|")]
         filled = [re.sub(r"(?<=\d)\.0$", "", c) for c in cells if c and c.lower() not in ("nan", "nat", "none") and not c.startswith("Unnamed:")]
-        last = ", ".join(filled)
-        if len(filled) >= 1 and re.search(r"[A-Za-z]{2}", last) and not re.match(r"(?:sub)?total\b", last, re.I):
-            out.append(last[:200])
-    return list(dict.fromkeys(out))
+        if not filled or all(re.fullmatch(r":?-{2,}:?", c) for c in filled):
+            continue
+        row = ", ".join(filled)[:200]
+        machine = re.search(r"[A-Za-z]{2}", row) and not re.match(r"(?:sub|grand )?total\b", row, re.I) and not is_heading(filled)
+        (out if machine else skipped).append(row)
+    return out, [x for x in skipped if re.search(r"\w", x)]
+
+
+def rows(text):
+    return read_rows(text)[0]

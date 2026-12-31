@@ -547,7 +547,10 @@ def main():
     if a.cmd == "read-list":
         try:
             text = attachments.to_text(a.file)
-            print("\n".join("- " + x for x in attachments.rows(text)))
+            kept, skipped = attachments.read_rows(text)
+            print("\n".join("- " + x for x in kept))
+            if skipped:
+                print(f"LEFT OUT, {len(skipped)} lines. Add any that is a machine:\n" + "\n".join("  " + x for x in skipped[:40]) + ("\n  ..." if len(skipped) > 40 else ""), file=sys.stderr)
             if attachments.is_picture(a.file, text):
                 print("READ FROM A PICTURE: letters and digits can be wrong. Open the file and check every line.", file=sys.stderr)
         except (OSError, ValueError) as e:

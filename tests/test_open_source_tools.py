@@ -165,3 +165,27 @@ def test_a_notice_points_to_what_may_be_the_same_plant():
     text = HEAD.replace("is_superseded", "is_superseded,is_temporary") + "1,2026-12-29,2026-12-20,2027-01-02,AL,Big Lumber Mill,Lanett,123,,False,True\n2,2026-12-29,2026-12-20,2027-01-02,AL,Acme,Lanett,50,,False,"
     rows = new(text, dt.date(2026, 12, 23), TODAY)[0]
     assert [r["company"] for r in rows] == ["Acme", "Big Lumber Mill"] and rows[1]["temporary"]
+
+
+def test_no_machine_is_lost_from_an_equipment_list():
+    from dealflow.attachments import read_rows, rows
+    text = "Equipment list\n2015 Haas VF-2SS\n2012 Okuma LB3000 EX\nAmada HFE 100-3, 2010\nThanks for your help in 2026\nWe close in March 2027"
+    assert read_rows(text) == (["2015 Haas VF-2SS", "2012 Okuma LB3000 EX", "Amada HFE 100-3, 2010"], ["Equipment list", "Thanks for your help in 2026", "We close in March 2027"])
+    assert rows("| Haas | VF-2 | 2014 |\n| --- | --- | --- |\n| Haas | VF-4 | 2012 |") == ["Haas, VF-2, 2014", "Haas, VF-4, 2012"]
+    assert rows("| Make | Model |\n| --- | --- |\n" + "| Haas | VF-2 |\n" * 3) == ["Haas, VF-2"] * 3
+    titled = "| Plant equipment list | Unnamed: 1 | Unnamed: 2 |\n| --- | --- | --- |\n| Make | Model | Year |\n| Haas | VF-2 | 2014.0 |\n| Total | 1 | NaN |"
+    assert rows(titled) == ["Haas, VF-2, 2014"]
+
+
+@pytest.mark.parametrize("asked, on_file", [
+    ("M&N Plastics", "Lear Corporation (former M&N Plastics)"), ("Glastron", "Rec Boat Holdings (Four Winns, Glastron, Scarab)"), ("Schuff Steel", "Banker Steel (division of Schuff Steel)"),
+    ("Quad Graphics", "Quad/Graphics Commercial & Specialty, LLC"), ("ZF Group", "ZF Active Safety & Electronics US LLC"), ("Conagra Foods", "Conagra Brands")])
+def test_companies_on_file_are_found_under_their_other_names(asked, on_file):
+    from dealflow import names
+    assert names.known(asked, [on_file]) or names.maybe(asked, [on_file])
+
+
+def test_a_town_in_brackets_does_not_make_two_companies_one():
+    from dealflow import names
+    assert not names.known("Ford Motor (Lansing)", ["Dakkota Systems (Lansing)"])
+    assert not names.maybe("Pacific Foods", ["Pacific Products"]) and not names.maybe("Vonachen Group (at Tire Plant, LLC)", ["Acme (Some, LLC)"])
