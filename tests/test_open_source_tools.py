@@ -197,3 +197,22 @@ def test_known_command_with_a_city():
     from pathlib import Path
     r = subprocess.run([sys.executable, "-m", "dealflow", "known", "Pella", "--city", "Reidsville"], capture_output=True, text=True, cwd=Path(__file__).parent.parent)
     assert r.returncode == 0 and "Pella" in r.stdout.splitlines()[1]
+
+
+@pytest.mark.parametrize("kind, subject, body", [
+    ("bounced", "Mail could not be delivered", "Message from the mail filter\nReceived >>> 550 5.1.1 unknown user. Unable to deliver message to <info@acme.com>"),
+    ("bounced", "Delivery Failure", "Could not deliver message to the following recipient(s):\nFailed Recipient: info@acme.com"),
+    ("bounced", "Automatically rejected mail", "Your message to <info@acme.com> was automatically rejected:\nQuota exceeded"),
+    ("delayed", "Delivery failure notification", "Your message with Subject: Presses.... could not be delivered to the following recipients:\ninfo@acme.com\nPlease do not resend your original message.\nDelivery attempts will continue to be made for 5 day(s)."),
+    ("delayed", "Mail Delivery Warning", "Please do not reply to it. Delivery of email to this address info@acme.com has been postponed due to a full mailbox."),
+    ("person", "Re: Presses", "Your email was forwarded to me. The presses could not be delivered last year, so we still have them."),
+    ("person", "Presses", "I got your message. Our two presses could not be delivered to the buyer, so they are for sale.")])
+def test_mail_filters_that_report_a_bounce_from_their_own_address(kind, subject, body):
+    """Wordings follow the real bounces collected by flufl.bounce. "Please do not resend" must never close a company as an opt-out."""
+    from dealflow import inbox
+    from dealflow.replies import sort_reply
+    assert sort_reply("filter@mail.acme-security.com", subject, body) == kind
+    state = {"acme": {"status": "sent", "sent_on": "2027-01-04", "item": {"to": "info@acme.com", "kind": "plant_email", "subject": "Something else"}}}
+    thread = {"id": "t9", "messages": [{"id": "m9", "sender": "filter@mail.acme-security.com", "subject": subject, "plaintextBody": body}]}
+    found = inbox.changes([thread], state, dt.date(2027, 1, 5))[0]
+    assert found.get("acme", {}).get("status") == ("bounced" if kind == "bounced" else None)

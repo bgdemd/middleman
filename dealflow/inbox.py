@@ -10,7 +10,7 @@ from email.utils import parseaddr
 
 from . import answers
 from .queue import SHARED_MAIL
-from .replies import BOUNCE_FROM, CHALLENGE, LEFT, back_on, mild, own_words, sort_reply
+from .replies import CHALLENGE, LEFT, back_on, mild, own_words, sort_reply
 
 OPEN = ("sent", "replied", "agreed", "won", "check", "sending")
 SEEN = 30  # message ids kept for each company, so nothing is read twice
@@ -65,7 +65,8 @@ def queries(state, days=4):
         return []
     people = sorted({_sender(a.lower()) for s in live for a in (s["item"]["to"], s.get("reply_to")) if a})
     out = [f"newer_than:{days}d {{{' '.join('from:' + a for a in people[n:n + BATCH])}}}" for n in range(0, len(people), BATCH)]
-    out.append(f"newer_than:{days}d {{from:mailer-daemon from:postmaster subject:undeliverable subject:undelivered}}")
+    failed = ("undeliverable", "undelivered", '"not be delivered"', '"delivery failure"', '"delivery failed"', '"non-delivery"', '"delivery warning"', '"automatically rejected"', '"user unknown"')
+    out.append(f"newer_than:{days}d {{from:mailer-daemon from:postmaster {' '.join('subject:' + x for x in failed)}}}")
     # An answer from another company's address, such as the parent's, still quotes our email.
     out.append(f'newer_than:{days}d -from:me "This is a business solicitation"')
     unclear = sorted({s["item"]["to"].lower() for s in live if s["status"] in ("check", "sending")})
@@ -101,18 +102,19 @@ def _row_for(thread, inbound, state):
     for k, s in rows:
         if s.get("thread") and s["thread"] == thread.get("id"):
             return k
+    failed = {id(m): sort_reply(m.get("sender", ""), m.get("subject", ""), m.get("plaintextBody", "")) in ("bounced", "delayed") for m in inbound}
     for m in inbound:
         who, text = address(m.get("sender")), (m.get("subject", "") + " " + m.get("plaintextBody", "")).lower()
         for k, s in sorted(rows, key=lambda r: r[1].get("sent_on") or "", reverse=True):
             to = s["item"].get("to", "").lower()
-            if to and (who in (to, (s.get("reply_to") or "").lower()) or (BOUNCE_FROM.search(who) and re.search(rf"(?<![\w.+-]){re.escape(to)}(?![\w-])", text))):
+            if to and (who in (to, (s.get("reply_to") or "").lower()) or (failed[id(m)] and re.search(rf"(?<![\w.+-]){re.escape(to)}(?![\w-])", text))):
                 return k
     # A colleague who answered in a new conversation: our subject, from the same company, or quoting us if only one company got that subject.
     bare = lambda t: re.sub(r"^(?:(?:re|fwd?|aw)\s*:\s*)+", "", t or "", flags=re.I).strip().lower()
     for m in inbound:
         who, title = address(m.get("sender")), bare(m.get("subject"))
         same = [(k, s["item"]) for k, s in rows if title and bare(s["item"].get("subject")) == title]
-        if BOUNCE_FROM.search(who):
+        if failed[id(m)]:
             continue
         near = [k for k, i in same if _sender(who) == _sender(i.get("to", "").lower())]
         if near:
