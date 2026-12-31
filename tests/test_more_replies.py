@@ -122,3 +122,10 @@ def test_a_huge_reply_is_read_quickly():
         sort_reply("a@b.com", "Re: x", text)
         draft_answer(text, PLANT)
     assert time.time() - start < 5
+
+
+def test_the_anonymous_list_keeps_no_name_site_or_phone():
+    from dealflow.drafts import unnamed
+    plant = [{"company": "J.L. Clark LLC", "city": "Lancaster", "state": "PA"}]
+    text = "3 Amada press brakes at J.L. Clark in Lancaster, ask for Bob at bob@jlclark.com or 717-555-0101\nJL Clark lathe line, 2012, see jlclark.com/list\nHaas VF-2 2015, S/N 1103456"
+    assert unnamed(text, plant) == "3 Amada press brakes\n lathe line, 2012\nHaas VF-2 2015, S/N 1103456"

@@ -106,9 +106,14 @@ def unnamed(equipment, plants):
     """The list without what would give the company away: its names, towns and email addresses."""
     clues = [c for p in plants for n in [re.sub(r"\(.*?\)", "", p["company"]), *re.findall(r"\((.*?)\)", p["company"]), p["city"]]
              for c in (n.strip(" ,"), re.sub(r",?\s*\b(?:inc|llc|corp|corporation|co|company|ltd|group)\b\.?", "", n, flags=re.I).strip(" ,")) if len(c) > 2]
-    out = re.sub(r"\S+@\S+|(?:https?://|www\.)\S+", "", equipment)
+    out = re.sub(r"\S+@\S+|(?:https?://|www\.)\S+|\b[\w-]+\.(?:com|net|org|us|biz|co|io)\b(?:/\S*)?|(?<![\d-])(?:\+?1[ .-]?)?\(?\d{3}\)?[ .-]\d{3}[ .-]\d{4}(?!\d)", "", equipment)
     for c in sorted(set(clues), key=len, reverse=True):
-        out = re.sub(rf"(?<!\w){re.escape(c)}(?!\w)", "", out, flags=re.I)
+        # "J.L. Clark" is also JL Clark and J L Clark
+        out = re.sub(r"(?<!\w)" + r"[\W_]{0,3}".join(map(re.escape, re.findall(r"\w+", c))) + r"(?!\w)", "", out, flags=re.I)
+    out = re.sub(r"\b(?:at|in|from|near|see|ask for \w+|contact \w+|call \w+)(?=(?: (?:at|in|or|and|our))*\s*(?:[,.;]|$))", "", out, flags=re.I | re.M)
+    out = re.sub(r"\b(?:at|in|or|and|our)\s*(?=[,.;]|$)", "", out, flags=re.I | re.M)
+    out = re.sub(r",?\s*\b(?:ask for|contact|call|see)\b(?: [A-Z]\w+){0,3}(?: (?:at|on))?\s*$", "", out, flags=re.M)
+    out = re.sub(r"[ \t]+(?=[,.;]|$)", "", out, flags=re.M)
     return "\n".join(re.sub(r"(?:\s*,\s*)+$", "", re.sub(r"(?:\s*,){2,}", ",", re.sub(r"[ \t]{2,}", " ", x))) for x in out.splitlines())
 
 

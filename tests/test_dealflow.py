@@ -890,3 +890,11 @@ def test_a_new_plant_does_not_rewrite_every_buyer():
     old = {"kind": "buyer_terms", "score": 199, "why": ["Fits 98 of 99 plants", "10%"], "body": "x"}
     assert not worth_writing(old, {**old, "score": 201, "why": ["Fits 100 of 101 plants", "10%"]})
     assert worth_writing(old, {**old, "body": "y"}) and worth_writing(old, {**old, "why": ["Fits 98 of 99 plants", "5%"]}) and worth_writing(old, {**old, "score": 249})
+
+
+def test_every_command_can_explain_itself():
+    import re, subprocess, sys
+    run = lambda *a: subprocess.run([sys.executable, "-m", "dealflow", *a, "--help"], cwd=HERE.parent, capture_output=True, text=True)
+    commands = re.search(r"\{(.*?)\}", run().stdout)[1].split(",")
+    for c in commands:
+        assert run(c).returncode == 0, c
