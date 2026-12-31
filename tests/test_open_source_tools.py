@@ -132,3 +132,11 @@ def test_paperwork_as_pdf_says_exactly_what_the_text_says(tmp_path):
             assert squash("".join(p.extract_text() for p in f.pages)) == squash(text)
     with pytest.raises(ValueError):
         pdf.save("INVOICE 1\nTo: \u4e2d", tmp_path / "y.pdf")
+
+
+def test_medical_notices_are_a_list_of_their_own():
+    from dealflow.notices import new
+    row = "{},2026-12-29 10:00:00+00:00,2026-12-20,2027-02-20,OH,{},Akron,30,True,False"
+    names = ["Mercy Hospital", "Lakeside Surgery Center", "Best Plastics Inc", "Valley Home Health Care", "Hospital Laundry Services", "Davey Tree Surgery Company", "Acme Clinical Software"]
+    text = HEAD + "\n".join(row.format(i, n) for i, n in enumerate(names))
+    assert {r["company"] for r in new(text, dt.date(2026, 12, 23), TODAY, 10, medical=True)[0]} == {"Mercy Hospital", "Lakeside Surgery Center"}

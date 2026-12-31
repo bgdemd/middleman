@@ -25,6 +25,7 @@ def saved_state(path):
     return json.loads(Path(path).read_text())
 
 
+CLEARED_DAYS = 45
 GONE_DAYS = 120  # a first email about machinery that left long ago only wastes everyone's time
 
 
@@ -162,14 +163,20 @@ def auction_check(a):
     recent = str(a.today - dt.timedelta(days=7))
     plants = [p for p in plants if seen.get(p["id"], "") <= recent][:a.limit]
     found, failed = auctions.check(plants)
+    cleared_log = ROOT / "data" / "auction_cleared.json"  # pages opened and found harmless, asked about again after CLEARED_DAYS because lists change
+    cleared = json.loads(cleared_log.read_text()) if cleared_log.exists() else {}
+    for k in a.looked:
+        cleared.setdefault(k, {}).update({url: str(a.today) for _, url in found.get(k, [])})
     if a.looked:
-        found = {k: v for k, v in found.items() if k not in a.looked}
+        cleared_log.write_text(json.dumps(cleared, indent=1, sort_keys=True) + "\n")
+    still = str(a.today - dt.timedelta(days=CLEARED_DAYS))
+    found = {k: new for k, v in found.items() if (new := [x for x in v if cleared.get(k, {}).get(x[1], "") <= still])}
     seen.update({p["id"]: str(a.today) for p in plants if p["id"] not in found and p["id"] not in failed})
     log.write_text(json.dumps(seen, indent=1, sort_keys=True) + "\n")
     print(f"{len(plants)} plants checked, {len(found)} with a possible sale, {len(failed)} not checked")
     for pid, h in found.items():
         print(f"LOOK {pid}")
-        for title, url in h[:4]:
+        for title, url in h:
             print(f"     {title[:110]} | {url}")
     for pid, e in failed.items():
         print(f"NOT CHECKED {pid}: {e}")
@@ -358,12 +365,12 @@ def warn_lists(a):
 def notice_list(a):
     today = dt.datetime.now(ZoneInfo("America/New_York")).date()
     try:
-        rows, skipped, newest = notices.new(notices.download(), today - dt.timedelta(days=a.days), today, a.jobs)
+        rows, skipped, newest = notices.new(notices.download(), today - dt.timedelta(days=a.days), today, a.jobs if a.jobs is not None else 10 if a.medical else 40, a.medical)
     except (OSError, ValueError) as e:
         sys.exit(f"NOT READ: {e}")
     have = companies()
     fresh = [r for r in rows if not any(names.known(n, have) for n in notices.also_called(r["company"]))]
-    print(f"{len(fresh)} to look up, {len(rows) - len(fresh)} already in the system, {skipped} clearly not factories. Newest notice loaded {newest}.")
+    print(f"{len(fresh)} to look up, {len(rows) - len(fresh)} already in the system, {skipped} clearly not {'medical sites' if a.medical else 'factories'}. Newest notice loaded {newest}.")
     if today - newest > dt.timedelta(days=14):
         print("STALE: nothing new in this file for two weeks. Use `warn` and the states' own pages.")
     for r in fresh[:a.limit]:
@@ -427,7 +434,8 @@ def main():
     wl.add_argument("--limit", type=int, default=200)
     nl = sub.add_parser("notices", help="new closing notices from about 40 states in one go, factories first")
     nl.add_argument("--days", type=int, default=14, help="published in the last this many days. The file can run a week behind")
-    nl.add_argument("--jobs", type=int, default=40, help="leave out smaller layoffs; unknown sizes stay in")
+    nl.add_argument("--medical", action="store_true", help="hospitals, surgery and imaging centers instead of factories")
+    nl.add_argument("--jobs", type=int, help="leave out smaller layoffs (default 40, or 10 with --medical); unknown sizes stay in")
     nl.add_argument("--limit", type=int, default=100)
     kn = sub.add_parser("known", help="is this company already in the system under another spelling?")
     kn.add_argument("names", nargs="+")

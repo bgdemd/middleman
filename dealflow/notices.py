@@ -19,6 +19,8 @@ MAKER = re.compile(r"manufactur|\bmfg\b|foods?\b|packag|plastic|steel|metal|foun
 OTHER = re.compile(r"hotel|resort|\binns?\b|restaurant|\bcafe|\bgrill|hospital|health|medical center|clinic|hospice|nursing|school|universit|college|"
                    r"\bbanks?\b|airlines?\b|airport|casino|theat(?:er|re)|staffing|security|child ?care|church|insurance|realty|stores?\b|"
                    r"supermarket|pharmacy|catering|fitness|software|consulting|janitorial|\bcity of\b|\bcounty\b|foundation|entertainment|recovery cent|mortgage|roofing|crowd management|logistics", re.I)
+MEDICAL = re.compile(r"hospital|medical ?cent|surg(?:ery|ical|icenter)|imaging|radiology|\bmri\b|clinic(?!al)|dialysis|endoscopy|cardiology|oncology|cancer cent|orthop|health ?(?:system|cent|care)|birth(?:ing)? cent|laborator", re.I)
+NO_DEVICES = re.compile(r"home ?(?:health|care)|hospice|insurance|staffing|billing|recovery|behavioral|food|catering|laundry|software|animal|veterinar|\btree\b", re.I)
 
 
 def download(url=FEED, timeout=90):
@@ -42,8 +44,8 @@ def also_called(company):
     return [company] + [p.strip(" ,.-") for p in parts if len(p.strip(" ,.-")) > 3]
 
 
-def new(text, since, today, least_jobs=0):
-    """(rows first published since that day and worth a look, how many were left out as clearly not factories, newest publication day)."""
+def new(text, since, today, least_jobs=0, medical=False):
+    """(rows first published since that day and worth a look, how many were left out as clearly something else, newest publication day)."""
     reader = csv.DictReader(io.StringIO(text))
     missing = {"first_inserted_date", "notice_date", "effective_date", "postal_code", "company", "location", "jobs", "is_closure", "is_superseded"} - set(reader.fieldnames or [])
     if missing:
@@ -61,7 +63,7 @@ def new(text, since, today, least_jobs=0):
             continue
         company = " ".join(r["company"].split())
         maker = bool(MAKER.search(company))
-        if OTHER.search(company) and not maker:
+        if (not MEDICAL.search(company) or NO_DEVICES.search(company)) if medical else OTHER.search(company) and not maker:
             skipped += 1
             continue
         jobs = int(r["jobs"]) if r["jobs"].isdigit() else None

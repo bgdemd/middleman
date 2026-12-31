@@ -836,3 +836,11 @@ def test_inbox_check_remembers_what_it_confirmed(tmp_path, monkeypatch, capsys):
     cli.check_inboxes(Namespace(today=TODAY, limit=9))
     assert "2 of 2" in capsys.readouterr().out
     assert read == ["https://a.com", "https://b.com", "https://b.com"]
+
+
+def test_a_dealers_list_without_the_city_still_counts_as_a_sale():
+    from dealflow.auctions import hits
+    page = "Title: Browse Liquidation & Auction Machinery\nURL: https://www.rtmachine.com/liquidation/\nGunlocke is closing one of its manufacturing facilities and moving all production."
+    assert hits("Gunlocke (HNI Corp.)", "Wayland", page)
+    assert not hits("Marks Lumber", "Clancy", page)
+    assert not hits("American Wood Column Corp.", "Brooklyn", page.replace("Gunlocke", "American Seating"))
