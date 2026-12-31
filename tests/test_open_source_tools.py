@@ -47,21 +47,3 @@ def test_notices_say_so_when_the_file_changes():
         new("a,b\n1,2\n", TODAY, TODAY)
     with pytest.raises(ValueError):
         new(HEAD, TODAY, TODAY)
-
-
-def test_only_the_companys_own_published_addresses_count():
-    from dealflow.contacts import published
-    text = ("Title: Contact\nURL: https://www.jerith.com/contact\nWrite to sales@jerith.com. or info@mail.jerith.com, media@jerith.com, careers@jerith.com\n"
-            "Title: Directory\nURL: https://directory.example.org/x\njane@directory.example.org sales@jerith.com office@jerith.com bob.smith@jerith.com")
-    assert published("Jerith Manufacturing LLC", text) == [
-        ("info@mail.jerith.com", "https://www.jerith.com/contact", True), ("sales@jerith.com", "https://www.jerith.com/contact", True),
-        ("office@jerith.com", "https://directory.example.org/x", False)]
-
-
-@pytest.mark.parametrize("company, dom, yes", [
-    ("Insteel Industries, Inc.", "insteel.com", True), ("Foster Farms", "fosterfarms.com", True), ("J.L. Clark LLC", "jlclark.com", True),
-    ("American Roller Bearing", "americanairlines.com", False), ("Foster Farms", "gmail.com", False), ("Pacific Foods", "pacific.com", False),
-])
-def test_own_domain(company, dom, yes):
-    from dealflow.contacts import owns
-    assert owns(company, dom) is yes

@@ -1,61 +1,89 @@
-"""Find an email a company itself published, for plants that would otherwise be parked for lack of one.
+"""Look for a published company inbox or contact page for plants that have none.
 
-Searches the web through reader.py and keeps only addresses on the company's own domain, each with the page it was on.
-Domains are compared with tldextract (BSD-3-Clause, the Public Suffix List). Nothing is ever guessed or built from a name.
+The idea is the "waterfall" of Clay and Apollo: try one source after another until something turns up. Here every source is
+a public page, only shared inboxes on the company's own domain count, and nothing is ever guessed. The page must be opened
+and read before a result goes into plants.csv.
 """
 import re
+from urllib.parse import urlsplit
 
-from . import names, reader
+from . import reader
 from .data import EMAIL, PRESS
 
-try:
-    import tldextract
-    _split = tldextract.TLDExtract(suffix_list_urls=())  # the list that ships with the package: no download
+GENERIC = {"the", "and", "inc", "llc", "corp", "corporation", "company", "group", "new", "american", "america", "national", "general", "global", "manufacturing",
+           "products", "industries", "foods", "packaging", "solutions", "usa", "north", "plant", "windows", "doors"}
 
-    def domain(host):
-        return _split(host).top_domain_under_public_suffix.lower()
-except ImportError:
-    def domain(host):
-        return ".".join(re.sub(r"^\w+://", "", host).split("/")[0].lower().split(".")[-2:])
-
-FOUND = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+")
-# Real inboxes, but the wrong people or a robot.
-WRONG = re.compile(r"^(?:no-?reply|do-?not-?reply|privacy|legal|dmca|webmaster|jobs?|careers?|recruit\w*|hr|abuse|billing|unsubscribe|example|investor\w*|\w*privacy|\w*compliance|\w*feedback)(?:@|[._-])", re.I)
-BEST = re.compile(r"^(?:info|sales|contact\w*|office|hello|inquir\w*|general|customer\w*|purchasing|facilities|maintenance|operations|plant\w*)\b", re.I)
-GENERIC = {"american", "national", "united", "general", "international", "global", "first", "new", "north", "south", "east", "west", "food", "foods",
-           "steel", "plastics", "products", "industries", "manufacturing", "packaging", "services", "systems", "solutions", "great", "best", "pacific"}
+ROLE = re.compile(r"^(info|information|sales|contact|contactus|office|customer\.?(?:service|care|support)|cs|support|help|inquir(?:y|ies)|enquir(?:y|ies)|general|admin|"
+                  r"hello|mail|email|reception|frontdesk|facilit(?:y|ies)|purchasing|procurement|operations|service|orders|plant|quotes?|surplus|assets?|realestate|corporate(?!\W*comm))[\w.-]*$", re.I)
+WRITTEN = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+")
+PAGE = re.compile(r"contact|get-in-touch|reach-us|inquir|enquir", re.I)
+QUERIES = ("{company} {city} {state} contact us email", "{company} official website contact form customer service email")
 
 
-def owns(company, dom):
-    """Does this domain look like the company's own? Its whole name, or a distinctive first word."""
-    label = re.sub(r"[^a-z0-9]", "", dom.split(".")[0])
-    words = names.plain(company).split()
-    if not label or not words:
+def words(company):
+    """The words that make this company's name its own."""
+    found = [w.lower() for w in re.findall(r"[A-Za-z0-9]+", re.sub(r"\(.*?\)", "", company))]
+    return [w for w in found if len(w) > 2 and w not in GENERIC] or found[:1]
+
+
+def own_domain(host, company):
+    """Is this the company's own site? The first distinctive word must be in the name of the domain itself."""
+    parts = host.lower().split(".")
+    if len(parts) < 2:
         return False
-    whole = "".join(words)
-    if label == whole or (len(label) >= 5 and whole.startswith(label) and label not in GENERIC) or (len(whole) >= 5 and label.startswith(whole)):
-        return True
-    return len(words[0]) >= 5 and words[0] not in GENERIC and label.startswith(words[0])
+    name = parts[-2].replace("-", "")
+    w = words(company)
+    return w[0] in name or len(w) > 1 and "".join(w[:2]) in name
 
 
-def published(company, text):
-    """[(address, page, on the company's own site?)] from search results: own site first, then general inboxes.
-
-    Directories sometimes make up personal addresses, so from other sites only general inboxes count.
-    """
-    out = {}
+def found_in(company, text):
+    """({email: page}, {contact page}) from search results. Personal and press inboxes are left out."""
+    emails, pages = {}, []
     for block in re.split(r"\n(?=Title: )", text):
-        url = re.search(r"^URL: (\S+)", block, re.M)
-        for address in FOUND.findall(block) if url else []:
-            address = address.strip(".-_%+").lower()
-            own = owns(company, domain(url[1]))
-            if not own and not BEST.search(address):
-                continue
-            if EMAIL.match(address) and not PRESS.search(address.split("@")[0]) and not WRONG.search(address) and owns(company, domain(address.split("@")[1])):
-                if address not in out or own and not out[address][1]:
-                    out[address] = (url[1], own)
-    return sorted(((a, page, own) for a, (page, own) in out.items()), key=lambda x: (not x[2], not BEST.search(x[0]), x[0]))
+        m = re.search(r"^URL: (\S+)", block, re.M)
+        if not m:
+            continue
+        url = m[1]
+        for e in WRITTEN.findall(block):
+            e = e.lower().rstrip(".")
+            local, _, host = e.partition("@")
+            if EMAIL.match(e) and ROLE.match(local) and not PRESS.search(local) and own_domain(host, company):
+                emails.setdefault(e, url)
+        u = urlsplit(url)
+        if u.scheme == "https" and PAGE.search(u.path) and own_domain(u.hostname or "", company) and url not in pages:
+            pages.append(url)
+    return emails, pages
 
 
-def find(company, place="", search=reader.search):
-    return published(company, search(f"{company} {place} contact us email address".replace("  ", " "), 8))
+def find(plant, search=reader.search, read=reader.read):
+    """({email: page on the company's own site}, {email: other page}, [contact pages]). Tries each source until an own-site inbox turns up.
+
+    Directories often invent addresses such as admin@ from a domain name, so theirs are only a hint.
+    Raises if every search failed, so "nothing found" is always true.
+    """
+    own, elsewhere, pages, error, worked = {}, {}, [], None, False
+    company = plant["company"]
+
+    def sort(emails):
+        for e, url in emails.items():
+            (own if own_domain(urlsplit(url).hostname or "", company) else elsewhere).setdefault(e, url)
+
+    for q in QUERIES:
+        try:
+            emails, more = found_in(company, search(q.format(**plant), 8))
+        except (OSError, ValueError) as e:
+            error = e
+            continue
+        worked = True
+        sort(emails)
+        pages += [p for p in more if p not in pages]
+        if own:
+            break
+    if not worked:
+        raise ValueError(str(error)[:120])
+    for url in pages[:2] if not own else ():
+        try:
+            sort(found_in(company, f"Title: x\nURL: {url}\n{read(url)}")[0])
+        except (OSError, ValueError):
+            pass
+    return own, {e: u for e, u in elsewhere.items() if e not in own}, pages

@@ -6,7 +6,7 @@ from email.utils import parseaddr
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from . import answers, attachments, auctions, contacts, fees, names, notices, paperwork, reader, spam, terms, warnlists
+from . import answers, attachments, auctions, contacts, fees, leads, names, notices, paperwork, reader, spam, terms, warnlists
 from .data import load
 from .lanes import load_lanes
 from .match import usable
@@ -147,6 +147,64 @@ def spam_check(a):
     return 1 if bad else 0
 
 
+def find_leads(a):
+    """News links about companies not in the system. They're a start: read the page before adding a row.
+
+    A link stays on the list until it is marked done, so nothing found is lost when a run ends early.
+    """
+    log = ROOT / "data" / "lead_links.json"
+    seen = json.loads(log.read_text()) if log.exists() else {}
+    failed = []
+    for url in a.done:
+        if url not in seen:
+            print(f"NOT ON THE LIST {url}")
+            failed.append(url)
+            continue
+        seen[url]["done"] = True
+    if not a.done:
+        items = load_lanes(ROOT / "data" / "lanes")[0]
+        companies = {p["company"] for p in load(ROOT / "data")[0]} | {c for i in items for c in i["companies"]}
+        if not a.list:
+            new, failed = leads.find(a.today, companies, seen)
+            seen |= {url: {"title": title[:130], "found": str(a.today)} for title, url in new}
+        todo = [(u, r) for u, r in seen.items() if not r.get("done") and not leads.is_known(r["title"], companies)]
+        for url, r in todo:
+            print(f"{r['found']}  {r['title']}\n     {url}")
+        print(f"{len(todo)} links to read")
+        for f in failed:
+            print(f"NOT SEARCHED {f}")
+    old = str(a.today - dt.timedelta(days=180))
+    log.write_text(json.dumps({k: r for k, r in seen.items() if r["found"] > old}, indent=1, sort_keys=True) + "\n")
+    return 1 if failed else 0
+
+
+def find_contacts(a):
+    """Published inboxes for plants that have neither an email nor a form. Remembers what was searched for 14 days."""
+    log = ROOT / "data" / "contact_checks.json"
+    seen = json.loads(log.read_text()) if log.exists() else {}
+    recent = str(a.today - dt.timedelta(days=14))
+    plants = [p for p in load(ROOT / "data")[0] if not p.get("hold") and not p["email"] and not p.get("form_url") and seen.get(p["id"], "") <= recent]
+    plants.sort(key=lambda p: -(p["employees"] or 0))
+    failed = 0
+    for p in plants[:a.limit]:
+        try:
+            emails, hints, pages = contacts.find(p)
+        except ValueError as e:
+            failed += 1
+            print(f"NOT CHECKED {p['id']}: {e}")
+            continue
+        seen[p["id"]] = str(a.today)
+        print(f"{'FOUND' if emails else 'PAGE ' if pages else 'none '} {p['id']}")
+        for e, url in list(emails.items())[:5]:
+            print(f"     {e}  on {url}")
+        for url in pages[:3]:
+            print(f"     form? {url}")
+        for e, url in list(hints.items())[:3] if not emails else ():
+            print(f"     hint, not proof: {e}  on {url}")
+    log.write_text(json.dumps(seen, indent=1, sort_keys=True) + "\n")
+    return 1 if failed else 0
+
+
 def coverage(a):
     """Which buyers could pay for each queued kind of machinery. One buyer's no must never end a deal."""
     plants, payers, _ = load(ROOT / "data")
@@ -249,16 +307,20 @@ def main():
     au.add_argument("--limit", type=int, default=25)
     au.add_argument("--looked", nargs="*", default=[], help="plant ids whose links you opened and found harmless")
     au.add_argument("--today", type=dt.date.fromisoformat, default=dt.datetime.now(ZoneInfo("America/New_York")).date())
+    ld = sub.add_parser("leads", help="today's lead searches, without anything known or seen before")
+    ld.add_argument("--list", action="store_true", help="only show what is still to read, without searching")
+    ld.add_argument("--done", nargs="+", default=[], metavar="URL", help="links dealt with")
+    ld.add_argument("--today", type=dt.date.fromisoformat, default=dt.datetime.now(ZoneInfo("America/New_York")).date())
+    fc = sub.add_parser("contacts", help="look for a published inbox or contact page for plants that have none")
+    fc.add_argument("--limit", type=int, default=15)
+    fc.add_argument("--today", type=dt.date.fromisoformat, default=dt.datetime.now(ZoneInfo("America/New_York")).date())
     wl = sub.add_parser("warn", help="new rows on state closing-notice lists (needs warn-scraper)")
     wl.add_argument("states", nargs="+")
     wl.add_argument("--limit", type=int, default=200)
     nl = sub.add_parser("notices", help="new closing notices from about 40 states in one go, factories first")
-    nl.add_argument("--days", type=int, default=7, help="published in the last this many days")
+    nl.add_argument("--days", type=int, default=14, help="published in the last this many days. The file can run a week behind")
     nl.add_argument("--jobs", type=int, default=40, help="leave out smaller layoffs; unknown sizes stay in")
     nl.add_argument("--limit", type=int, default=100)
-    em = sub.add_parser("emails", help="addresses a company published itself, each with the page it was on")
-    em.add_argument("company")
-    em.add_argument("place", nargs="?", default="", help="city and state")
     kn = sub.add_parser("known", help="is this company already in the system under another spelling?")
     kn.add_argument("names", nargs="+")
     sub.add_parser("sort-reply", help="sort one reply: JSON on stdin with sender, subject and body")
@@ -297,19 +359,13 @@ def main():
     if a.cmd == "known":
         have = companies()
         for n in a.names:
-            print(f"{n}: {'; '.join(names.known(n, have)) or 'new'}")
+            near = names.maybe(n, have)
+            print(f"{n}: {'; '.join(names.known(n, have)) or ('check, it may be ' + '; '.join(near) if near else 'new')}")
         return 0
     if a.cmd == "warn":
         return warn_lists(a)
     if a.cmd == "notices":
         return notice_list(a)
-    if a.cmd == "emails":
-        try:
-            found = contacts.find(a.company, a.place)
-        except (OSError, ValueError) as e:
-            sys.exit(f"NOT SEARCHED: {e}")
-        print("\n".join(f"{address}  {page}" + ("" if own else "  (another site: confirm it on the company's own)") for address, page, own in found) or "No published address found. Look for a contact form.")
-        return 0
     if a.cmd == "sort-reply":
         m = json.load(sys.stdin)
         kind = sort_reply(m["sender"], m["subject"], m["body"])
@@ -318,6 +374,10 @@ def main():
         return 0
     if a.cmd == "spam":
         return spam_check(a)
+    if a.cmd == "leads":
+        return find_leads(a)
+    if a.cmd == "contacts":
+        return find_contacts(a)
     if a.cmd == "coverage":
         return coverage(a)
     if a.cmd == "terms":
@@ -367,4 +427,5 @@ def main():
     return 0
 
 
-sys.exit(main())
+if __name__ == "__main__":
+    sys.exit(main())

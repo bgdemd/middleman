@@ -26,13 +26,13 @@ Star counts are from public trackers read on 2026-12-30.
 | [OpenOutreach](https://github.com/eracle/OpenOutreach) | Finds and emails people | not recorded | Apache-2.0 | Workflow only. Its lead data is paid. |
 | [warn-transformer](https://github.com/biglocalnews/warn-transformer) and its [published data](https://github.com/biglocalnews/warn-github-flow) | Closing notices from about 40 states in one clean file | 6 stars, but Stanford's Big Local News runs it and updates it daily to weekly | Apache-2.0 | Added. `notices` reads the published file, so nothing is installed. It misses recent notices from a few states (Michigan, North Dakota, New Mexico), so keep checking those by hand. |
 | [dateparser](https://github.com/scrapinghub/dateparser) | Reads dates in ordinary words | well known, by Zyte, star count not read | BSD-3-Clause | Added. Out-of-office replies saying "Monday" or "5 January" now hold the follow-up. Our own pattern missed both. |
-| [tldextract](https://github.com/john-kurkowski/tldextract) | Finds the real domain in a web address | well known, star count not read | BSD-3-Clause | Added. `emails` uses it to keep only addresses on the company's own domain. |
+| [tldextract](https://github.com/john-kurkowski/tldextract) | Finds the real domain in a web address | well known, star count not read | BSD-3-Clause | Not added. It only helps with endings like .co.uk, and the plants are in the US. |
 | [gitleaks](https://github.com/gitleaks/gitleaks) | Finds passwords and keys in a repository | well known, star count not read | MIT | Added to the check that runs on every push. The program is pinned by checksum. |
 | [pip-audit](https://github.com/pypa/pip-audit) | Known security holes in installed packages | by the Python Packaging Authority | Apache-2.0 | Run by hand before versions change. On 2026-12-31 it found one: Pillow 13.0.0, CVE-2026-137940, no fix out yet. It needs Pillow's ImageMath, which nothing here calls. |
 | [edgartools](https://github.com/dgunning/edgartools) | Company filings, including plant closing costs (8-K item 2.05) | well known, star count not read | MIT | Not added yet. sec.gov isn't reachable from here. |
 | [trafilatura](https://github.com/adbar/trafilatura), [extruct](https://github.com/scrapinghub/extruct) | Pull text and contact data out of raw web pages | well known, star count not read | Apache-2.0, BSD | Not added. Pages already arrive as clean text through Exa. |
 | [phonenumbers](https://github.com/daviddrysdale/python-phonenumbers) | Phone number parsing | well known, star count not read | Apache-2.0 | Not added. The system never phones anyone. |
-| [extract-emails](https://github.com/dmitriiweb/extract-emails) | Crawls sites for addresses | not read | not checked | Not added. It crawls sites directly, which this network doesn't allow. `emails` does the job from search results. |
+| [extract-emails](https://github.com/dmitriiweb/extract-emails) | Crawls sites for addresses | not read | not checked | Not added. It crawls sites directly, which this network doesn't allow. `contacts` does the job from search results. |
 
 ## Updating versions
 Change the version in `requirements.txt`, install into a fresh environment, run the tests, then `pip-audit -r requirements.txt`. Read the package's release notes for anything the live run uses.
@@ -51,6 +51,7 @@ Change the version in `requirements.txt`, install into a fresh environment, run 
 | Prepared answers a person approves | Instantly, Smartlead | `answers.py`, Send answer on Finder desk |
 | Spam check before sending | Instantly, Smartlead | `spam.py` |
 | Mark deals that go quiet | [Pipedrive](https://support.pipedrive.com/en/article/the-rotting-feature) | days without a step on Finder desk, one prepared reminder (`nudge`) |
+| Contact waterfall: try sources in turn | Clay, Apollo | `contacts.py`, public pages only |
 | Results by campaign | all | Finder desk, Results |
 | A/B subject lines | all | Not built. Smartlead advises 200 sends before judging, which is weeks away at 10 to 25 a day. |
 | Open and click tracking | all | Left out on purpose. It needs hidden images or rewritten links, which hurt delivery. |

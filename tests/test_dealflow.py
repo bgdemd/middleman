@@ -751,3 +751,57 @@ def test_upgrade_leads_do_not_talk_about_a_closing(leads):
     body = drafts.plant_intro([plant], TODAY)[1]
     assert "congratulations on the investment. If the packaging machinery it replaces will be sold, I can introduce" in body
     assert "closing" not in body and "sorry" not in body
+
+
+def test_contact_finder_trusts_only_the_companys_own_site():
+    from dealflow import contacts
+    text = ("Title: Acme contact\nURL: https://www.acmepress.com/contact\nWrite to info@acmepress.com, jane.doe@acmepress.com or press@acmepress.com\n"
+            "Title: Directory\nURL: https://allbiz.example/acme\nadmin@acmepress.com sales@other.com")
+    plant = {"company": "Acme Press Inc", "city": "Troy", "state": "OH"}
+    own, hints, pages = contacts.find(plant, search=lambda q, n: text)
+    assert own == {"info@acmepress.com": "https://www.acmepress.com/contact"} and hints == {"admin@acmepress.com": "https://allbiz.example/acme"}
+    assert pages == ["https://www.acmepress.com/contact"]
+    page_only = "Title: Acme\nURL: https://acmepress.com/contact-us\nForm"
+    assert contacts.find(plant, search=lambda q, n: page_only, read=lambda u: "Email sales@acmepress.com")[0] == {"sales@acmepress.com": "https://acmepress.com/contact-us"}
+
+    def down(q, n):
+        raise ValueError("limit")
+    with pytest.raises(ValueError):
+        contacts.find(plant, search=down)
+    assert not contacts.own_domain("notacme.example.com", "Acme Press Inc") and contacts.own_domain("newfrenchbakery.com", "New French Bakery (FGF Brands)")
+
+
+def test_lead_finder_drops_known_seen_and_old():
+    from dealflow import leads as ld
+    text = "\n".join(f"Title: {t}\nURL: https://n.com/{i}\n" for i, t in enumerate((
+        "Acme Press to close Troy plant", "Beta Foods closing bakery, 200 jobs", "Gamma factory closing auction", "Delta plant closing in 2019", "Weather report", "Zeta closing plant")))
+    new, failed = ld.find(TODAY, {"Acme Press Inc"}, {"https://n.com/5"}, search=lambda q, n: text)
+    assert new == [("Beta Foods closing bakery, 200 jobs", "https://n.com/1")] and not failed
+    assert ld.find(TODAY, set(), set(), search=lambda q, n: "Title: Mill closing\nURL: https://www.rnz.co.nz/1") == ([], [])
+    week = {q for d in range(7) for q in ld.queries(TODAY + dt.timedelta(d))}
+    assert all(any(q.startswith(s) for q in week) for s in ld.STATES) and all(t.format(year=2027) in week for t in ld.TOPICS)
+
+    def down(q, n):
+        raise ValueError("limit")
+    assert len(ld.find(TODAY, set(), set(), search=down)[1]) == 7
+
+
+def test_lead_links_stay_until_done(tmp_path, monkeypatch, capsys):
+    from argparse import Namespace
+    from dealflow import __main__ as cli
+    (tmp_path / "data").mkdir()
+    monkeypatch.setattr(cli, "ROOT", tmp_path)
+    monkeypatch.setattr(cli, "load", lambda d: ([{"company": "Acme Press Inc"}], []))
+    monkeypatch.setattr(cli, "load_lanes", lambda d: ([], []))
+    monkeypatch.setattr(cli.leads, "find", lambda *a: ([("Beta plant closing", "https://n.com/1")], []))
+    ask = lambda **k: cli.find_leads(Namespace(**{"today": TODAY, "list": False, "done": [], **k}))
+    assert ask() == 0 and ask(list=True) == 0
+    assert capsys.readouterr().out.count("Beta plant closing") == 2
+    assert ask(done=["https://n.com/1"]) == 0 and ask(done=["https://n.com/x"]) == 1 and ask(list=True) == 0
+    assert "0 links to read" in capsys.readouterr().out
+
+
+def test_short_company_names_are_pointed_out():
+    from dealflow import names
+    have = {"Milgard Windows and Doors", "Acme Press Inc", "General Mills"}
+    assert names.maybe("Milgard", have) == ["Milgard Windows and Doors"] and not names.maybe("General Motors", have) and not names.maybe("Acme Press", have)

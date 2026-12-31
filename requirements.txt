@@ -3,7 +3,6 @@
 email-reply-parser==0.5.12   # MIT, by Zapier: cuts quoted text out of replies
 rapidfuzz==4.0.1             # MIT: finds the same company under another spelling
 dateparser==1.5.1            # BSD-3-Clause: return dates in out-of-office replies
-tldextract==5.4.0            # BSD-3-Clause: is an address on the company's own domain?
 markitdown[docx,pdf,xls,xlsx]==0.1.10   # MIT, by Microsoft: attached equipment lists
 holidays==0.111              # MIT: US federal holidays
 warn-scraper==1.2.182        # Apache-2.0, Big Local News: official closing lists, only for `warn`
