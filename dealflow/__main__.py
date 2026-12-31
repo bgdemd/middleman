@@ -9,7 +9,7 @@ from email.utils import parseaddr
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from . import agenda, answers, attachments, auctions, compose, contacts, export, fees, health, inbox, leads, listings, money, names, news, paperwork, plan, proof, quality, reader, similar, spam, statepages, terms, wanted, wants, warnlists
+from . import agenda, answers, attachments, auctions, compose, contacts, export, fees, health, inbox, leads, listings, money, names, news, paperwork, plan, proof, quality, reader, scout, similar, spam, statepages, terms, wanted, wants, warnlists
 from .data import load
 from .history import history
 from .lanes import load_lanes
@@ -332,6 +332,34 @@ def find_leads(a):
     return 1 if failed else 0
 
 
+def scout_buyers(a):
+    """Sites that speak of paying a finder's fee and buying equipment, and aren't buyers on file. Read each one before adding it."""
+    log = ROOT / "data" / "buyer_sites.json"
+    data = json.loads(log.read_text()) if log.exists() else {"turn": 0, "sites": {}}
+    sites, failed = data["sites"], []
+    for name in a.done:
+        site = scout.host(name if "//" in name else "https://" + name)
+        if site in sites:
+            sites[site]["done"] = True
+        else:
+            print(f"NOT ON THE LIST {name}")
+            failed.append(name)
+    if not a.done:
+        payers = load(ROOT / "data")[1]
+        if not a.list:
+            new, failed = scout.find(payers, sites, data["turn"])
+            sites |= {site: {"url": url, "said": said, "found": str(a.today)} for site, url, said in new}
+            data["turn"] += len(failed) < 4  # a turn that mostly failed is searched again
+        todo = {s: r for s, r in sites.items() if not r.get("done") and s not in scout.on_file(payers)}
+        for r in todo.values():
+            print(f"{r['found']}  {r['url']}\n     \"{r['said']}\"")
+        print(f"{len(todo)} sites to read")
+        for f in failed:
+            print(f"NOT SEARCHED {f}")
+    log.write_text(json.dumps(data, indent=1, sort_keys=True) + "\n")
+    return 1 if failed else 0
+
+
 def check_listings(a):
     """Open every property listing in the lane files again. Still for sale: the date is updated. Anything else is printed."""
     look = 0
@@ -519,6 +547,10 @@ def main():
     ic = sub.add_parser("inboxes", help="is every address we'd write to still on the page it came from?")
     ic.add_argument("--limit", type=int, default=40)
     ic.add_argument("--today", type=dt.date.fromisoformat, default=dt.datetime.now(ZoneInfo("America/New_York")).date())
+    sb = sub.add_parser("scout", help="search for more buyers that publish a finder's fee")
+    sb.add_argument("--list", action="store_true", help="only show the sites still to read")
+    sb.add_argument("--done", nargs="+", default=[], metavar="SITE", help="sites dealt with, added or not")
+    sb.add_argument("--today", type=dt.date.fromisoformat, default=dt.datetime.now(ZoneInfo("America/New_York")).date())
     li = sub.add_parser("listings", help="are the property listings we'd write about still for sale?")
     li.add_argument("--today", type=dt.date.fromisoformat, default=dt.datetime.now(ZoneInfo("America/New_York")).date())
     fc = sub.add_parser("contacts", help="look for a published inbox or contact page for plants that have none")
@@ -679,6 +711,8 @@ def main():
         return find_leads(a)
     if a.cmd == "inboxes":
         return check_inboxes(a)
+    if a.cmd == "scout":
+        return scout_buyers(a)
     if a.cmd == "listings":
         return check_listings(a)
     if a.cmd == "contacts":

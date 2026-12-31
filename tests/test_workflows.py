@@ -964,3 +964,27 @@ def test_polite_no_in_other_words_ends_it(leads):
         assert draft_answer(said, item, "a@b.example", TODAY)["topics"] != ["handled"], said
     buyer = {"kind": "buyer_terms", "to": "bo@king.example"}
     assert draft_answer("We buy in the southeast only.", buyer, "bo@king.example", TODAY)["topics"] == ["wants"]
+
+
+def test_scout_lists_new_buyers_that_publish_a_fee():
+    from dealflow import scout
+    page = ("Title: Rack Co\nURL: https://www.rackco.example/\nPublished: N/A\nHighlights:\nWe buy used racking. Know of a closing? We'll pay you a finder\u2019s fee.\n\n"
+            "Title: On file\nURL: https://known.example/x\nHighlights:\nWe buy presses and pay a finder's fee.\n\n"
+            "Title: Broker\nURL: https://broker.example/\nHighlights:\nWe charge a finder's fee for a loan.\n\n"
+            "Title: Post\nURL: https://www.linkedin.com/posts/1\nHighlights:\nWe buy used mills and pay a finder's fee.")
+    payers = [{"contact_url": "https://www.known.example/contact", "source_url": "", "email": "a@known.example"}]
+    found, failed = scout.find(payers, {}, 0, search=lambda q: page)
+    assert [f[0] for f in found] == ["rackco.example"] and "finder's fee" in found[0][2] and not failed
+    assert scout.find(payers, {"rackco.example": {}}, 0, search=lambda q: page)[0] == []
+    every = len(scout.ASKS) * len(scout.KINDS)
+    assert len({q for n in range(every // 6) for q in scout.queries(n)}) == every  # every search gets its turn
+
+    def broken(q):
+        raise ValueError("rate limit")
+    assert len(scout.find(payers, {}, 0, search=broken)[1]) == 6
+
+
+def test_racking_on_a_sellers_list_reaches_a_racking_buyer():
+    from dealflow.wants import kinds_listed
+    assert kinds_listed("- 40 sections of pallet racking") == {"warehouse"}
+    assert kinds_listed("- Haas VF-2 mill") == {"machine_tools"}

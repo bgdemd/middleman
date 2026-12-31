@@ -16,7 +16,8 @@ REGIONS = [(r"north ?east|new england", NORTHEAST), (r"mid-?west|great lakes|rus
 KINDS = {"machine_tools": r"\bcnc\b|machine tools?|machining|lathes?|\bmills\b|milling|grinders?|\bedm\b|tool ?room", "fabrication": r"fabricat\w+|press brakes?|\blasers?\b|shears?|weld\w+|stamping|punch(?:es)? press|metal ?working|metal forming",
          "plastics": r"plastics?|injection|mou?ld(?:ing|ers?)|extru\w+|blow mou?ld", "packaging": r"packag\w+|filling lines?|bottling|cartoners?|palletizers?|labell?ers?|wrappers?",
          "food": r"\bfood\b|bakery|baking|dairy|meat|beverage|snack|process(?:ing)? kettles?", "printing": r"print(?:ing|ers)|bindery|flexo\w*|offset press", "electrical": r"electrical|switchgear|transformers?|generators?|breakers",
-         "textile": r"textiles?|sewing|knitting|looms?", "woodworking": r"wood ?working|sawmills?|furniture mach\w+|moulders?"}
+         "textile": r"textiles?|sewing|knitting|looms?", "woodworking": r"wood ?working|sawmills?|furniture mach\w+|moulders?",
+         "warehouse": r"\brack(?:s|ing)\b|pallet rack|cantilever|\bshelving\b|conveyors?|material handling"}
 KINDS = {k: re.compile(p, re.I) for k, p in KINDS.items()}
 NOT = re.compile(r"\b(?:not|no|never|except|avoid|skip|other than|exclud\w+|outside|stay away)\b|n't\b", re.I)
 EVERYWHERE = re.compile(r"nation-?wide|anywhere|all (?:states|regions|over)|any (?:state|region|location)|entire (?:us|country)|across the (?:us|country|united states)|all of the (?:us|united states)", re.I)

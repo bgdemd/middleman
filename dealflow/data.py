@@ -7,7 +7,7 @@ import re
 from pathlib import Path
 
 CATEGORIES = {"machine_tools", "fabrication", "plastics", "packaging", "food", "printing",
-              "electrical", "textile", "woodworking", "whole_plant", "general"}
+              "electrical", "textile", "woodworking", "warehouse", "whole_plant", "general"}
 EMAIL = re.compile(r"^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$")
 # Press inboxes are for journalists; pitching them is misuse and never reaches an asset manager.
 # Website, legal, privacy and job inboxes never reach one either.
