@@ -1,4 +1,4 @@
-"""Headlines of plant closings from GDELT, a free public index of the world's news, refreshed every 15 minutes (https://www.gdeltproject.org).
+"""Headlines of plant and hospital closings from GDELT, a free public index of the world's news, refreshed every 15 minutes (https://www.gdeltproject.org).
 
 It needs no key and has no search limit: whole files are read and filtered here, so nothing about us or our leads is sent out.
 """
@@ -23,6 +23,9 @@ CLOSES = re.compile(r"\b(?:clos(?:e|es|ed|ing|ures?)|shut(?:s|ting|ter\w*)?(?: ?
 SITE = re.compile(r"\b(?:plants?|factory|factories|manufactur\w+|mills?|foundry|foundries|production facility|processing|assembly|smelter|cannery|brewery|tannery|sawmill|bottling|packaging|meatpack\w+|makers?|machine shop)\b", re.I)
 NOT = re.compile(r"\b(?:power|nuclear|coal|water|treatment|sewage|wastewater|electric\w*|solar|asbestos|gas|desalination|invasive|vaccine|fire|crash|police|stocks?|shares|traffic|parks?|parkways?|road|street|bridge|school|church|"
                  r"restaurant|storefront|cafe|taproom|deal|loans?|loophole|gap|sale from|acquisition)\b|treadmill|plants?-based", re.I)
+CARE = re.compile(r"\bhospital\b|surg(?:ery|ical) center|imaging center|medical center", re.I)
+CARE_CLOSES = re.compile(r"\b(?:to close|closing|closes|closure|closed|shut(?:s|ting)? down|shutting|shutter\w*|ceas(?:e|es|ing))\b", re.I)
+NOT_CARE = re.compile(r"\b(?:animal|pet|veterinary|temporar\w+|reopen\w*|for \d+ days|risks?|avert\w*|avoid\w*|road|street|lane|crash|parking)\b", re.I)
 TITLE = re.compile(r"<PAGE_TITLE>(.*?)</PAGE_TITLE>", re.S)
 URL, PLACES, EXTRAS = 4, 9, 26  # columns of the Global Knowledge Graph 2.1 file
 
@@ -48,7 +51,13 @@ def headlines(body):
             yield " ".join(html.unescape(title[1]).split()), row[URL]
 
 
+def medical(title):
+    return bool(CARE.search(title) and CARE_CLOSES.search(title)) and not (NOT_CARE.search(title) or leads.PARTIAL.search(title))
+
+
 def wanted(title, url):
+    if medical(title):
+        return not (leads.OLD.search(title) or leads.ABROAD.search(urlsplit(url).hostname or ""))
     return bool(CLOSES.search(title) and SITE.search(title)) and not (NOT.search(title) or leads.SOLD.search(title) or leads.OLD.search(title) or leads.ABROAD.search(urlsplit(url).hostname or ""))
 
 
@@ -63,7 +72,7 @@ def moments(since, until):
 
 def gist(title):
     """The start of a headline. The same agency story runs on dozens of sites with the site's name at the end."""
-    return re.sub(r"[^a-z0-9]+", "", re.split(r"\s[|\u2013\u2014-]\s", title.lower())[0])[:40]
+    return re.sub(r"[^a-z0-9]+", "", re.split(r"\s[|\u2013\u2014-]\s", title.lower().removeprefix("medical: "))[0])[:40]
 
 
 def find(since, until, companies, seen, plants=(), get=download):
@@ -84,5 +93,5 @@ def find(since, until, companies, seen, plants=(), get=download):
         if url in seen or gist(title) in had or leads.is_known(title, companies, plants):
             continue
         had.add(gist(title))
-        new.append((title, url))
+        new.append(("Medical: " * medical(title) + title, url))
     return new, [f"GDELT: {len(failed)} of {len(times)} news files, such as: {str(failed[0])[:80]}"] if failed else []

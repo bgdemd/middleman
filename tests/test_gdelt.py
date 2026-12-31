@@ -49,3 +49,11 @@ def test_a_gap_in_the_files_is_normal_but_an_outage_is_reported():
         return gdelt.find(NOON - dt.timedelta(hours=1), NOON, set(), {}, get=get)
     assert answer(404) == ([], []) and "4 of 4" in answer(503)[1][0]
     assert gdelt.find(NOON - dt.timedelta(hours=1), NOON, set(), {}, get=lambda m: b"not a zip")[1]
+
+
+def test_closing_hospitals_are_marked_for_the_medical_lane():
+    stories = news(("Lima Medical Center to close in March", "https://news.com/7", OHIO), ("Lima hospital closing its maternity unit", "https://news.com/8", OHIO),
+                   ("Animal hospital closed for 2 days", "https://news.com/9", OHIO), ("Lima hospital hires a new chief", "https://news.com/10", OHIO))
+    new = gdelt.find(NOON - gdelt.STEP, NOON, set(), {}, get=lambda m: stories)[0]
+    assert new == [("Medical: Lima Medical Center to close in March", "https://news.com/7")]
+    assert not gdelt.find(NOON - gdelt.STEP, NOON, set(), {"https://else.com": {"title": new[0][0]}}, get=lambda m: stories)[0]
