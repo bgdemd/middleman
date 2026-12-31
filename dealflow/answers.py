@@ -6,7 +6,7 @@ import datetime as dt
 import re
 
 from .drafts import ADDRESS, NAME
-from .replies import later_on, own_words
+from .replies import SOFT, later_on, own_words
 
 HAND = re.compile(r"\bw-?9\b|\b(?:tax id|ein|ssn|social security)\b|\bbank\b|\bwire\b|routing number|sign(?:ed|ature|ing)?\b(?! up)|\bNDA\b|\bcontract\b|\binvoice\b|lawyer|attorney|legal", re.I)
 EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
@@ -298,7 +298,7 @@ def draft_answer(body, item, sender="", today=None, earlier=""):
         return out
     others = [e for e in EMAIL.findall(text) if e.lower() != item.get("to", "").lower()]
     parts = []
-    if seller and not YES.search(text) and (them := referral(text, item, sender)):
+    if seller and not YES.search(SOFT.sub(" ", text)) and (them := referral(text, item, sender)):
         # The queue writes to the colleague; this only thanks the person who pointed there.
         out.update(topics=["referral"], referred=them, note=f"They pointed to {them}. A first email to that person comes with the next daily run, for you to send.",
                    answer=f"Hello,\n\nThank you for pointing me to the right person. I'll write to them directly.\n\n{NAME}\n{ADDRESS}")
@@ -345,8 +345,8 @@ def draft_answer(body, item, sender="", today=None, earlier=""):
             out["topics"].append("approved")
             out["note"] = "They seem to agree to the buyers. Check, then press Seller said yes."
             parts.append("Thank you. I'll pass on your equipment list and contact details now, and you'll hear from them directly.")
-    elif seller and not when and not closed and (parts or YES.search(text)):
-        if YES.search(text):
+    elif seller and not when and not closed and (parts or YES.search(SOFT.sub(" ", text))):
+        if YES.search(SOFT.sub(" ", text)):
             out["topics"].append("yes")
         parts.append(ask_for_rest(said, item.get("to", "")))
     elif kind.startswith("buyer") and not closed and not when and re.search(r"\d\s?%|percent|\$\s?\d|flat fee", stated_terms(text), re.I):

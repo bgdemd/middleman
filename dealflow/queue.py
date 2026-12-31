@@ -69,6 +69,13 @@ class Blocklist:
                     self.domains.add(to.split("@")[-1])
             if digits(item.get("phone")):
                 self.phones.add(digits(item["phone"]))
+            who = (s.get("reply_to") or "").lower()  # a parent company or colleague who said no for them
+            if who:
+                self.mail.add(who)
+                if who.split("@")[-1] not in SHARED_MAIL:
+                    self.domains.add(who.split("@")[-1])
+            if item.get("kind", "").startswith("introduction"):
+                continue  # the buyer said no. The seller named in the message didn't
             self.companies.update(company_key(c) for c in item.get("companies", []))
             self.plants.update(item.get("plants", []))
 
@@ -318,9 +325,10 @@ def build(plants, payers, state, suppressed, today, lane_items=()):
             continue
         known.add(x["to"].lower())
         items.append(x)
+    ruled_out = {x["id"] for x in lane_items if x.get("hold")}
     for key, s in acted.items():
         item = s.get("item", {})
-        if item.get("kind") != "lane_email" or s["status"] != "sent" or not s.get("sent_on") or block.blocks(item) or locked(item, state):
+        if key in ruled_out or item.get("kind") != "lane_email" or s["status"] != "sent" or not s.get("sent_on") or block.blocks(item) or locked(item, state):
             continue
         sent = dt.date.fromisoformat(s["sent_on"])
         if due(s, today):

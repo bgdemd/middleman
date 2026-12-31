@@ -11,7 +11,7 @@ from email.utils import parseaddr
 from . import answers, wants
 from .data import day
 from .queue import SHARED_MAIL
-from .replies import BOUNCE_FROM, back_on, bounce_kind, own_words, sort_reply
+from .replies import BOUNCE_FROM, back_on, bounce_kind, mild, own_words, sort_reply
 
 OPEN = ("sent", "replied", "agreed", "won", "check", "sending")
 LOG = 20  # replies kept in a company's timeline
@@ -159,6 +159,12 @@ def _sent_after_all(thread, state):
     return None
 
 
+def _automatic(key, kinds):
+    """Read as automatic by its words alone, so worth a glance: a person's answer filed here would be lost."""
+    return [f"{key}: read as automatic: \"{own_words(m.get('plaintextBody', ''))[:200]}\". If a person wrote it, run draft-answer"
+            for k, m in kinds if k in ("away", "auto") and not re.search(r"auto|out of (?:the )?office", m.get("subject", ""), re.I)]
+
+
 def changes(threads, state, today):
     """({state id: fields to merge}, [things to look at])."""
     out, look, mail, facts_for = {}, [], {}, {}
@@ -167,6 +173,11 @@ def changes(threads, state, today):
             out[key] = {"status": "sent", "thread": t["id"]}
         inbound = [m for m in t.get("messages", []) if "SENT" not in m.get("labelIds", []) and "DRAFT" not in m.get("labelIds", [])]
         key = _row_for(t, inbound, state) or key
+        if key and state[key]["item"].get("kind") == "follow_up" and state.get(state[key]["item"].get("parent"), {}).get("status") in OPEN:
+            key = state[key]["item"]["parent"]  # an answer to the follow-up is an answer to the first email
+        if not key and t["id"] not in {s.get("thread") for s in state.values()}:
+            look += [f"no company matched: {address(m.get('sender'))} wrote \"{own_words(m.get('plaintextBody', ''))[:200]}\". It quotes our email, so find the row and record it"
+                     for m in inbound if "business solicitation" in m.get("plaintextBody", "")]
         if key:
             mail.setdefault(key, []).extend((m, t["id"]) for m in inbound if m["id"] not in state[key].get("seen", []))
     for key, found in mail.items():
@@ -178,11 +189,16 @@ def changes(threads, state, today):
         seen = {"seen": (s.get("seen", []) + [m["id"] for m in new])[-SEEN:]}
         done = {**seen, "moved_on": str(today)}
         kinds = [(sort_reply(m.get("sender", ""), m.get("subject", ""), m.get("plaintextBody", "")), m) for m in new]
+        if s["status"] in ("agreed", "won") or item.get("kind", "").startswith("introduction"):
+            # Someone we're dealing with turned down one thing. That isn't a request to stop writing.
+            kinds = [("person" if k == "no" and mild(m.get("plaintextBody", "")) else k, m) for k, m in kinds]
         names = [k for k, _ in kinds]
         people = [m for k, m in kinds if k == "person"]
         if "no" in names:
-            said = own_words(next(m for k, m in kinds if k == "no").get("plaintextBody", ""))[:500]
-            out[key] = {"status": "opted_out", **({"said": said} if said else {}), **_log(s, [m for k, m in kinds if k == "no"], today), **done}
+            no = kinds[names.index("no")][1]
+            said = own_words(no.get("plaintextBody", ""))[:500]
+            out[key] = {"status": "opted_out", "said": said, "reply_to": address(no.get("sender")), **_log(s, [m for k, m in kinds if k == "no"], today), **done}
+            look.append(f"{key}: closed for good because they wrote \"{said[:200]}\". If that isn't a no, don't save it")
             continue
         for m in people:
             for a in m.get("attachments", []) or []:
@@ -224,10 +240,15 @@ def changes(threads, state, today):
         if "bounced" in names and waiting:
             m = kinds[names.index("bounced")][1]
             out[key] = {"status": "bounced", "bounce": bounce_kind(m.get("subject", "") + "\n" + m.get("plaintextBody", "")), **done}
+        elif "bounced" in names:
+            out[key] = seen
+            look.append(f"{key}: our answer to {s.get('reply_to') or item.get('to')} came back undelivered. Find another address")
         elif "away" in names:
+            look += _automatic(key, kinds)
             back = back_on(kinds[names.index("away")][1].get("plaintextBody", ""), today)
             out[key] = {**seen, **({"away_until": str(back)} if back else {}), **back_to_sent}
         elif "auto" in names:  # a help desk's acknowledgement: remember it was read, change nothing else
+            look += _automatic(key, kinds)
             out[key] = {**seen, **back_to_sent}
     for key, found in facts_for.items():
         out[key] = {**found, **out.get(key, {})}  # what they wrote on that thread itself comes first

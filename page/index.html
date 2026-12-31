@@ -29,6 +29,7 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weig
 .msg{color:var(--claret);font-weight:600}a{color:var(--teal);overflow-wrap:anywhere}
 .fold{border-top:1px solid var(--line);margin-top:24px}.fold>summary{font-size:18px}.pay{font-weight:600;margin:8px 0 0}.check{display:flex;gap:10px;align-items:center;margin-top:12px}.check input{width:24px;height:24px;flex:none}ul{margin:8px 0;padding-left:20px}pre{white-space:pre-wrap;font:inherit;margin:0}
 table{border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{text-align:right;padding:8px 12px;border-bottom:1px solid var(--line)}th{font-size:14px}th:first-child,td:first-child{text-align:left;padding-left:0}
+#toast{position:fixed;left:16px;right:16px;bottom:16px;max-width:640px;margin:auto;padding:12px 16px;background:var(--card);border:2px solid var(--claret);border-radius:4px;z-index:5}
 .stage{margin-top:16px}blockquote{margin:8px 0;padding-left:12px;border-left:3px solid var(--line);white-space:pre-wrap;overflow-wrap:anywhere}
 </style></head><body><main>
 <h1>Finder desk</h1>
@@ -49,7 +50,7 @@ table{border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{text-alig
 <details class="fold"><summary>What an equipment deal could pay</summary><p>King Surplus is the one buyer here with a full published fee table. The fee depends on what it pays the seller, and is due only if a deal closes. King won't pay for a public notice alone. You earn it by getting the seller's yes, an equipment list and a direct introduction.</p>
 <div class="grid"><label>King pays the seller ($)<input id="paid" inputmode="numeric" value="250000"></label><div><span class="soft">Your fee</span><h2 id="fee" style="margin:0"></h2></div></div></details>
 <details class="fold"><summary>Parked or waiting</summary><div id="held"></div></details>
-</main><script>{
+</main><div id="toast" class="msg" role="alert" hidden></div><script>{
 const $=i=>document.getElementById(i),el=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e};
 const EMAIL=['buyer_terms','plant_email','follow_up','introduction','lane_email'],laneOf=i=>i.lane||'Equipment';
 let lane='';const shown=i=>!lane||laneOf(i)===lane;
@@ -59,7 +60,8 @@ let db,mcp,items=[],state={},board={},me={},auto={},edits={},off=new Set(),on=ne
 const st=i=>state[i.id]?.status||'ready';
 const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 const fill=t=>t.replaceAll('{{NAME}}',me.name||'[your name]').replaceAll('{{ADDRESS}}',me.address||'[your postal address]');
-const textOf=i=>edits[i.id]??fill(i.body);
+// An edit made before the name was entered still holds the placeholders.
+const textOf=i=>{const t=edits[i.id];return t==null?fill(i.body):okMe()?t.replaceAll('[your name]',me.name).replaceAll('[your postal address]',me.address):t};
 const okMe=()=>!!(me.name?.trim()&&me.address?.trim().length>9);
 const complete=t=>okMe()&&t.includes(me.name)&&t.includes(me.address)&&!t.includes('[ADD')&&/no thanks/i.test(t);
 // Always read before writing: another tab may have recorded an opt-out, and that is final.
@@ -70,8 +72,10 @@ const put=async(i,data,seen)=>{const s=await db.doc('state/'+i.id).get(),old=s.e
 const reload=async()=>{const s=await db.collection('state').limit(1000).get();s.docs.forEach(d=>state[d.id]=d.data())};
 const SHARED=['gmail.com','yahoo.com','outlook.com','hotmail.com','aol.com','icloud.com','comcast.net'];
 const dom=e=>(e||'').toLowerCase().split('@')[1]||'',tel=p=>(p||'').replace(/\D/g,'').slice(-10),firm=c=>c.toLowerCase().replace(/\(.*?\)/g,'').replace(/[^a-z0-9]/g,'');
-const saidNo=i=>Object.values(state).some(s=>{if(s.status!=='opted_out'||!s.item)return false;const o=s.item,a=(i.to||'').toLowerCase(),b=(o.to||'').toLowerCase(),d=dom(b);
-  return (a&&a===b)||(d&&!SHARED.includes(d)&&(dom(a)===d||dom(a).endsWith('.'+d)))||(tel(i.phone)&&tel(i.phone)===tel(o.phone))||(i.companies||[]).some(c=>(o.companies||[]).some(x=>firm(x)===firm(c)))||(i.plants||[]).some(x=>(o.plants||[]).includes(x))});
+const saidNo=i=>Object.values(state).some(s=>{if(s.status!=='opted_out'||!s.item)return false;const o=s.item,a=(i.to||'').toLowerCase(),same=b=>{const d=dom(b);return (a&&a===b)||(d&&!SHARED.includes(d)&&(dom(a)===d||dom(a).endsWith('.'+d)))};
+  if(same((o.to||'').toLowerCase())||same((s.reply_to||'').toLowerCase())||(tel(i.phone)&&tel(i.phone)===tel(o.phone)))return true;
+  if((o.kind||'').startsWith('introduction'))return false; // the buyer said no, not the seller named in the message
+  return (i.companies||[]).some(c=>(o.companies||[]).some(x=>firm(x)===firm(c)))||(i.plants||[]).some(x=>(o.plants||[]).includes(x))});
 // The same limits as the engine, checked again at the moment of sending.
 const PER_LANE=20,TOTAL=25,overLimit=i=>{const t=Object.values(state).filter(s=>s.sent_on===today()&&EMAIL.includes(s.item?.kind)&&s.status!=='ready');
   if(t.length>=TOTAL)return `That is ${TOTAL} emails today, the daily limit.`;
@@ -83,32 +87,40 @@ const locked=i=>!!i.after&&!['agreed','won'].includes(state[i.after]?.status);
 const stopped=i=>saidNo(i)||(i.kind==='follow_up'&&state[i.parent]?.status!=='sent');
 const replies=async i=>{const r=await mcp.callTool('Gmail','search_threads',{query:'from:'+(SHARED.includes(dom(i.to))?i.to:dom(i.to))+' after:'+(state[i.id]?.sent_on||today()).replaceAll('-','/'),pageSize:5});return !!r?.payload?.threads?.length};
 const link=(t,u)=>{const a=el('a',t,'btn');if(/^https:\/\//.test(u)){a.href=u;a.target='_blank';a.rel='noopener'}return a};
-const btn=(t,f,c)=>{const b=el('button',t,c);b.disabled=busy;b.onclick=async()=>{b.disabled=true;try{await f(b)}catch(e){$('note').textContent="That didn't work: "+(e.message||e.code||e);b.disabled=false}};return b};
+// Also shown at the bottom of the screen, because the button can be far from the note.
+const say=t=>{$('note').textContent=t;$('toast').textContent=t;$('toast').hidden=!t};
+addEventListener('pointerdown',()=>{$('toast').hidden=true});
+// Only one screen at a time may send an item. The claim read back afterwards covers the daily job.
+const hold=async i=>{const d=db.doc('locks/'+i.id);if(!d.acquire)return;const r=await d.acquire({holder:SCREEN,ttlMs:60000});if(!r.acquired)throw new Error(i.title+' is being sent from another screen.')};
+const SCREEN=Math.random().toString(36).slice(2);
+const btn=(t,f,c)=>{const b=el('button',t,c);b.disabled=busy;b.onclick=async()=>{b.disabled=true;try{await f(b)}catch(e){say("That didn't work: "+(e.message||e.code||e));b.disabled=false}};return b};
 const move=(i,status,extra)=>async()=>{await put(i,{status,...extra},st(i));draw()};
 const compose=i=>'https://mail.google.com/mail/?view=cm&fs=1&to='+encodeURIComponent(i.to)+'&su='+encodeURIComponent(i.subject)+'&body='+encodeURIComponent(textOf(i));
 
 async function send(i){
   const body=textOf(i);
   if(!complete(body))throw new Error('Fill in any [ADD …] parts, enter your name and postal address, and keep both plus the "no thanks" line in the message.');
-  await reload();
+  await hold(i);await reload();
   if(st(i)!=='ready')throw new Error(i.title+' was already handled on another screen.');
   if(stopped(i))throw new Error(i.title+' replied or said no thanks, so nothing was sent.');
   if(locked(i))throw new Error(i.title+' is waiting for another company to agree first.');
   const over=overLimit(i);if(over)throw new Error(over+' The rest will be here tomorrow.');
   const q=await db.doc('queue/'+i.id).get();if(!q.exists||q.data().to!==i.to||q.data().body!==i.body)throw new Error(i.title+' was updated or withdrawn. Reload the page.');
   const p=i.kind==='follow_up'&&parent(i);
-  if(p&&await replies(p)){await put(p,{status:'replied'});return false}
+  if(p&&await replies(p)){await put(p,{status:'replied'},'sent');return false}
   // Record the attempt first, so a lost answer can never cause a second send.
   // The claim is then read back, so two open screens can't both send.
   const claim=Math.random().toString(36).slice(2);await put(i,{status:'sending',sent_on:today(),claim,at:Date.now()},'ready');
-  await wait(700);const c=await db.doc('state/'+i.id).get();if(c.data()?.claim!==claim)throw new Error(i.title+' is being sent from another screen.');
+  await wait(700);await reload();const c=state[i.id];if(c?.claim!==claim||c.status!=='sending')throw new Error(i.title+' was changed on another screen, so nothing was sent.');
+  if(stopped(i)){await put(i,{status:'ready'},'sending');throw new Error(i.title+' said no thanks a moment ago, so nothing was sent.')}
   let r;
   try{r=await mcp.callTool('Gmail','send_message',{to:[i.to],subject:i.subject,body,...(p&&state[i.parent].thread?{replyThreadId:state[i.parent].thread}:{})})}
   catch(e){const never=NEVER.includes(e.code);await put(i,{status:never?'ready':'check'});
     throw new Error(never?(['needs_reauth','server_not_connected','server_not_found'].includes(e.code)?'Gmail is not connected. Reconnect it in Claude under Settings, Connectors, then try again.':'Gmail refused, so this one was not sent: '+(e.message||e.code)):'Gmail gave no clear answer. Look in your Sent folder before sending again.')}
   delete edits[i.id];
   try{await put(i,{status:'sent',thread:String(r?.payload?.threadId||'')})}
-  catch(e){throw new Error('The last email went out but was not recorded. Mark it "It was sent" under In progress.')}
+  catch(e){if(state[i.id]?.status==='opted_out')throw new Error(i.title+' said no thanks just as this went out. Nothing more will be sent to them.');
+    throw new Error('The last email went out but was not recorded. Mark it "It was sent" under In progress.')}
   return true}
 // Low-payout messages go out only if ticked by hand.
 const chosen=i=>i.low?on.has(i.id):!off.has(i.id);
@@ -116,7 +128,8 @@ const picked=()=>items.filter(i=>shown(i)&&EMAIL.includes(i.kind)&&st(i)==='read
 $('all').onclick=async()=>{
   if(!await saveMe())return;
   const list=picked();
-  if(!armed){armed=true;$('note').textContent='';bar();return}
+  if(!armed){armed=Date.now();$('note').textContent='';bar();return}
+  if(Date.now()-armed<600)return; // a double-click isn't a yes
   armed=false;busy=true;draw();let n=0,capped=0;
   try{for(const i of list){if(overLimit(i)){capped++;continue}$('note').textContent=`Sending ${n+1} of ${list.length}…`;if(await send(i))n++}
     $('note').textContent=`${n} sent from your Gmail.`+(capped?` ${capped} kept for tomorrow because of the daily limit.`:'')}
@@ -151,21 +164,24 @@ const folds={},words={};
 async function sendAnswer(i,body){
   if(!okMe())throw new Error('enter your name and postal address first');
   if(!mcp)throw new Error('Gmail is not available here');if(!body.trim()||/\{\{|\[ADD|\[your /.test(body))throw new Error('fill in the missing parts first');
-  const s=state[i.id],snap=await db.doc('state/'+i.id).get(),now=snap.exists?snap.data():{};
+  const s=state[i.id];await hold(i);await reload();const now=state[i.id]||{};
+  if(saidNo(i)){draw();throw new Error(i.title+' said no thanks, so nothing was sent')}
   if(now.answer!==s.answer||now.status!=='replied'){state[i.id]=now;draw();throw new Error('it was already handled on another screen')}
   if(!now.thread)throw new Error('the Gmail conversation is unknown. Answer it in Gmail');
   const claim=Math.random().toString(36).slice(2),had=now.answer;await put(i,{answer:'',answered_on:today(),answer_claim:claim},'replied');
-  await wait(700);const c=await db.doc('state/'+i.id).get();if(c.data()?.answer_claim!==claim)throw new Error('it is being sent from another screen');
+  await wait(700);await reload();const c=state[i.id];
+  if(saidNo(i)){draw();throw new Error(i.title+' said no thanks a moment ago, so nothing was sent')}
+  if(c?.answer_claim!==claim||c.status!=='replied'){draw();throw new Error('it was changed on another screen, so nothing was sent')}
   try{await mcp.callTool('Gmail','send_message',{to:[s.reply_to||i.to],subject:/^re:/i.test(i.subject)?i.subject:'Re: '+i.subject,body,replyThreadId:now.thread})}
   catch(e){if(NEVER.includes(e.code)){await put(i,{answer:had,answered_on:''});draw();throw new Error('Gmail refused, so nothing was sent')}
-    draw();throw new Error('Gmail gave no clear answer. Look in your Sent folder before answering again')}
+    await put(i,{answer:had,answered_on:'',note:`Gmail gave no clear answer when this was sent on ${today()}. Look in your Sent folder before you send it again.`});draw();throw new Error('Gmail gave no clear answer. Look in your Sent folder before answering again')}
   delete words[i.id];$('note').textContent='';draw()}
 function board2(p){const out=[];for(const [name,keys] of STAGES){const g=p.filter(i=>keys.includes(state[i.id].status)&&!(name==='Needs you'&&state[i.id].answered_on)||name==='Waiting for a reply'&&state[i.id].status==='replied'&&state[i.id].answered_on);if(!g.length)continue;
   if(name==='Needs you'){out.push(el('h3',`${name} (${g.length})`,'stage'),...g.map(movingCard))}else{const d=el('details');d.open=folds[name]??(name==='Agreed'||g.length<4);d.ontoggle=()=>folds[name]=d.open;d.append(el('summary',`${name} (${g.length})`),...g.map(movingCard));out.push(d)}}
   return out}
 // What the introduction to a buyer needs. Read from their reply, editable here, used the next time the queue is built.
-function dealFacts(i,s){const d=el('details'),e=el('textarea'),p=el('input'),k=i.id+'/facts',v=words[k]||={equipment:s.equipment||'',contact:s.contact||''};
-  d.open=!!folds[k];d.ontoggle=()=>folds[k]=d.open;e.style.minHeight='140px';e.value=v.equipment;p.value=v.contact;e.oninput=()=>v.equipment=e.value;p.oninput=()=>v.contact=p.value;
+function dealFacts(i,s){const d=el('details'),e=el('textarea'),p=el('input'),k=i.id+'/facts',v=words[k]||={}; // only what was typed here, so saving never undoes what the daily run found
+  d.open=!!folds[k];d.ontoggle=()=>folds[k]=d.open;e.style.minHeight='140px';e.value=v.equipment??s.equipment??'';p.value=v.contact??s.contact??'';e.oninput=()=>v.equipment=e.value;p.oninput=()=>v.contact=p.value;
   const l=(t,x)=>{const w=el('label',t);w.append(x);return w},a=el('div',null,'acts');
   a.append(btn('Save details',async()=>{await put(i,{...v},s.status);delete words[k];draw()}));
   d.append(el('summary',s.equipment&&s.contact?'Equipment and contact (filled in)':'Equipment and contact (needed for the introduction)'),l('Equipment for sale',e),l('Who decides: name and email',p),a);return d}
@@ -176,9 +192,9 @@ function buyerChoices(i,s){const w=el('div'),c=s.buyer_choices||{},set=(b,v)=>as
     if(!done&&v==='unclear')r.append(btn('Yes, '+name,set(b,'yes')),btn('No, leave out '+name,set(b,'no')));else if(!done&&v!=='no')r.append(btn('Leave out '+name,set(b,'no')));w.append(r)}
   return w}
 // The fee once a buyer reports a sale. The daily run works out the due date from these and prepares a reminder if it is late.
-function feeFacts(i,s){const d=el('details'),f=el('input'),t=el('input'),k=i.id+'/fee',v=words[k]||={fee:String(s.fee||''),sold_on:s.sold_on||''},l=(n,x)=>{const w=el('label',n);w.append(x);return w},a=el('div',null,'acts');
-  d.open=!!folds[k];d.ontoggle=()=>folds[k]=d.open;f.inputMode='decimal';t.type='date';f.value=v.fee;t.value=v.sold_on;f.oninput=()=>v.fee=f.value;t.oninput=()=>v.sold_on=t.value;
-  a.append(btn('Save fee',async()=>{const n=Number(v.fee.replace(/[$,\s]/g,''));if(!(n>0)||!/^\d{4}-\d\d-\d\d$/.test(v.sold_on))throw new Error('enter the fee in dollars and the date of the sale');await put(i,{fee:n,sold_on:v.sold_on},s.status);delete words[k];draw()}));if(s.fee&&s.sold_on)a.append(invoiceLink(i,s));
+function feeFacts(i,s){const d=el('details'),f=el('input'),t=el('input'),k=i.id+'/fee',v=words[k]||={},l=(n,x)=>{const w=el('label',n);w.append(x);return w},a=el('div',null,'acts');
+  d.open=!!folds[k];d.ontoggle=()=>folds[k]=d.open;f.inputMode='decimal';t.type='date';f.value=v.fee??String(s.fee||'');t.value=v.sold_on??s.sold_on??'';f.oninput=()=>v.fee=f.value;t.oninput=()=>v.sold_on=t.value;
+  a.append(btn('Save fee',async()=>{const n=Number(f.value.replace(/[$,\s]/g,'')),day=t.value;if(!(n>0)||!/^\d{4}-\d\d-\d\d$/.test(day))throw new Error('enter the fee in dollars and the date of the sale');await put(i,{fee:n,sold_on:day},s.status);delete words[k];draw()}));if(s.fee&&s.sold_on)a.append(invoiceLink(i,s));
   d.append(el('summary',s.fee&&s.sold_on?`Your fee: $${Number(s.fee).toLocaleString('en-US')}, sold on ${s.sold_on}`:'The buyer bought it? Enter your fee'),l('Your fee in dollars',f),l('Date of the sale',t),a);return d}
 // The invoice, ready to read and send. It opens as a Gmail draft, so nothing goes out by itself.
 const invoice=(i,s)=>{const money='$'+Number(s.fee).toLocaleString('en-US',{minimumFractionDigits:2}),no=s.sold_on.replaceAll('-','')+'-'+[...i.id].reduce((n,c)=>(n*31+c.charCodeAt(0))%9000,0).toString().padStart(4,'0');
@@ -192,8 +208,10 @@ function movingCard(i){const c=el('article',null,'item'),s=state[i.id],a=el('div
   const q=quiet(s);const stuck=(board.warnings||[]).find(w=>w[0]===i.title)?.[1]||[];
   if(stuck.length)stuck.forEach(w=>c.append(el('p',w,'msg')));else if(q>=5&&!s.later_until)c.append(el('p',`Nothing has happened here for ${q} days.`,'msg'));
   if(s.status==='replied'){if(s.said)c.append(el('p','They wrote:','soft'),el('blockquote',s.said));if(s.note)c.append(el('p',s.note,'msg'));if(s.terms)c.append(el('p','Terms they state: '+s.terms,'pay'));
-    if(s.answer){const t=el('textarea');t.value=words[i.id]??fill(s.answer);t.disabled=busy;t.setAttribute('aria-label','Answer to '+i.title);t.oninput=()=>words[i.id]=t.value;c.append(el('p','Goes to '+(s.reply_to||i.to)+' in the same Gmail conversation.','soft'),t);a.append(btn('Send answer',()=>sendAnswer(i,t.value),'main'))}}
+    if(s.answer){const t=el('textarea');t.value=words[i.id]?.to===s.answer?words[i.id].text:fill(s.answer);t.disabled=busy;t.setAttribute('aria-label','Answer to '+i.title);t.oninput=()=>words[i.id]={to:s.answer,text:t.value};c.append(el('p','Goes to '+(s.reply_to||i.to)+' in the same Gmail conversation.','soft'),t);a.append(btn('Send answer',()=>sendAnswer(i,t.value),'main'))}}
   if(s.status==='agreed'&&s.said)c.append(el('p','They last wrote:','soft'),el('blockquote',s.said));
+  const past=(s.log||[]).filter(x=>x.said&&x.said.slice(0,200)!==(s.said||'').slice(0,200));
+  if(past.length){const d=el('details'),k=i.id+'/log';d.open=!!folds[k];d.ontoggle=()=>folds[k]=d.open;d.append(el('summary',`What they wrote before (${past.length})`),...past.slice().reverse().flatMap(x=>[el('p',x.on||'','soft'),el('blockquote',x.said)]));c.append(d)}
   if(i.kind.startsWith('plant')&&!i.buyer_names&&['replied','agreed'].includes(s.status))c.append(dealFacts(i,s));
   if(i.buyer_names&&['replied','agreed'].includes(s.status))c.append(buyerChoices(i,s));
   if(i.id.startsWith('lead-')&&s.status==='agreed')c.append(feeFacts(i,s));
@@ -236,12 +254,16 @@ for(const k of ['name','address'])$(k).onchange=()=>{if(ready&&$('name').value.t
 async function saveAuto(next){$('auto').disabled=true;$('autonote').textContent='';
   try{await db.doc('settings/auto').set(next);auto=next;$('autonote').textContent='Saved.'}catch(e){$('adult').checked=auto.adult===true;$('autonote').textContent='That did not save, so nothing changed: '+(e.message||e.code)}
   drawAuto()}
-$('auto').onclick=async()=>{if(!auto.on&&!await saveMe()){$('autonote').textContent='Enter your full name and full postal address first.';return}
+$('auto').onclick=async()=>{if(!auto.on&&!await saveMe()){$('autonote').textContent=$('note').textContent;return}
   await saveAuto({on:!auto.on,adult:$('adult').checked,since:auto.on?'':today()})};
-$('adult').onchange=()=>{if(ready)saveAuto({on:auto.on===true,adult:$('adult').checked,since:auto.since||''})};
-$('check').onclick=async()=>{await reload();const list=Object.entries(state).filter(([,s])=>s.status==='sent'&&s.item?.to&&s.item.kind!=='follow_up').map(([id,s])=>({...s.item,id}));if(!mcp||!list.length){$('checked').textContent=mcp?'Nothing is waiting for a reply.':'Gmail is not available here.';return}
+// Read the switch again first: it may have been paused on another screen.
+$('adult').onchange=async()=>{if(!ready)return;const adult=$('adult').checked;try{const s=await db.doc('settings/auto').get(),now=s.exists?s.data():{};await saveAuto({on:now.on===true,since:now.since||'',adult})}catch(e){$('adult').checked=auto.adult===true;$('autonote').textContent='That did not save, so nothing changed: '+(e.message||e.code)}};
+// Coming back to this screen shows what changed elsewhere, unless something is being typed or sent.
+document.addEventListener('visibilitychange',async()=>{if(document.hidden||!ready||busy||/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName))return;
+  try{await reload();const u=await db.doc('settings/auto').get();if(u.exists)auto=u.data();if(!busy)draw()}catch{}});
+$('check').onclick=async()=>{try{await reload()}catch(e){$('checked').textContent='Could not check: '+(e.message||e.code);return}const list=Object.entries(state).filter(([,s])=>s.status==='sent'&&s.item?.to&&s.item.kind!=='follow_up').map(([id,s])=>({...s.item,id}));if(!mcp||!list.length){$('checked').textContent=mcp?'Nothing is waiting for a reply.':'Gmail is not available here.';return}
   $('check').disabled=true;let n=0;try{for(const i of list){$('checked').textContent='Checking '+i.title+'…';
-    if(await replies(i)){await put(i,{status:'replied'});n++}}
+    if(await replies(i)){if(await put(i,{status:'replied'},'sent').then(()=>true,()=>false))n++}}
     $('checked').textContent=n?`${n} replied. Open Gmail to read them.`:'No replies yet.'}catch(e){$('checked').textContent='Could not check: '+(e.message||e.code)}
   $('check').disabled=false;draw()};
 const king=v=>{if(!(v>0))return 0;if(v<1e4)return 500;if(v<25e3)return 1000;let f=0,l=0;for(const [c,r] of [[1e5,.05],[5e5,.04],[1e6,.03],[Infinity,.02]]){if(v>l)f+=(Math.min(v,c)-l)*r;l=c}return f};
