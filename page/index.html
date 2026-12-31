@@ -145,7 +145,7 @@ function manualCard(i){const c=el('article',null,'item'),a=el('div',null,'acts')
   a.append(btn('Skip',move(i,'skipped')));c.append(a);return c}
 const SAY={bounced:'The address did not work',opened:'Opened in Gmail. Did you send it?',sent:'Waiting for a reply',sending:'Send interrupted: look in your Sent folder',check:'Unclear: look in your Sent folder',replied:'They replied',agreed:'Agreed',won:'Fee earned'};
 const STAGES=[['Needs you',['replied','check','sending','opened']],['Agreed',['agreed']],['Waiting for a reply',['sent']],['Fee earned',['won']],['Address did not work',['bounced']]];
-const next=(i,s)=>s.status==='replied'?(s.answered_on?'You answered on '+s.answered_on+'. Next: wait for them.':s.answer?'Next: check the answer below and press Send answer.':'Next: read it in Gmail, then press what they said.'):s.status==='agreed'?(i.kind.startsWith('plant')?'Next: buyers with confirmed terms get introduced after the next daily run.':i.kind.startsWith('buyer')?'Next: sellers who say yes are introduced to them.':i.kind.startsWith('intro')||i.role?'Next: send the invoice when the deal closes, then press Fee paid.':''):s.status==='sent'?(s.away_until?`Away until ${s.away_until}. The follow-up waits until then.`:'Next: one follow-up a week after sending, if they stay quiet.'):'';
+const next=(i,s)=>s.status==='replied'?(s.answered_on&&s.later_until?`They asked to wait. A check-in is prepared on ${s.later_until}.`:s.answered_on?'You answered on '+s.answered_on+'. Next: wait for them.':s.answer?'Next: check the answer below and press Send answer.':'Next: read it in Gmail, then press what they said.'):s.status==='agreed'?(i.kind.startsWith('plant')?'Next: buyers with confirmed terms get introduced after the next daily run.':i.kind.startsWith('buyer')?'Next: sellers who say yes are introduced to them.':i.kind.startsWith('intro')||i.role?'Next: send the invoice when the deal closes, then press Fee paid.':''):s.status==='sent'?(s.away_until?`Away until ${s.away_until}. The follow-up waits until then.`:'Next: one follow-up a week after sending, if they stay quiet.'):'';
 const folds={},words={};
 // The prepared answer. It is cleared in the database before sending, so a second press or screen can't send it twice.
 async function sendAnswer(i,body){
@@ -169,14 +169,20 @@ function dealFacts(i,s){const d=el('details'),e=el('textarea'),p=el('input'),k=i
   const l=(t,x)=>{const w=el('label',t);w.append(x);return w},a=el('div',null,'acts');
   a.append(btn('Save details',async()=>{await put(i,{...v},s.status);delete words[k];draw()}));
   d.append(el('summary',s.equipment&&s.contact?'Equipment and contact (filled in)':'Equipment and contact (needed for the introduction)'),l('Equipment for sale',e),l('Who decides: name and email',p),a);return d}
+// The fee once a buyer reports a sale. The daily run works out the due date from these and prepares a reminder if it is late.
+function feeFacts(i,s){const d=el('details'),f=el('input'),t=el('input'),k=i.id+'/fee',v=words[k]||={fee:String(s.fee||''),sold_on:s.sold_on||''},l=(n,x)=>{const w=el('label',n);w.append(x);return w},a=el('div',null,'acts');
+  d.open=!!folds[k];d.ontoggle=()=>folds[k]=d.open;f.inputMode='decimal';t.type='date';f.value=v.fee;t.value=v.sold_on;f.oninput=()=>v.fee=f.value;t.oninput=()=>v.sold_on=t.value;
+  a.append(btn('Save fee',async()=>{const n=Number(v.fee.replace(/[$,\s]/g,''));if(!(n>0)||!/^\d{4}-\d\d-\d\d$/.test(v.sold_on))throw new Error('enter the fee in dollars and the date of the sale');await put(i,{fee:n,sold_on:v.sold_on},s.status);delete words[k];draw()}));
+  d.append(el('summary',s.fee&&s.sold_on?`Your fee: $${Number(s.fee).toLocaleString('en-US')}, sold on ${s.sold_on}`:'The buyer bought it? Enter your fee'),l('Your fee in dollars',f),l('Date of the sale',t),a);return d}
 // Days since the last step, for deals that are talking. Not for first emails, which have their own follow-up.
 const quiet=s=>{const d=s.answered_on||s.moved_on;return ['replied','agreed'].includes(s.status)&&d?Math.round((Date.parse(today())-Date.parse(d))/864e5):0};
 function movingCard(i){const c=el('article',null,'item'),s=state[i.id],a=el('div',null,'acts'),buyer=i.kind.startsWith('buyer')||i.role==='payer';
   c.append(head(i),el('p',SAY[s.status]+(s.sent_on?' · sent '+s.sent_on:'')));if(next(i,s))c.append(el('p',next(i,s),'soft'));
-  const q=quiet(s);if(q>=5)c.append(el('p',`Nothing has happened here for ${q} days.`,'msg'));
+  const q=quiet(s);if(q>=5&&!s.later_until)c.append(el('p',`Nothing has happened here for ${q} days.`,'msg'));
   if(s.status==='replied'){if(s.said)c.append(el('p','They wrote:','soft'),el('blockquote',s.said));if(s.note)c.append(el('p',s.note,'msg'));if(s.terms)c.append(el('p','Terms they state: '+s.terms,'pay'));
     if(s.answer){const t=el('textarea');t.value=words[i.id]??fill(s.answer);t.disabled=busy;t.setAttribute('aria-label','Answer to '+i.title);t.oninput=()=>words[i.id]=t.value;c.append(el('p','Goes to '+(s.reply_to||i.to)+' in the same Gmail conversation.','soft'),t);a.append(btn('Send answer',()=>sendAnswer(i,t.value),'main'))}}
   if(i.kind.startsWith('plant')&&['replied','agreed'].includes(s.status))c.append(dealFacts(i,s));
+  if(i.id.startsWith('lead-')&&s.status==='agreed')c.append(feeFacts(i,s));
   if(/^[0-9a-f]{8,}$/i.test(s.thread||'')){const g=el('a','Open in Gmail','btn');g.href='https://mail.google.com/mail/#all/'+s.thread;g.target='_blank';g.rel='noopener';a.append(g)}
   if(['sending','check','opened'].includes(s.status)){a.append(btn('It was sent',move(i,'sent')));
     if(s.status!=='sending'||Date.now()-(s.at||0)>3e5)a.append(btn('It was not sent',move(i,'ready')));else a.append(el('span','Still in progress. You can reset it in 5 minutes.','soft'))}
