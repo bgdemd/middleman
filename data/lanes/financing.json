@@ -88,19 +88,18 @@
     },
     {
       "key": "equipmentloan-affiliate-form",
-      "channel": "form",
+      "channel": "email",
       "role": "payer",
       "title": "EquipmentLoan.com",
       "company": "EquipmentLoan.com",
-      "to": "",
+      "to": "info@equipmentloan.com",
       "phone": "",
       "subject": "Partner program questions",
       "body": "Hello,\n\nYour partner program pays 1% of the equipment price on deals you finance. I'm an individual in Massachusetts with no company and no licence. I would only introduce buyers.\n\nCould you answer by email:\n1. Can I join from Massachusetts as an individual?\n2. Which states can't you accept buyers from through an unlicensed partner?\n3. May I write to equipment dealers one at a time about the program, or do you need to approve that first?\n\nThanks,\n{{NAME}}\n{{ADDRESS}}\n\nThis is a business solicitation. If you would rather not hear from me, reply \"no thanks\" and I won't write again.",
       "source": "https://equipmentloan.com/contact",
       "why": [
         "Publishes 1% of equipment price, open to individuals 18 and over",
-        "Pays within 10 business days after funding",
-        "Its form asks for a phone number and consent to be contacted"
+        "Pays within 10 business days after funding"
       ],
       "score": 80,
       "topic": "your partner program",
