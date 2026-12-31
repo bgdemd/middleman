@@ -148,20 +148,33 @@ def spam_check(a):
 
 
 def find_leads(a):
-    """News links not shown before, about companies not in the system. They're a start: read the page before adding a row."""
+    """News links about companies not in the system. They're a start: read the page before adding a row.
+
+    A link stays on the list until it is marked done, so nothing found is lost when a run ends early.
+    """
     log = ROOT / "data" / "lead_links.json"
     seen = json.loads(log.read_text()) if log.exists() else {}
-    items = load_lanes(ROOT / "data" / "lanes")[0]
-    companies = {p["company"] for p in load(ROOT / "data")[0]} | {c for i in items for c in i["companies"]}
-    new, failed = leads.find(a.today, companies, seen)
-    for title, url in new:
-        print(f"{title[:130]}\n     {url}")
-        seen[url] = str(a.today)
-    print(f"{len(new)} new links")
-    for f in failed:
-        print(f"NOT SEARCHED {f}")
+    failed = []
+    for url in a.done:
+        if url not in seen:
+            print(f"NOT ON THE LIST {url}")
+            failed.append(url)
+            continue
+        seen[url]["done"] = True
+    if not a.done:
+        items = load_lanes(ROOT / "data" / "lanes")[0]
+        companies = {p["company"] for p in load(ROOT / "data")[0]} | {c for i in items for c in i["companies"]}
+        if not a.list:
+            new, failed = leads.find(a.today, companies, seen)
+            seen |= {url: {"title": title[:130], "found": str(a.today)} for title, url in new}
+        todo = [(u, r) for u, r in seen.items() if not r.get("done") and not leads.is_known(r["title"], companies)]
+        for url, r in todo:
+            print(f"{r['found']}  {r['title']}\n     {url}")
+        print(f"{len(todo)} links to read")
+        for f in failed:
+            print(f"NOT SEARCHED {f}")
     old = str(a.today - dt.timedelta(days=180))
-    log.write_text(json.dumps({k: v for k, v in seen.items() if v > old}, indent=1, sort_keys=True) + "\n")
+    log.write_text(json.dumps({k: r for k, r in seen.items() if r["found"] > old}, indent=1, sort_keys=True) + "\n")
     return 1 if failed else 0
 
 
@@ -271,6 +284,8 @@ def main():
     au.add_argument("--looked", nargs="*", default=[], help="plant ids whose links you opened and found harmless")
     au.add_argument("--today", type=dt.date.fromisoformat, default=dt.datetime.now(ZoneInfo("America/New_York")).date())
     ld = sub.add_parser("leads", help="today's lead searches, without anything known or seen before")
+    ld.add_argument("--list", action="store_true", help="only show what is still to read, without searching")
+    ld.add_argument("--done", nargs="+", default=[], metavar="URL", help="links dealt with")
     ld.add_argument("--today", type=dt.date.fromisoformat, default=dt.datetime.now(ZoneInfo("America/New_York")).date())
     fc = sub.add_parser("contacts", help="look for a published inbox or contact page for plants that have none")
     fc.add_argument("--limit", type=int, default=15)

@@ -784,3 +784,18 @@ def test_lead_finder_drops_known_seen_and_old():
     def down(q, n):
         raise ValueError("limit")
     assert len(ld.find(TODAY, set(), set(), search=down)[1]) == 7
+
+
+def test_lead_links_stay_until_done(tmp_path, monkeypatch, capsys):
+    from argparse import Namespace
+    from dealflow import __main__ as cli
+    (tmp_path / "data").mkdir()
+    monkeypatch.setattr(cli, "ROOT", tmp_path)
+    monkeypatch.setattr(cli, "load", lambda d: ([{"company": "Acme Press Inc"}], []))
+    monkeypatch.setattr(cli, "load_lanes", lambda d: ([], []))
+    monkeypatch.setattr(cli.leads, "find", lambda *a: ([("Beta plant closing", "https://n.com/1")], []))
+    ask = lambda **k: cli.find_leads(Namespace(**{"today": TODAY, "list": False, "done": [], **k}))
+    assert ask() == 0 and ask(list=True) == 0
+    assert capsys.readouterr().out.count("Beta plant closing") == 2
+    assert ask(done=["https://n.com/1"]) == 0 and ask(done=["https://n.com/x"]) == 1 and ask(list=True) == 0
+    assert "0 links to read" in capsys.readouterr().out
