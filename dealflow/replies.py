@@ -4,6 +4,7 @@ The rules only decide the clear cases. Anything with a price, a signature, a yes
 """
 import datetime as dt
 import re
+from email.utils import parseaddr
 
 try:
     from email_reply_parser import EmailReplyParser
@@ -24,6 +25,13 @@ NO = re.compile(r"unsubscribe|remove (?:me|us)\b|take (?:me|us) off|stop (?:emai
                 r"(?:not|n't) (?:be )?interested|no,? thank|no longer interested|we(?: wi|')ll pass\b", re.I)
 
 
+# A help desk or contact form answering by itself. Nobody has read our email yet, so it isn't an answer.
+AUTO = re.compile(r"automat(?:ed|ic) (?:response|reply|message|e-?mail|acknowledg)|(?:do not|don't|please don't) reply to this|(?:not|un) ?monitored|"
+                  r"(?:ticket|case|request)\b[^.\n]{0,40}\b(?:created|opened|received|logged|assigned)|"
+                  r"received your (?:message|e-?mail|inquiry|enquiry|request|submission)[^?]{0,160}(?:within|shortly|as soon as possible|business (?:day|hour)|24|48)|"
+                  r"(?:respond|reply|get back|be in touch)[^.?\n]{0,30} within (?:\d+|one|two|three|a few|the next)[^.?\n]{0,20} ?(?:hour|day)", re.I)
+
+
 def own_words(body):
     """The reply without the quoted email under it, so our own opt-out line is never read as theirs."""
     if EmailReplyParser:
@@ -34,8 +42,8 @@ def own_words(body):
 
 
 def sort_reply(sender, subject, body):
-    """bounced, delayed, away, no, or person (the person or Claude has to read it)."""
-    if BOUNCE_FROM.search(sender.strip()):
+    """bounced, delayed, away, auto, no, or person (the person or Claude has to read it)."""
+    if BOUNCE_FROM.search(parseaddr(sender)[1] or sender.strip()):
         return "delayed" if DELAYED.search(subject + " " + body) else "bounced"
     text = own_words(body)
     # A long or questioning "no" may still hold an opening or a referral, but an opt-out always counts.
@@ -43,6 +51,8 @@ def sort_reply(sender, subject, body):
         return "no"
     if AWAY.search(subject) or AWAY.search(text[:300]):
         return "away"
+    if AUTO.search(text) and "?" not in text:
+        return "auto"
     return "person"
 
 

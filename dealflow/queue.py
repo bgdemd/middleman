@@ -16,6 +16,7 @@ from .match import buyers_for, fits, score, usable
 DAILY_NEW = 20           # first-contact and follow-up emails offered per lane per day
 DAILY_TOTAL = 25         # across all lanes, so a personal Gmail account is not flagged
 DAILY_FORMS = 5          # closing plants reachable only by web form; each takes a minute by hand
+LISTING_DAYS = 10        # a property listing read longer ago than this is checked again before anyone is emailed
 FOLLOW_UP_DAYS = 7       # one follow-up, then stop
 COUNTED = {"buyer_terms", "plant_email", "follow_up", "lane_email"}
 FIRST_CONTACT = {"plant_email", "plant_form"}
@@ -223,6 +224,9 @@ def build(plants, payers, state, suppressed, today, lane_items=()):
             continue
         if x.get("hold"):
             held.append({"id": x["id"], "title": x["title"], "reason": x["hold"], "source": x["source"]})
+            continue
+        if x.get("seen_on") and (today - dt.date.fromisoformat(x["seen_on"])).days > LISTING_DAYS:
+            held.append({"id": x["id"], "title": x["title"], "reason": f"listing last seen on {x['seen_on']}, so open it again first: it may be sold", "source": x["source"]})
             continue
         if x["to"] and x["to"].lower() in known:
             held.append({"id": x["id"], "title": x["title"], "reason": "another message already goes to this inbox"})

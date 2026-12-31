@@ -1,12 +1,14 @@
 import argparse
 import datetime as dt
+import contextlib
+import io
 import json
 import sys
 from email.utils import parseaddr
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from . import answers, attachments, auctions, contacts, fees, leads, names, notices, paperwork, reader, spam, terms, warnlists
+from . import answers, attachments, auctions, contacts, fees, inbox, leads, listings, names, notices, paperwork, reader, spam, terms, warnlists
 from .data import load
 from .lanes import load_lanes
 from .match import usable
@@ -15,6 +17,12 @@ from .queue import build
 from .replies import back_on, report, results, sort_reply
 
 ROOT = Path(__file__).resolve().parent.parent
+
+
+def saved_state(path):
+    if not Path(path).exists():
+        sys.exit(f"{path} is missing. Export the page's state and run import-state first.")
+    return json.loads(Path(path).read_text())
 
 
 def run(a):
@@ -91,11 +99,15 @@ def send_list(a):
     doc = lambda k: settings.get(k, (0, {}))[1]
     out = Path(a.out)
     items = [json.loads(f.read_text()) for f in (out / "docs").glob("*.json")]
+    if not a.whole_day and not inbox.fresh(Path(a.state), dt.datetime.now()):
+        # A company that answered an hour ago must not get "I wrote last week and heard nothing".
+        items = [i for i in items if i["kind"] != "follow_up"]
+        print("Follow-ups are left out: replies haven't been read in the last 2 hours. Run inbox first")
     board = json.loads((out / "board.json").read_text())
     if board["built_on"] != str(a.today):
         sys.exit("The queue wasn't built today. Run import-state and run first.")
     sup = ROOT / "data" / "suppressed.txt"
-    messages, reason = outbox(items, json.loads(Path(a.state).read_text()), doc("me"), doc("auto"), sup.read_text().splitlines() if sup.exists() else [], a.today,
+    messages, reason = outbox(items, saved_state(a.state), doc("me"), doc("auto"), sup.read_text().splitlines() if sup.exists() else [], a.today,
                               None if a.whole_day else dt.datetime.now(ZoneInfo("America/New_York")))
     box = out / "outbox"
     box.mkdir(parents=True, exist_ok=True)
@@ -108,6 +120,31 @@ def send_list(a):
     for m in messages:
         print(f"{m['id']}  {m['to']}")
     return 0
+
+
+def turn(a):
+    """The hourly sending steps in order. Prints the one thing to do next, or the messages to send. Never skips a step."""
+    auto, me = (exported(a.settings).get(k, (0, {}))[1] for k in ("auto", "me"))
+    state, now = Path(a.state), dt.datetime.now()
+    if auto.get("on") is not True or not me.get("name"):
+        print("OFF: automatic sending is off or the name is missing. Send nothing")
+        return 0
+    if not state.exists() or now - dt.datetime.fromtimestamp(state.stat().st_mtime) > dt.timedelta(minutes=30):
+        print("NEXT: export the page's state and run import-state, then run this again")
+        return 1
+    if not inbox.fresh(state, now):
+        print("\n".join(["NEXT: run these Gmail searches, then inbox FILES (or inbox --none), then this again", *inbox.queries(json.loads(state.read_text()))]))
+        return 1
+    if inbox.unsaved(state):
+        print("NEXT: apply the changes inbox printed, export the page's state and run import-state, then run this again")
+        return 1
+    a.whole_day, a.data, a.first_run = False, ROOT / "data", False
+    with contextlib.redirect_stdout(io.StringIO()) as quiet:
+        bad = run(a)
+    if bad:
+        print("STOP: the queue has data problems. Fix them first\n" + "\n".join(x for x in quiet.getvalue().splitlines() if x.startswith("PROBLEM")))
+        return 1
+    return send_list(a)
 
 
 def auction_check(a):
@@ -178,6 +215,31 @@ def find_leads(a):
     return 1 if failed else 0
 
 
+def check_listings(a):
+    """Open every property listing in the lane files again. Still for sale: the date is updated. Anything else is printed."""
+    look = 0
+    for path in sorted((ROOT / "data" / "lanes").glob("*.json")):
+        data = json.loads(path.read_text(encoding="utf-8"))
+        changed = False
+        for i in data["items"]:
+            if not i.get("seen_on") or i.get("hold") or i["seen_on"] >= str(a.today):
+                continue
+            try:
+                found = listings.status(reader.read(i["source"]))
+            except (OSError, ValueError) as e:
+                found = f"not read: {str(e)[:80]}"
+            if found == "live":
+                i["seen_on"], changed = str(a.today), True
+            elif found == "gone":
+                i["hold"], changed = f"no longer for sale when checked on {a.today}", True
+            if found not in ("live", "gone"):
+                look += 1
+            print(f"{found:<8} {i['title']}" + ("" if found in ("live", "gone") else f"\n     LOOK {i['source']}"))
+        if changed:
+            path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    return 1 if look else 0
+
+
 def find_contacts(a):
     """Published inboxes for plants that have neither an email nor a form. Remembers what was searched for 14 days."""
     log = ROOT / "data" / "contact_checks.json"
@@ -205,6 +267,38 @@ def find_contacts(a):
     return 1 if failed else 0
 
 
+def check_inboxes(a):
+    """Is each address we would write to still on the page it came from? A dead address bounces and hurts the sending account."""
+    plants, payers, _ = load(ROOT / "data")
+    rows = [(p["company"], p["email"], p["contact_url"]) for p in plants if p["email"] and not p.get("hold")] + [(p["name"], p["email"], p["contact_url"]) for p in payers if p["email"] and usable(p)]
+    rows += [(i["title"], i["to"], i["source"]) for i in load_lanes(ROOT / "data" / "lanes")[0] if i["to"] and not i.get("hold")]
+    rows = list({r[1].lower(): r for r in rows}.values())
+    log = ROOT / "data" / "inbox_checks.json"
+    seen = json.loads(log.read_text()) if log.exists() else {}
+    old = str(a.today - dt.timedelta(days=30))
+    look = 0
+    for name, email, url in [r for r in rows if seen.get(r[1].lower(), "") <= old][:a.limit]:
+        try:
+            try:
+                found = bool(url) and email.lower() in reader.read(url).lower()
+            except (OSError, ValueError):
+                found = False
+            # Some addresses came from another page of the same company, so look for it by name before giving up.
+            if found or email.lower() in reader.search(f'"{email}" {name}', 8).lower():
+                seen[email.lower()] = str(a.today)
+                continue
+            why = "address not found on its page or anywhere else"
+        except (OSError, ValueError) as e:
+            why = f"not checked: {str(e)[:90]}"
+        look += 1
+        print(f"LOOK {name}  {email}: {why}\n     {url}")
+        if "rate limit" in why:
+            break
+    log.write_text(json.dumps(seen, indent=1, sort_keys=True) + "\n")
+    print(f"{sum(seen.get(r[1].lower(), '') > old for r in rows)} of {len(rows)} addresses confirmed in the last 30 days")
+    return 1 if look else 0
+
+
 def coverage(a):
     """Which buyers could pay for each queued kind of machinery. One buyer's no must never end a deal."""
     plants, payers, _ = load(ROOT / "data")
@@ -222,6 +316,8 @@ def coverage(a):
 def watch_terms(a):
     log = ROOT / "data" / "fee_pages.json"
     payers = [p for p in load(ROOT / "data")[1] if p["tier"] == "fee_published"]
+    # The other kinds of deal rest on published terms too: a referral page that changed makes our email wrong.
+    payers += [{"id": i["id"], "name": f"{i['title']} ({i['lane']})", "source_url": i["source"]} for i in load_lanes(ROOT / "data" / "lanes")[0] if i["role"] == "payer" and not i.get("hold")]
     changes, failed, now = terms.watch(payers, json.loads(log.read_text()) if log.exists() else {})
     log.write_text(json.dumps(now, indent=1, sort_keys=True, ensure_ascii=False) + "\n")
     print(f"{len(payers)} fee pages, {len(changes)} changed, {len(failed)} not read")
@@ -311,6 +407,11 @@ def main():
     ld.add_argument("--list", action="store_true", help="only show what is still to read, without searching")
     ld.add_argument("--done", nargs="+", default=[], metavar="URL", help="links dealt with")
     ld.add_argument("--today", type=dt.date.fromisoformat, default=dt.datetime.now(ZoneInfo("America/New_York")).date())
+    ic = sub.add_parser("inboxes", help="is every address we'd write to still on the page it came from?")
+    ic.add_argument("--limit", type=int, default=40)
+    ic.add_argument("--today", type=dt.date.fromisoformat, default=dt.datetime.now(ZoneInfo("America/New_York")).date())
+    li = sub.add_parser("listings", help="are the property listings we'd write about still for sale?")
+    li.add_argument("--today", type=dt.date.fromisoformat, default=dt.datetime.now(ZoneInfo("America/New_York")).date())
     fc = sub.add_parser("contacts", help="look for a published inbox or contact page for plants that have none")
     fc.add_argument("--limit", type=int, default=15)
     fc.add_argument("--today", type=dt.date.fromisoformat, default=dt.datetime.now(ZoneInfo("America/New_York")).date())
@@ -323,6 +424,15 @@ def main():
     nl.add_argument("--limit", type=int, default=100)
     kn = sub.add_parser("known", help="is this company already in the system under another spelling?")
     kn.add_argument("names", nargs="+")
+    tu = sub.add_parser("turn", help="the hourly sending steps in order: says what to do next, or what to send")
+    tu.add_argument("settings")
+    tu.add_argument("--state", default=ROOT / "data" / "state.json")
+    tu.add_argument("--out", default=ROOT / "out")
+    tu.add_argument("--today", type=dt.date.fromisoformat, default=dt.datetime.now(ZoneInfo("America/New_York")).date())
+    ib = sub.add_parser("inbox", help="the Gmail searches to run; with the threads they found, the changes to save")
+    ib.add_argument("files", nargs="*", help="Gmail threads as JSON, as get_thread returns them")
+    ib.add_argument("--none", action="store_true", help="every search was run and found nothing")
+    ib.add_argument("--state", default=ROOT / "data" / "state.json")
     sub.add_parser("sort-reply", help="sort one reply: JSON on stdin with sender, subject and body")
     wr = sub.add_parser("report", help="the last 7 days in a few lines")
     wr.add_argument("--state", default=ROOT / "data" / "state.json")
@@ -352,6 +462,8 @@ def main():
         return import_state(a)
     if a.cmd == "sync":
         return sync(a)
+    if a.cmd == "turn":
+        return turn(a)
     if a.cmd == "outbox":
         return send_list(a)
     if a.cmd == "auctions":
@@ -376,6 +488,10 @@ def main():
         return spam_check(a)
     if a.cmd == "leads":
         return find_leads(a)
+    if a.cmd == "inboxes":
+        return check_inboxes(a)
+    if a.cmd == "listings":
+        return check_listings(a)
     if a.cmd == "contacts":
         return find_contacts(a)
     if a.cmd == "coverage":
@@ -389,19 +505,33 @@ def main():
             sys.exit(f"NOT READ: {e}")
         return 0
     if a.cmd == "nudge":
-        due = answers.nudges(json.loads(Path(a.state).read_text()), dt.datetime.now(ZoneInfo("America/New_York")).date())
+        due = answers.nudges(saved_state(a.state), dt.datetime.now(ZoneInfo("America/New_York")).date())
         print(json.dumps([{"op": "merge", "path": f"state/{k}", "data": v} for k, v in due.items()]))
         return 0
     if a.cmd == "report":
-        print(report(json.loads(Path(a.state).read_text()), dt.datetime.now(ZoneInfo("America/New_York")).date()))
+        print(report(saved_state(a.state), dt.datetime.now(ZoneInfo("America/New_York")).date()))
         return 0
     if a.cmd == "draft-answer":
         m = json.load(sys.stdin)
-        d = answers.draft_answer(m["body"], m["item"])
-        to = parseaddr(m.get("sender", ""))[1]
-        print(json.dumps({"status": "replied", "reply_to": to, "said": d["said"], "answer": d["answer"], "note": d["note"], "topics": d["topics"], "nudged": False, "answered_on": "",
-                          **(answers.facts(d["said"], m["item"].get("to", "")) if m["item"].get("kind", "").startswith("plant") else {}),
-                          **({"terms": t} if (t := answers.stated_terms(d["said"])) and not m["item"].get("kind", "").startswith("plant") else {})}))
+        print(json.dumps(inbox.reply_row(m.get("sender", ""), m["body"], m["item"], dt.datetime.now(ZoneInfo("America/New_York")).date())))
+        return 0
+    if a.cmd == "inbox":
+        state = saved_state(a.state)
+        if a.none:
+            inbox.mark(Path(a.state), dt.datetime.now())
+            return 0
+        if not a.files:
+            print("\n".join(inbox.queries(state)) or "Nothing has been sent, so there is nothing to read.")
+            return 0
+        threads = []
+        for f in a.files:
+            d = json.loads(Path(f).read_text())
+            threads += d if isinstance(d, list) else d.get("threads", [d])
+        found, look = inbox.changes(threads, state, dt.datetime.now(ZoneInfo("America/New_York")).date())
+        print(json.dumps([{"op": "merge", "path": f"state/{k}", "data": v} for k, v in found.items()], indent=1))
+        for x in look:
+            print("LOOK " + x)
+        inbox.mark(Path(a.state), dt.datetime.now(), bool(found))
         return 0
     if a.cmd == "search":
         try:

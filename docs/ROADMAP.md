@@ -17,7 +17,7 @@ Top unfinished item first. One finished item per hourly run.
 - [x] Deal board on Finder desk: each company's stage and the next step, like a CRM pipeline
 - [x] Weekly report: what was sent, what worked, what changes next week
 - [x] Spam score for every email (SpamAssassin)
-- [x] Watch buyers' fee pages for changed terms
+- [x] Watch buyers' fee pages for changed terms (all kinds of deal, 59 pages)
 - [x] Fill in the buyer introduction automatically once a seller agrees: take the equipment list and contact from their reply
 - [x] Warn when a buyer's rules exclude a deal (EZ Systems: publicly listed equipment; King Surplus: register before naming the company)
 - [x] Deal value estimate from an equipment list (KD Machinery's published medians, 30 models), used only to put the likely best-paying buyer first
@@ -32,6 +32,17 @@ Top unfinished item first. One finished item per hourly run.
 - [x] Full dress rehearsal: one made-up deal from first email to invoice, run as a single test
 - [x] No kind of machinery depends on one buyer (`coverage`)
 - [x] New lead type: plants replacing machinery
+- [x] Contact finder and lead finder; found links stay listed until dealt with
+- [x] Tests on GitHub after every push
+- [x] Read replies, bounces and unclear sends in one step (`inbox`), always before follow-ups
+- [x] Fee and sale date on Finder desk
+- [x] Rehearse three weeks in one test: sending hour by hour, replies, bounces, out-of-office, follow-ups (`tests/test_week.py`)
+- [x] `turn` command: the hourly sending steps in order, refusing to skip one
+- [x] Finder desk with 300 companies in progress: opens in under a tenth of a second, nothing cut off
+- [x] Property listings are opened again before anyone is emailed (`listings`); it caught one already pending
+- [x] Every address is confirmed on the page it came from, monthly (`inboxes`): 48 of 50 confirmed on 2026-12-31
+- [x] Help-desk acknowledgements no longer count as answers, and more questions have prepared answers (who are you, is this a scam, can you visit, passed it on, we don't pay fees)
+- [x] Finder desk writes the invoice once the fee is entered, and opens it as a Gmail draft
 
 ## For the daily lead run
 
