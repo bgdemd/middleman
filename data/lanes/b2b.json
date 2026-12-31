@@ -283,6 +283,26 @@
       "after": "truelook-program",
       "payout": "$200 if they meet TrueLook. A larger bonus is possible but not explained",
       "low": true
+    },
+    {
+      "key": "technology-trading-partners-program",
+      "channel": "email",
+      "role": "payer",
+      "title": "Technology Trading Partners",
+      "company": "Technology Trading Partners",
+      "to": "services@techtradingpartners.com",
+      "phone": "",
+      "subject": "Can an independent finder use your referral program?",
+      "body": "Hello,\n\nI'm an independent equipment finder in Massachusetts. I track announced closings of factories, hospitals and offices, which usually have servers, network equipment and computers to clear. Your referral page (https://techtradingpartners.com/about-us/sign-up-for-our-referral-program/) offers commissions of up to 15%.\n\nTo be upfront, I start from public closing news. I would only introduce a company once it has said it wants to hear from you.\n\nCould you tell me by email:\n1. Whether someone like me can take part\n2. What the commission is for equipment you buy, and what it is a percentage of\n3. The smallest job worth sending you\n4. When it is paid, and how long a company stays credited to me\n\nYou would deal with the company directly. I don't take title or handle money.\n\n{{NAME}}\nIndependent business finder\n{{ADDRESS}}\n\nThis is a business solicitation. If you would rather not hear from me, reply \"no thanks\" and I won't write again.",
+      "source": "https://techtradingpartners.com/about-us/sign-up-for-our-referral-program/",
+      "why": [
+        "Publishes commissions of up to 15% on IT equipment it buys or clears",
+        "Every closing plant, hospital or office has computers too, so one lead can pay twice"
+      ],
+      "score": 79,
+      "topic": "your referral program",
+      "payout": "Up to 15%, so $5,000 needs a job of about $33,000 or more. It doesn't say what the percentage is taken from",
+      "low": false
     }
   ]
 }
