@@ -18,6 +18,7 @@ DAILY_NEW = 20           # first-contact and follow-up emails offered per lane p
 DAILY_TOTAL = 25         # across all lanes, so a personal Gmail account is not flagged
 DAILY_FORMS = 5          # closing plants reachable only by web form; each takes a minute by hand
 STALE_DAYS = 45          # a source page read longer ago than this is read again before anyone is emailed
+CREDIT_DAYS = 5          # after an introduction the buyer never confirmed
 STATUS_DAYS = (21, 45, 90)  # after an introduction, when the buyer is asked how it went
 LISTING_DAYS = 10        # a property listing read longer ago than this is checked again before anyone is emailed
 FOLLOW_UP_DAYS = 7       # one follow-up, then stop
@@ -236,6 +237,12 @@ def build(plants, payers, state, suppressed, today, lane_items=()):
     # A finder is paid only if the buyer reports the sale, so ask. Introductions are the person's to send, and so are these.
     for key, s in acted.items():
         item = s.get("item", {})
+        if key.startswith("lead-") and s["status"] == "sent" and day(s.get("sent_on")) and (today - day(s["sent_on"])).days >= CREDIT_DAYS and str(today) > (s.get("away_until") or "") and not block.blocks(item):
+            sent = day(s["sent_on"])
+            subject, body = drafts.credit_check(" and ".join(item["companies"]), f"{sent:%B} {sent.day}")
+            add(item["kind"], f"credit-{key}", f"Get your credit confirmed: {item['title']}", item["to"], item["phone"], 195,
+                [f"Sent {(today - sent).days} days ago and never confirmed", "Without their written yes, a fee is hard to claim"], subject, body, item["source"],
+                item["plants"], item["companies"], payer=item.get("payer", ""), machinery=item.get("machinery", []))
         if not key.startswith("lead-") or s["status"] != "agreed" or s.get("sold_on") or money.amount(s.get("fee")) or not s.get("sent_on") or block.blocks(item):
             continue
         sent = dt.date.fromisoformat(s["sent_on"])

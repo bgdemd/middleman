@@ -218,3 +218,36 @@ def test_buyer_that_passed_on_similar_machinery_comes_last(leads):
     offers = {i["payer"]: i for i in build(plants, payers, state, [], TODAY)[0] if i["kind"].startswith("introduction")}
     assert any("Too old for us." in w for w in offers[a["id"]]["why"]) and not any("Too old" in w for w in offers[b["id"]]["why"])
     assert offers[a["id"]]["score"] <= offers[b["id"]]["score"]
+
+
+def test_failing_lane_pauses_itself(leads):
+    from dealflow.replies import paused, report
+    row = lambda status, sent, kind="lane_email", lane="Cars": {"status": status, "sent_on": sent, "item": {"to": "a@b.example", "lane": lane, "kind": kind, "title": "T"}}
+    dead = {str(n): row("bounced" if n < 3 else "sent", "2026-12-20") for n in range(10)}
+    assert "3 of 10" in paused(dead, TODAY)["Cars"]
+    silent = {str(n): row("sent", "2026-12-10") for n in range(40)}
+    assert "nobody answered 40" in paused(silent, TODAY)["Cars"] and "Paused by itself: Cars" in report(silent, TODAY)
+    assert not paused(silent, TODAY, {"Cars": "2026-12-28"}) and not paused({**silent, "x": row("opted_out", "2026-12-10")}, TODAY)
+    assert not paused({k: {**s, "sent_on": "2026-12-27"} for k, s in silent.items()}, TODAY)  # too soon to expect answers
+    item = next(i for i in build(*leads, {}, [], TODAY)[0] if i["kind"] == "plant_email")
+    me, on, day = {"name": "Pat Example", "address": "1 Main St, Town, PA 10000"}, {"on": True}, dt.date(2026, 12, 29)
+    state = {k: {**s, "item": {**s["item"], "lane": "Equipment"}} for k, s in silent.items()}
+    out, why = outbox([item], state, me, on, [], day)
+    assert out == [] and "Equipment is paused" in why
+    assert outbox([item], state, me, on, [], day, restarts={"Equipment": "2026-12-29"})[0]
+
+
+def test_buyer_credit_is_chased_and_its_end_is_watched(leads):
+    from dealflow.health import warnings
+    from dealflow.money import credit_until
+    assert credit_until("2026-12-01", "Leads stay credited to you for 90 days.") == (dt.date(2027, 3, 1), True)
+    assert credit_until("2026-12-01", "We pay 10% within 30 days of the sale.") == (dt.date(2027, 12, 1), False)
+    item = {"kind": "introduction", "title": "Introduce X to B", "to": "a@b.example", "phone": "", "source": "https://x.example", "plants": ["x"], "companies": ["X Foods"], "payer": "b"}
+    state = {"terms-b": {"status": "agreed", "terms": "Leads stay credited to you for 60 days.", "item": {"companies": ["B"]}}, "lead-b-x": {"status": "sent", "sent_on": "2026-12-20", "item": item}}
+    asks = [i for i in build(*leads, state, [], TODAY)[0] if i["id"].startswith("credit-")]
+    assert len(asks) == 1 and "credited to me" in asks[0]["body"]
+    state[asks[0]["id"]] = {"status": "sent", "sent_on": str(TODAY), "item": asks[0]}
+    assert not [i for i in build(*leads, state, [], TODAY + dt.timedelta(9))[0] if i["id"].startswith("credit-")]
+    state["lead-b-x"]["status"] = "agreed"
+    assert any("runs out on 2027-02-18, by the buyer's own terms" in x for _, lines in warnings(state, [], dt.date(2027, 1, 20)) for x in lines)
+    assert not any("runs out" in x for _, lines in warnings(state, [], dt.date(2026, 12, 29)) for x in lines)

@@ -15,6 +15,7 @@ Finds US factories that are closing, pairs them with machinery buyers that publi
     python3 -m dealflow warn wi              # new rows on state closing-notice lists (pip install warn-scraper)
     python3 -m dealflow known "Acme Inc"     # already in the system under another spelling?
     python3 -m dealflow history "Acme Inc"   # everything on file: leads, emails, replies
+    python3 -m dealflow resume "Energy"      # start a paused kind of deal again after fixing it
     python3 -m dealflow duplicates           # leads that look like the same company twice
     python3 -m dealflow sources              # which sources and kinds of plant lead to contacts and answers
     python3 -m dealflow deals                # open deals that are stuck, and what would move them
@@ -57,6 +58,8 @@ Runs on the standard library. `pip install -r requirements.txt` adds better repl
 13. When a buyer reports a sale, put `fee` (dollars) and `sold_on` (YYYY-MM-DD) on that introduction's state row. `money` then tracks the due date from the buyer's own stated terms (30 days if none), and `run` queues a reminder 3, 14 and 30 days after it passes. The person sends it.
 14. Each working day after `import-state`, run `python3 -m dealflow deals` and act on what it lists where you can: write missing answers, find another buyer, look up a buyer's terms in its thread.
 15. After adding plants, run `python3 -m dealflow duplicates` and merge or mark what it lists. On Fridays, `sources` shows where good leads come from, so search there first.
+16. A kind of deal stops sending new emails by itself when 3 or more, and at least 10%, of its addresses were dead, or when 40 emails got no answer within a week. Fix the addresses or rewrite the email, then run `resume`. Never run `resume` without fixing something.
+17. Five days after an introduction a buyer never confirmed, `run` queues one email asking it to confirm the credit. The person sends it. `deals` also warns 45 days before a lead's credit runs out.
 
 ## Rules built in
 Real name, postal address, solicitation notice and opt-out in every email. Opt-outs are permanent and cover the whole company. No phone calls, ever. Automatic sending: ten a day for the first three sending days, then 25, on working days only; it stops after three bounced or unclear sends in a week. Twenty emails per lane a day, 25 in total, and five factory web forms. Items marked `low` (can't reach $5,000) go last and are not sent unless ticked. One follow-up. Buyers never see a plant's name until the seller agrees and the buyer confirms terms. No press inboxes. Text that claims a buyer, promises a result or fakes urgency is blocked.

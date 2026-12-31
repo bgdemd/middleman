@@ -3,8 +3,9 @@ import datetime as dt
 
 from .answers import CLOSED, missing
 from .data import day
+from .money import credit_until
 
-UNANSWERED, STALLED, CLOSING_SOON, ONE_BUYER = 2, 14, 21, 14
+UNANSWERED, STALLED, CLOSING_SOON, ONE_BUYER, CREDIT_ENDS = 2, 14, 21, 14, 45
 
 
 def _since(s, today, *fields):
@@ -24,7 +25,7 @@ def warnings(state, plants, today):
     out = []
     for key, s in state.items():
         item, status = s.get("item") or {}, s.get("status")
-        if status not in ("replied", "agreed") or not item or status == "agreed" and key.startswith(("status-", "overdue-")):
+        if status not in ("replied", "agreed") or not item or status == "agreed" and key.startswith(("status-", "overdue-", "credit-")):
             continue
         found = []
         quiet = _since(s, today, "moved_on", "answered_on", "sent_on")
@@ -49,6 +50,11 @@ def warnings(state, plants, today):
                 found.append("Only one buyer has seen this deal")
         if key.startswith("lead-") and status == "agreed" and not s.get("sold_on") and not (state.get("terms-" + item.get("payer", "")) or {}).get("terms"):
             found.append("The buyer's fee terms aren't on file in their own words. Find them in the email thread before a sale closes")
+        if key.startswith("lead-") and status == "agreed" and not s.get("sold_on") and s.get("outcome") != "passed":
+            until, stated = credit_until(s.get("sent_on"), (state.get("terms-" + item.get("payer", "")) or {}).get("terms"))
+            if until and (until - today).days <= CREDIT_ENDS:
+                source = "by the buyer's own terms" if stated else "if your agreement says 12 months, the usual draft"
+                found.append(f"Your credit for this lead {'ran out' if until < today else 'runs out'} on {until}, {source}. Ask the buyer where it stands")
         if found:
             out.append((item.get("title", key), found))
     return sorted(out, key=lambda x: (-len(x[1]), x[0]))

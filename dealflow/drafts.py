@@ -96,6 +96,14 @@ def referred(plants, today, first_to):
     return subject, f"Hello,\n\nI wrote to {first_to} about the equipment at your {site}, and they gave me your address.\n\n{rest}"
 
 
+def credit_check(company, introduced):
+    """Sent once when a buyer never confirmed that a lead is credited to the finder."""
+    return f"Please confirm the lead I sent on {introduced}", ("Hello,\n\n"
+            f"On {introduced} I introduced {company} to you under our finder's fee terms. I haven't seen your confirmation yet. Could you reply with one of these?\n\n"
+            "1. The lead is new to you and is credited to me\n2. You were already in talks with them, and since what date\n3. It isn't a fit, so I can offer it to someone else\n\n"
+            "One line is enough.") + SIGN + OPT_OUT
+
+
 def status_check(company, introduced):
     """Asks a buyer how an introduction went. Without it, a sale can close and the finder never hears."""
     return f"Status of the lead I introduced on {introduced}", ("Hello,\n\n"

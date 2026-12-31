@@ -15,7 +15,7 @@ from .lanes import load_lanes
 from .match import usable
 from .outbox import outbox
 from .queue import SHARED_MAIL, build, host
-from .replies import back_on, report, results, sort_reply
+from .replies import back_on, paused, report, results, sort_reply
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -48,7 +48,7 @@ def run(a):
         (out / "docs" / f"{i['id']}.json").write_text(json.dumps(i, indent=1))
     board = {"built_on": str(a.today), "lanes": sorted({i["lane"] for i in live}), "plants": len(plants), "buyers": sum(map(usable, payers)),
              "held": held, "problems": problems, "results": results(state),
-             "warnings": health.warnings(state, plants, a.today)}
+             "warnings": health.warnings(state, plants, a.today), "paused": paused(state, a.today, lane_restarts())}
     (out / "board.json").write_text(json.dumps(board, indent=1))
     print(f"{len(live)} queued, {len(held)} held, {len(problems)} data problems")
     for i in live:
@@ -95,6 +95,14 @@ def sync(a):
     return 0
 
 
+RESTARTS = ROOT / "data" / "lane_restarts.json"
+
+
+def lane_restarts():
+    """The day each paused kind of deal was fixed and started again."""
+    return json.loads(RESTARTS.read_text()) if RESTARTS.exists() else {}
+
+
 def send_list(a):
     """Write today's automatic emails to out/outbox: one claim file each, plus outbox.json with the exact messages."""
     settings = exported(a.settings) if a.settings else {}
@@ -110,7 +118,7 @@ def send_list(a):
         sys.exit("The queue wasn't built today. Run import-state and run first.")
     sup = ROOT / "data" / "suppressed.txt"
     messages, reason = outbox(items, saved_state(a.state), doc("me"), doc("auto"), sup.read_text().splitlines() if sup.exists() else [], a.today,
-                              None if a.whole_day else dt.datetime.now(ZoneInfo("America/New_York")))
+                              None if a.whole_day else dt.datetime.now(ZoneInfo("America/New_York")), lane_restarts())
     box = out / "outbox"
     box.mkdir(parents=True, exist_ok=True)
     for old in box.glob("*.json"):
@@ -399,6 +407,8 @@ def main():
     wl.add_argument("--limit", type=int, default=200)
     kn = sub.add_parser("known", help="is this company already in the system under another spelling?")
     kn.add_argument("names", nargs="+")
+    rs = sub.add_parser("resume", help="start a paused kind of deal again, after its addresses or wording were fixed")
+    rs.add_argument("lane")
     sub.add_parser("duplicates", help="leads that look like the same company twice")
     so = sub.add_parser("sources", help="which sources and kinds of plant give leads that can be reached, answer and agree")
     so.add_argument("--state", default=ROOT / "data" / "state.json")
@@ -533,7 +543,20 @@ def main():
         print(json.dumps([{"op": "merge", "path": f"state/{k}", "data": v} for k, v in due.items()]))
         return 0
     if a.cmd == "report":
-        print(report(saved_state(a.state), dt.datetime.now(ZoneInfo("America/New_York")).date()))
+        state, today = saved_state(a.state), dt.datetime.now(ZoneInfo("America/New_York")).date()
+        print(report(state, today, lane_restarts()))
+        if money.ledger(state, today):
+            print("\nMoney\n" + money.summary(state, today))
+        if stuck := health.warnings(state, load(ROOT / "data")[0], today):
+            print("\nStuck deals")
+            print("\n".join(f"  {title}: {' '.join(x.rstrip('.') + '.' for x in lines)}" for title, lines in stuck))
+        return 0
+    if a.cmd == "resume":
+        lanes = {i["lane"] for i in load_lanes(ROOT / "data" / "lanes")[0]} | {"Equipment"}
+        if a.lane not in lanes:
+            sys.exit(f"No such kind of deal. Choose from: {', '.join(sorted(lanes))}")
+        RESTARTS.write_text(json.dumps({**lane_restarts(), a.lane: str(dt.datetime.now(ZoneInfo("America/New_York")).date())}, indent=1, sort_keys=True) + "\n")
+        print(f"{a.lane} starts again. Emails sent before today no longer count against it")
         return 0
     if a.cmd == "draft-answer":
         m = json.load(sys.stdin)

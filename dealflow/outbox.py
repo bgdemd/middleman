@@ -10,6 +10,7 @@ except ImportError:
     holidays = None
 
 from . import drafts, zones
+from .replies import paused
 from .queue import COUNTED, DAILY_NEW, DAILY_TOTAL, SHARED_MAIL, Blocklist, company_key, locked
 
 WARM_UP_DAYS, WARM_UP = 3, 10  # start small, so a personal Gmail account isn't flagged
@@ -40,7 +41,7 @@ def talking(state):
     return domains - SHARED_MAIL - {""}, names
 
 
-def outbox(items, state, me, auto, suppressed, today, now=None):
+def outbox(items, state, me, auto, suppressed, today, now=None, restarts=None):
     """Return (messages, reason). An empty list always comes with a reason. With `now`, only this hour's share for places in business hours."""
     if auto.get("on") is not True:
         return [], "automatic sending is off"
@@ -66,6 +67,7 @@ def outbox(items, state, me, auto, suppressed, today, now=None):
     if now and room > 0:
         room = zones.share(room, now)
     busy, names = talking(state)
+    stopped = paused(state, today, restarts)
     today_domains = {s["item"]["to"].lower().split("@")[-1] for s in done} - SHARED_MAIL
     out = []
     for i in sorted(items, key=lambda i: (-i["score"], i["id"])):
@@ -77,6 +79,8 @@ def outbox(items, state, me, auto, suppressed, today, now=None):
         if (i["kind"] not in COUNTED or i["low"] or i["id"] in state or i["id"].startswith("ref-") or locked(i, state) or block.blocks(i)
                 or (i["id"] in ADULTS_ONLY and auto.get("adult") is not True) or (first and per_lane.get(i["lane"], 0) >= DAILY_NEW)
                 or drafts.problems(i["kind"], i["subject"], i["body"])):
+            continue
+        if i["kind"] != "follow_up" and i["lane"] in stopped:
             continue
         domain = i["to"].lower().split("@")[-1]
         if now and not zones.open_now(i.get("state", ""), now):
@@ -95,4 +99,5 @@ def outbox(items, state, me, auto, suppressed, today, now=None):
                 today_domains.add(domain)
         out.append({"id": i["id"], "to": i["to"], "subject": i["subject"], "body": body, "thread": parent.get("thread", ""),
                     "claim": {"status": "sending", "sent_on": str(today), "by": "auto", "item": {k: v for k, v in i.items() if k != "status"}}})
-    return out, "" if out else "nothing new to send, or today's limit is reached, or nobody is in business hours now"
+    why = "".join(f"{lane} is paused: {reason}. " for lane, reason in sorted(stopped.items()))
+    return out, "" if out else why + "nothing new to send, or today's limit is reached, or nobody is in business hours now"

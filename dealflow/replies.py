@@ -6,6 +6,8 @@ import datetime as dt
 import re
 from email.utils import parseaddr
 
+from .data import day
+
 try:
     from email_reply_parser import EmailReplyParser
 except ImportError:
@@ -150,7 +152,34 @@ def results(state):
 ENOUGH = 40  # fewer emails than this say nothing about whether a kind of deal works
 
 
-def report(state, today):
+REPLY_TIME = 7  # days an email gets before its silence counts
+
+
+def paused(state, today, restarts=None):
+    """{lane: why} for kinds of deal whose new emails stop by themselves. The big outreach tools pause a failing campaign too.
+
+    `restarts` gives the day each lane was fixed. Emails sent before that day no longer count against it.
+    """
+    out, restarts = {}, restarts or {}
+    lanes = {}
+    for s in state.values():
+        item = s.get("item") or {}
+        lane, sent = item.get("lane", "Equipment"), day(s.get("sent_on"))
+        since = day(restarts.get(lane))
+        if sent and item.get("to") and not (item.get("kind") or "").startswith("introduction") and not (since and sent < since):
+            lanes.setdefault(lane, []).append((item.get("kind"), s["status"], sent))
+    for lane, rows in lanes.items():
+        first = [r for r in rows if r[0] != "follow_up"]
+        dead = sum(status == "bounced" for _, status, _ in first)
+        old = [r for r in first if (today - r[2]).days >= REPLY_TIME]
+        if dead >= 3 and dead * 10 >= len(first):
+            out[lane] = f"{dead} of {len(first)} addresses were dead. Check the rest before sending more"
+        elif len(old) >= ENOUGH and not any(status in ("replied", "agreed", "won", "opted_out") for _, status, _ in rows):
+            out[lane] = f"nobody answered {len(old)} emails. Rewrite the email first"
+    return out
+
+
+def report(state, today, restarts=None):
     """The last 7 days, what waits on the person, and what the numbers say to change. Empty if nothing was ever sent."""
     everything = results(state)
     if not everything:
@@ -165,10 +194,10 @@ def report(state, today):
     waiting = [s["item"]["title"] for s in state.values() if s["status"] in ("replied", "check") and not s.get("answered_on") and s.get("item")]
     if waiting:
         out.append("Waiting on you: " + "; ".join(sorted(waiting)))
+    stopped = paused(state, today, restarts)
+    out += [f"Paused by itself: {lane}, because {why}" for lane, why in sorted(stopped.items())]
     for lane, r in sorted(everything.items()):
-        if r["bounced"] >= 3 and r["bounced"] * 10 >= r["sent"]:
-            out.append(f"Change: {lane} has too many dead addresses. Check them again before sending more.")
-        elif r["sent"] >= ENOUGH and not r["replied"]:
+        if lane not in stopped and r["sent"] >= ENOUGH and not r["replied"]:
             out.append(f"Change: {lane} got no replies from {r['sent']} emails. Rewrite the email or pause it.")
     if total(everything, "sent") < ENOUGH:
         out.append(f"Too early to judge: fewer than {ENOUGH} emails sent in total.")

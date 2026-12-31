@@ -19,6 +19,19 @@ def pay_days(terms):
     return int(m[1]) if m and 0 < int(m[1]) <= 180 else None
 
 
+CREDIT = re.compile(r"\b(?:credit\w*|regist\w*|valid|protect\w*|good|honou?r\w*|expires?|yours)\b[^.\n]{0,40}?\b(?:for|after|within) (\d{1,3})[ -]?(day|month|year)s?\b", re.I)
+
+
+def credit_until(sent_on, terms):
+    """(day the lead stops being credited to the finder, did the buyer say so). Our own agreement's 12 months if the buyer stated nothing."""
+    start = day(sent_on)
+    if not start:
+        return None, False
+    m = CREDIT.search(terms or "")
+    days = int(m[1]) * {"day": 1, "month": 30, "year": 365}[m[2].lower()] if m else 365
+    return start + dt.timedelta(days=days), bool(m)
+
+
 def amount(value):
     try:
         n = float(re.sub(r"[$,\s]", "", str(value or 0)))
@@ -39,7 +52,7 @@ def ledger(state, today):
         stated = pay_days((state.get("terms-" + payer) or {}).get("terms"))
         due = sold + dt.timedelta(days=stated or DEFAULT_DAYS) if sold else None
         stage = "paid" if s["status"] == "won" else "needs a date" if not sold and (s.get("sold_on") or fee) else "open" if not sold else "overdue" if due < today else "owed"
-        if stage == "open" and "passed" in {s.get("outcome"), *(v.get("outcome") for k, v in state.items() if k.startswith("status-") and k.endswith("-" + key))}:
+        if stage == "open" and "passed" in {s.get("outcome"), *(v.get("outcome") for k, v in state.items() if k.startswith(("status-", "credit-")) and k.endswith("-" + key))}:
             stage = "passed"
         rows.append({"id": key, "title": item.get("title", key), "payer": payer, "fee": fee, "due": due, "stated": stated is not None, "stage": stage})
     return rows

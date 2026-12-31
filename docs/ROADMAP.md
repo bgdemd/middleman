@@ -45,6 +45,10 @@ Top unfinished item first. One finished item per hourly run.
 - [x] A buyer who passed on similar machinery comes after the others, with its reason shown
 - [x] One first email per email domain, across plants, brands and lanes
 - [x] `duplicates` and `sources`
+- [x] A kind of deal pauses by itself when its emails bounce or nobody answers
+- [x] Get each lead's credit confirmed in writing, and warn before it runs out
+- [x] Weekly report shows fees owed and stuck deals
+- [ ] Finder desk: show which kinds of deal are paused and why
 - [x] Contact finder and lead finder; found links stay listed until dealt with
 - [x] Contact finder also covers plants with only a web form: four companies moved from by-hand to automatic
 - [x] Tests on GitHub after every push
