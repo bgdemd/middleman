@@ -24,6 +24,7 @@ Top unfinished item first. One finished item per hourly run.
 - [x] Prices for injection molding machines
 - [ ] Prices for packaging and food lines: no good public source found on 2026-12-30
 - [x] Prepared answers for partners in the other lanes
+- [x] Prepared answers for more short replies: going to auction, not at this time, minimum size, "are you licensed", no public leads, passed on to a colleague, and listing agents whose property is gone
 - [x] Keep a buyer's stated terms, word for word, and show them at the introduction
 - [x] US holidays
 - [ ] After the first 40 real emails: compare lanes and rewrite whatever gets no answers
