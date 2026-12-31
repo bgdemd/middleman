@@ -14,8 +14,8 @@ except ImportError:
     EmailReplyParser = None
 
 OURS = re.compile(r"this is a business solicitation.*?(?:won't write again\.?|$)", re.I | re.S)
-QUOTED = re.compile(r"^(on .{5,200}wrote:|-+ ?original message ?-+|[*_ ]*from:[*_ ].+|_{10,}|>.*)$", re.I | re.M)
-BOUNCE_FROM = re.compile(r"^(mailer-daemon|postmaster)@", re.I)
+QUOTED = re.compile(r"^(on .{5,200}wrote:|(?:am|le|el|il|op) .{5,200}(?:schrieb|écrit|escribió|ha scritto|schreef)\b.*:|-+ ?original message ?-+|[*_ ]*from:[*_ ].+|_{10,}|>.*)$", re.I | re.M)
+BOUNCE_FROM = re.compile(r"^(mailer-daemon|postmaster|microsoftexchange[0-9a-f]{8,})@", re.I)
 DELAYED = re.compile(r"\b(delayed|will (?:retry|keep trying)|temporar)|(?:mailbox|inbox)[^.\n]{0,20}\bfull\b|over (?:its |their )?quota|quota exceeded|\b5\.2\.2\b", re.I)  # a full mailbox is still someone's
 BLOCKED = re.compile(r"\b5\.7\.\d+\b|(?:message|e-?mail|mail) (?:was |has been |is )?(?:blocked|rejected)|spam|blacklist|block ?list|policy|reputation|not (?:accepted|allowed|authori[sz]ed)", re.I)
 MISSING = re.compile(r"\b5\.1\.\d+\b|(?:address|user|mailbox|recipient|account|domain)[^.\n]{0,40}(?:not found|unknown|doesn't exist|does not exist|couldn't be found|invalid|disabled|unavailable)|no such (?:user|address|recipient)|(?:unknown|invalid) (?:user|address|recipient)", re.I)
@@ -39,6 +39,11 @@ AUTO = re.compile(r"automat(?:ed|ic) (?:response|reply|message|e-?mail|acknowled
                   r"(?:ticket|case|request)\b[^.\n]{0,40}\b(?:created|opened|received|logged|assigned)|"
                   r"received your (?:message|e-?mail|inquiry|enquiry|request|submission)[^?]{0,160}(?:within|shortly|as soon as possible|business (?:day|hour)|24|48)|"
                   r"(?:respond|reply|get back|be in touch)[^.?\n]{0,30} within (?:\d+|one|two|three|a few|the next)[^.?\n]{0,20} ?(?:hour|day)", re.I)
+
+
+# A spam filter asking the sender to prove they are a person. Our email waits until someone clicks, and only the person may.
+CHALLENGE = re.compile(r"verify (?:that )?you(?:'re| are)\b[^.\n]{0,30}\b(?:human|person|real|sender)|(?:click|follow)[^.\n]{0,60}\bto (?:deliver|release|verify|have your (?:message|e-?mail) delivered)|sender verification|(?:human|sender) verification required", re.I)
+LEFT = re.compile(r"\b(?:no longer|not) (?:with|at|employed|works?|working)\b|\bhas (?:left|retired)\b|\bis retired\b", re.I)
 
 
 # "Not interested in an auction, but we'd sell directly" is an opening. "No thanks", "stop" and the like stay final whatever follows.
@@ -68,13 +73,27 @@ FOOTER = re.compile(r"^[^\n]*(?:intended (?:recipient|only for|solely for)|confi
                     r"^\W*(?:to|click here to|if you (?:wish|want|would like) to) unsubscribe|unsubscribe\W{0,3}\||\|\W{0,3}unsubscribe\b|manage (?:your )?(?:email )?preferences|view (?:this (?:email )?)?in (?:your )?browser)", re.I | re.M)
 
 
+# "CAUTION: this email came from outside the organization", added by the receiving company above the message.
+BANNER = re.compile(r"\A\W*(?:caution|external|warning|attention|notice)\b[^\n]*\b(?:outside|external|originated|unknown sender|links?|attachments?)\b[^\n]*\n+", re.I)
+MARK = re.compile(r"^\s*(?:>.*|on .{5,200}wrote:)\s*$", re.I | re.M)
+
+
+def _below(body):
+    """The words of someone who wrote under or between the quoted lines."""
+    text = MARK.sub("", re.sub(r"(?im)^(on [^\n]{5,150})\n(wrote:)", r"\1 \2", body))
+    return re.sub(r"\n{3,}", "\n\n", OURS.sub("", text)).strip()
+
+
 def own_words(body):
     """The reply without the quoted email under it, so our own opt-out line is never read as theirs."""
+    whole = body = BANNER.sub("", body.replace("\r\n", "\n").replace("\u2019", "'"))
     if EmailReplyParser:
         body = EmailReplyParser.parse_reply(body)
     body = OURS.sub("", body.replace("\u2019", "'"))
     hit = QUOTED.search(body)
     body = (body[:hit.start()] if hit else body).strip()
+    if not body and re.search(r"^>", whole, re.M):
+        body = _below(whole)
     foot = FOOTER.search(body)
     return body[:foot.start()].strip() or body if foot else body
 
@@ -87,7 +106,7 @@ def bounce_kind(text):
 
 def sort_reply(sender, subject, body):
     """bounced, delayed, away, auto, no, or person (the person or Claude has to read it)."""
-    if BOUNCE_FROM.search(parseaddr(sender)[1] or sender.strip()):
+    if BOUNCE_FROM.search(parseaddr(sender)[1] or sender.strip()) or re.match(r"(?:undeliverable|undelivered mail|returned mail|mail delivery (?:failed|failure)|delivery (?:has )?failed|failure notice|delivery status notification)\b", subject.strip(), re.I):
         return "delayed" if DELAYED.search(subject + " " + body) else "bounced"
     text = own_words(body)
     # A long or questioning "no" may still hold an opening or a referral, but an opt-out always counts.
@@ -99,7 +118,7 @@ def sort_reply(sender, subject, body):
         return "person"
     if AWAY.search(subject) or AWAY.search(text[:300]):
         return "away"
-    if AUTO.search(text) and "?" not in text:
+    if CHALLENGE.search(text) or (AUTO.search(text) and "?" not in text):
         return "auto"
     return "person"
 
