@@ -41,6 +41,8 @@ Star counts are from public trackers read on 2026-12-30.
 | [fpdf2](https://github.com/py-pdf/fpdf2), [WeasyPrint](https://github.com/Kozea/WeasyPrint) | Make PDF files | well known, star count not read | LGPL-3.0, BSD | Not added. ReportLab does the job with a freer licence than fpdf2 and fewer packages than WeasyPrint. |
 | [Inbox Zero](https://github.com/elie222/inbox-zero) | Sorts and drafts email with AI | well known, star count not read | not checked | Not added. It needs its own server and database, and `inbox` and `answers.py` already do this for deal mail. |
 | Auction scrapers on Apify (IronPlanet, GovPlanet, Surplex, NetBid) | Used machinery lots and bids | hosted, paid by use | service | Not added. They cost money, and mostly cover construction, military and European lots rather than US factory machines. |
+| [pillow-heif](https://github.com/bigcat88/pillow_heif) | Opens iPhone photos | star count not read | BSD-3-Clause | Added. `read-list` reads .heic photos, and turns photos taken sideways the right way up first. |
+| [zizmor](https://github.com/zizmorcore/zizmor) | Security check for GitHub workflows | star count not read | MIT | Run by hand on 2026-12-31: no findings. Run it again when the workflow changes. |
 
 ## Updating versions
 Change the version in `requirements.txt`, install into a fresh environment, run the tests, then `pip-audit -r requirements.txt`. Read the package's release notes for anything the live run uses.

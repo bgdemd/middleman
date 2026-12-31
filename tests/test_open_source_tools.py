@@ -89,6 +89,16 @@ def test_scans_and_photos_of_equipment_lists(tmp_path):
         page.save(tmp_path / name)
         text = at.to_text(tmp_path / name)
         assert at.rows(text) == want and at.is_picture(tmp_path / name, text), name
+    turned, exif = page.transpose(Image.Transpose.ROTATE_90), Image.Exif()
+    exif[0x0112] = 6  # how a phone marks a photo taken sideways
+    turned.save(tmp_path / "sideways.jpg", exif=exif)
+    assert at.rows(at.to_text(tmp_path / "sideways.jpg")) == want
+    heif = pytest.importorskip("pillow_heif")
+    heif.from_pillow(page).save(tmp_path / "iphone.heic")
+    assert at.rows(at.to_text(tmp_path / "iphone.heic")) == want
+    (tmp_path / "fake.heic").write_bytes(b"not a photo at all")
+    with pytest.raises(ValueError):
+        at.to_text(tmp_path / "fake.heic")
 
 
 def test_reading_a_reply_never_crashes_and_an_opt_out_always_counts():

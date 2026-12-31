@@ -5,6 +5,7 @@ rapidfuzz==4.0.1             # MIT: finds the same company under another spellin
 dateparser==1.5.1            # BSD-3-Clause: return dates in out-of-office replies
 markitdown[docx,pdf,xls,xlsx]==0.1.10   # MIT, by Microsoft: attached equipment lists
 reportlab==5.2.0             # BSD: invoices and agreements as PDF
+pillow-heif==1.9.0          # BSD-3-Clause: photos from iPhones
 holidays==0.111              # MIT: US federal holidays
 warn-scraper==1.2.182        # Apache-2.0, Big Local News: official closing lists, only for `warn`
 pytest==9.2.0
