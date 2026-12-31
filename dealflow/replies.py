@@ -4,6 +4,7 @@ The rules only decide the clear cases. Anything with a price, a signature, a yes
 """
 import datetime as dt
 import re
+from email.utils import parseaddr
 
 try:
     from email_reply_parser import EmailReplyParser
@@ -30,7 +31,7 @@ def own_words(body):
 
 def sort_reply(sender, subject, body):
     """bounced, delayed, away, no, or person (the person or Claude has to read it)."""
-    if BOUNCE_FROM.search(sender.strip()):
+    if BOUNCE_FROM.search(parseaddr(sender)[1] or sender.strip()):
         return "delayed" if DELAYED.search(subject + " " + body) else "bounced"
     text = own_words(body)
     # A long or questioning "no" may still hold an opening or a referral, but an opt-out always counts.

@@ -181,6 +181,7 @@ function movingCard(i){const c=el('article',null,'item'),s=state[i.id],a=el('div
   const q=quiet(s);if(q>=5&&!s.later_until)c.append(el('p',`Nothing has happened here for ${q} days.`,'msg'));
   if(s.status==='replied'){if(s.said)c.append(el('p','They wrote:','soft'),el('blockquote',s.said));if(s.note)c.append(el('p',s.note,'msg'));if(s.terms)c.append(el('p','Terms they state: '+s.terms,'pay'));
     if(s.answer){const t=el('textarea');t.value=words[i.id]??fill(s.answer);t.disabled=busy;t.setAttribute('aria-label','Answer to '+i.title);t.oninput=()=>words[i.id]=t.value;c.append(el('p','Goes to '+(s.reply_to||i.to)+' in the same Gmail conversation.','soft'),t);a.append(btn('Send answer',()=>sendAnswer(i,t.value),'main'))}}
+  if(s.status==='agreed'&&s.said)c.append(el('p','They last wrote:','soft'),el('blockquote',s.said));
   if(i.kind.startsWith('plant')&&['replied','agreed'].includes(s.status))c.append(dealFacts(i,s));
   if(i.id.startsWith('lead-')&&s.status==='agreed')c.append(feeFacts(i,s));
   if(/^[0-9a-f]{8,}$/i.test(s.thread||'')){const g=el('a','Open in Gmail','btn');g.href='https://mail.google.com/mail/#all/'+s.thread;g.target='_blank';g.rel='noopener';a.append(g)}

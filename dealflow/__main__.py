@@ -6,7 +6,7 @@ from email.utils import parseaddr
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from . import answers, attachments, auctions, contacts, fees, leads, names, paperwork, reader, spam, terms, warnlists
+from . import answers, attachments, auctions, contacts, fees, inbox, leads, names, paperwork, reader, spam, terms, warnlists
 from .data import load
 from .lanes import load_lanes
 from .match import usable
@@ -295,6 +295,9 @@ def main():
     wl.add_argument("--limit", type=int, default=200)
     kn = sub.add_parser("known", help="is this company already in the system under another spelling?")
     kn.add_argument("names", nargs="+")
+    ib = sub.add_parser("inbox", help="the Gmail searches to run; with the threads they found, the changes to save")
+    ib.add_argument("files", nargs="*", help="Gmail threads as JSON, as get_thread returns them")
+    ib.add_argument("--state", default=ROOT / "data" / "state.json")
     sub.add_parser("sort-reply", help="sort one reply: JSON on stdin with sender, subject and body")
     wr = sub.add_parser("report", help="the last 7 days in a few lines")
     wr.add_argument("--state", default=ROOT / "data" / "state.json")
@@ -368,11 +371,21 @@ def main():
         return 0
     if a.cmd == "draft-answer":
         m = json.load(sys.stdin)
-        d = answers.draft_answer(m["body"], m["item"])
-        to = parseaddr(m.get("sender", ""))[1]
-        print(json.dumps({"status": "replied", "reply_to": to, "said": d["said"], "answer": d["answer"], "note": d["note"], "topics": d["topics"], "nudged": False, "answered_on": "",
-                          **(answers.facts(d["said"], m["item"].get("to", "")) if m["item"].get("kind", "").startswith("plant") else {}),
-                          **({"terms": t} if (t := answers.stated_terms(d["said"])) and not m["item"].get("kind", "").startswith("plant") else {})}))
+        print(json.dumps(inbox.reply_row(m.get("sender", ""), m["body"], m["item"], dt.datetime.now(ZoneInfo("America/New_York")).date())))
+        return 0
+    if a.cmd == "inbox":
+        state = json.loads(Path(a.state).read_text())
+        if not a.files:
+            print("\n".join(inbox.queries(state)) or "Nothing has been sent, so there is nothing to read.")
+            return 0
+        threads = []
+        for f in a.files:
+            d = json.loads(Path(f).read_text())
+            threads += d if isinstance(d, list) else d.get("threads", [d])
+        found, look = inbox.changes(threads, state, dt.datetime.now(ZoneInfo("America/New_York")).date())
+        print(json.dumps([{"op": "merge", "path": f"state/{k}", "data": v} for k, v in found.items()], indent=1))
+        for x in look:
+            print("LOOK " + x)
         return 0
     if a.cmd == "search":
         try:
