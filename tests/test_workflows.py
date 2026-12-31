@@ -813,3 +813,9 @@ def test_the_seller_reveals_a_sale_the_buyer_never_reported(leads):
     assert report("We haven't sold anything. Did King buy?", named) == {} and report("Sold it all to a local shop.", named)["sold_to"] == ""
     assert report("They bought the lathe", {"king": "King Surplus"})["sold_to"] == "king" and report("They bought the lathe", named)["sold_to"] == ""
     assert not draft_answer("Nobody has called us yet.", ask)["answer"]
+
+
+def test_a_no_to_the_check_in_is_the_sellers_no():
+    from dealflow.queue import Blocklist
+    row = lambda key: {key: {"status": "opted_out", "item": {"id": key, "kind": "introduction", "to": "a@x.example", "companies": ["Acme Foods"], "plants": ["acme"]}}}
+    assert Blocklist([], row("asked-1-plant-a")).hits(companies=["Acme Foods"]) and not Blocklist([], row("lead-king-plant-a")).hits(companies=["Acme Foods"])

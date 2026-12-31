@@ -76,7 +76,7 @@ class Blocklist:
                 self.mail.add(who)
                 if who.split("@")[-1] not in SHARED_MAIL:
                     self.domains.add(who.split("@")[-1])
-            if item.get("kind", "").startswith("introduction"):
+            if item.get("kind", "").startswith("introduction") and not (item.get("id") or "").startswith("asked-"):
                 continue  # the buyer said no. The seller named in the message didn't
             self.companies.update(company_key(c) for c in item.get("companies", []))
             self.plants.update(item.get("plants", []))
