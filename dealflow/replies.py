@@ -14,7 +14,10 @@ except ImportError:
 OURS = re.compile(r"this is a business solicitation.*?(?:won't write again\.?|$)", re.I | re.S)
 QUOTED = re.compile(r"^(on .{5,200}wrote:|(?:am|le|el|il|op) .{5,200}(?:schrieb|écrit|escribió|ha scritto|schreef)\b.*:|-+ ?original message ?-+|[*_ ]*from:[*_ ].+|_{10,}|>.*)$", re.I | re.M)
 BOUNCE_FROM = re.compile(r"^(mailer-daemon|postmaster|microsoftexchange[0-9a-f]{8,})@", re.I)
-DELAYED = re.compile(r"\b(delayed|will (?:retry|keep trying)|temporar)", re.I)
+DELAYED = re.compile(r"\b(delayed|will (?:retry|keep trying)|temporar|not yet been delivered|postponed|continue to (?:attempt|try)|attempts will continue)", re.I)
+# Company mail filters report bounces from addresses of their own. The wording is checked against the real bounces collected by flufl.bounce.
+UNDELIVERED = re.compile(r"\b(?:e-?mail|message)\b(?:[^.?]|\.(?!\s+(?-i:[A-Z]))){0,90}\b(?:(?:could not|cannot|can't|couldn't) be delivered|was (?:not delivered|automatically rejected)|has been postponed)|could not deliver (?:your )?message|unable to deliver (?:your )?(?:e-?mail|message)|"
+                         r"permanent fatal delivery|non-delivery report|delivery of e-?mail to this address|no such user here|following mail could not be delivered|mail cannot be delivered to the following", re.I)
 AWAY = re.compile(r"out of (?:the )?office|automatic reply|auto-?reply|on (?:vacation|leave|pto)\b|away from (?:my|the) (?:desk|office)|(?:offices? (?:is|are|will be)|we are|we're|we will be) closed (?:for|until|through|from)\b[^\n]{0,80}(?:holiday|new year|christmas|re-?open|return)", re.I)
 NO = re.compile(r"\bunsub\w+|\bun-subscribe|no need to (?:reach|follow|contact|write|e-?mail)|(?:\bf\w{0,3}|piss|bug|buzz) off\b|take a hike|leave our (?:\w+ ){0,2}alone|"
                 r"(?:delete|remove) (?:all (?:of )?)?(?:my|our|this)\b[^.\n]{0,20}\b(?:data|info\w*|e-?mail|address)\b|remove\b[^.\n]{0,40}\b(?:mailings?|distribution)\b|\bremove from (?:your |the )?list|did not consent|\bblock me\b|\bdesist\b|lose my contact|"
@@ -130,6 +133,8 @@ def own_words(body):
 def sort_reply(sender, subject, body):
     """bounced, delayed, away, auto, no, or person (the person or Claude has to read it)."""
     if BOUNCE_FROM.search(parseaddr(sender)[1] or sender.strip()) or re.match(r"(?:undeliverable|undelivered mail|returned mail|mail delivery (?:failed|failure)|delivery (?:has )?failed|failure notice|delivery status notification)\b", subject.strip(), re.I):
+        return "delayed" if DELAYED.search(subject + " " + body) else "bounced"
+    if not re.match(r"(?:re|aw|fwd?)\s*:", subject.strip(), re.I) and UNDELIVERED.search(body[:600]):  # a person's answer keeps our subject, with Re:
         return "delayed" if DELAYED.search(subject + " " + body) else "bounced"
     text = own_words(body)
     # A long or questioning "no" may still hold an opening or a referral, but an opt-out always counts.
