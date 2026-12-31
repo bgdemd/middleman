@@ -648,3 +648,12 @@ def test_timing_and_holds_that_come_back(leads):
     assert not due(january, dt.date(2027, 1, 31)) and due(january, dt.date(2027, 2, 1))
     assert not due("owner may sell, so check first", dt.date(2027, 1, 5)) and due("owner may sell, so check first", dt.date(2027, 1, 12))
     assert not due("its equipment was already auctioned (Apex, December 4)", dt.date(2027, 6, 1)) and not due("", dt.date(2027, 6, 1))
+
+
+@pytest.mark.parametrize("said", ["Yes, fine, but I'm not sure about King Surplus.", "Yes, but don't share it with King Surplus.", "Yes, go ahead. Please do not contact King Surplus though."])
+def test_a_doubt_about_one_buyer_survives_every_other_rule(said):
+    from dealflow.answers import draft_answer
+    from dealflow.replies import sort_reply
+    ask = {"kind": "plant_email", "to": "a@b.com", "id": "names-1-plant-a", "buyer_names": {"king": "King Surplus", "mfo": "Machine Factory Outlet"}}
+    assert sort_reply("a@b.com", "Re: Buyers", said) == "person"
+    assert draft_answer(said, ask).get("buyer_choices", {}).get("king") in ("no", "unclear")

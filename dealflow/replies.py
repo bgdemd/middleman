@@ -20,10 +20,15 @@ DELAYED = re.compile(r"\b(delayed|will (?:retry|keep trying)|temporar)|(?:mailbo
 BLOCKED = re.compile(r"\b5\.7\.\d+\b|(?:message|e-?mail|mail) (?:was |has been |is )?(?:blocked|rejected)|spam|blacklist|block ?list|policy|reputation|not (?:accepted|allowed|authori[sz]ed)", re.I)
 MISSING = re.compile(r"\b5\.1\.\d+\b|(?:address|user|mailbox|recipient|account|domain)[^.\n]{0,40}(?:not found|unknown|doesn't exist|does not exist|couldn't be found|invalid|disabled|unavailable)|no such (?:user|address|recipient)|(?:unknown|invalid) (?:user|address|recipient)", re.I)
 AWAY = re.compile(r"out of (?:the )?office|automatic reply|auto-?reply|on (?:vacation|leave|pto)\b|away from (?:my|the) (?:desk|office)|(?:offices? (?:is|are|will be)|we are|we're|we will be) closed (?:for|until|through|from)\b[^\n]{0,80}(?:holiday|new year|christmas|re-?open|return)", re.I)
-NO = re.compile(r"unsubscribe|remove (?:me|us)\b|take (?:me|us) off|stop (?:emailing|contacting|sending)|do ?n[o']t (?:contact|e-?mail)(?: (?:me|us|our|this|any)\b|[^.\n]{0,40}\bagain\b|\W*(?:[.!\n]|$))|"
+NO = re.compile(r"\bunsub\w+|\bun-subscribe|no need to (?:reach|follow|contact|write|e-?mail)|(?:\bf\w{0,3}|piss|bug|buzz) off\b|take a hike|leave our (?:\w+ ){0,2}alone|"
+                r"(?:delete|remove) (?:all (?:of )?)?(?:my|our|this)\b[^.\n]{0,20}\b(?:data|info\w*|e-?mail|address)\b|remove\b[^.\n]{0,40}\b(?:mailings?|distribution)\b|\bremove from (?:your |the )?list|did not consent|\bblock me\b|\bdesist\b|lose my contact|"
+                r"no interest here|(?:have|going|need) to pass\b(?! (?:this (?!time)|the\b|it\b|that\b|your\b|on (?!this)))|(?:we|i)(?: a|')(?:re|m) declining|^\W*spam\W*$|reported to the|not being contacted|^\W*(?:please )?cease\W*$|(?:not|n't) (?:bother (?:me|us)|reply again|ask again)|"
+                r"no nos interesa|non merci|kein interesse|remove (?:me|us)\b|take (?:me|us) off|stop (?:emailing|contacting|sending)|do ?n[o']t (?:contact|e-?mail)(?: (?:me|us|our|this|any)\b|[^.\n]{0,40}\bagain\b|\W*(?:[.!\n]|$))|"
                 r"(?:not|n't) (?:ever )?(?:reach out|get in touch|follow up)(?: again| (?:to|with) (?:me|us)\b|\W*(?:[.!\n]|$))|"
-                r"(?:not|n't) (?:(?:be|at all|really|currently|presently|very|that|particularly|actually|even|at this time|looking to be) ){0,2}interested|no,? thank|no longer interested|(?:we|i)(?: wi|')ll pass\b(?! (?:this (?!time)|it\b|that\b|your\b|these\b|them\b|along\b|on to\b))|"
-                r"\bopt(?:ing)?(?: (?:me|us))?[ -]?out\b|\bopt (?:me|us|our \w+) out|(?:quit|cease|refrain from) (?:e-?mail|contact|send|messag)\w*|cease and desist|(?:take|get) (?:\w+ )?(?:our|my|this) (?:company|business|firm|name|e-?mail|address|office|team)\b[^.\n]{0,15} off\b|"
+                r"(?:not|n't) (?:(?:be|at all|really|currently|presently|very|that|particularly|actually|even|at this time|looking to be) ){0,2}interested|no,? thank|no longer interested|(?:we|i)(?: wi|')ll pass\b(?! (?:this (?!time)|the\b|it\b|that\b|your\b|these\b|them\b|along\b|on to\b))|"
+                r"\bopt(?:ing)?(?: (?:me|us))?[ -]?out\b|\bopt (?:me|us|our \w+) out|(?:quit|cease|refrain from) (?:e-?mail|contact|send|messag)\w*|(?:not|n't|never) (?:\w+ )?(?:send|want|wish)\b[^.\n]{0,30}\b(?:e-?mails?|messages?|contacted)\b(?! (?:to|until))|(?:^|[.!?\n]\s*)(?:please |just )?stop (?:these|the|all|your|this) (?:e-?mails?|messages?|nonsense)|"
+                r"(?:stop|quit) (?:spamming|writing|e-?mailing|mailing|bothering|harassing)|\bnever (?:contact|e-?mail|write)\b|(?:not|n't) (?:hear from you|call or e-?mail|e-?mail or call)|(?:delete|remove|take) (?:me|us)\b[^.\n]{0,20}\b(?:list|database|mailings?)|^\W*(?:no interest|no thx|pass|get lost)\b\W*(?:\n|$)|\bnot int[a-z]{4,8}ed\b|"
+                r"cease and desist|(?:take|get) (?:\w+ )?(?:our|my|this) (?:company|business|firm|name|e-?mail|address|office|team)\b[^.\n]{0,15} off\b|"
                 r"(?:not|n't|never) (?:solicit|send (?:unsolicited|unwanted|junk))|(?:discontinue|end|halt) (?:these|this|all|your|any|sending|further)\b[^.\n]{0,20}(?:e-?mails?|messages?|contact|communications?|solicitations?)|\bunsu[bs]?[a-z]{0,2}cribe|"
                 r"(?:rather|prefer) (?:you )?(?:not|didn't|don't) (?:to )?(?:hear|receive|get|be contacted)|"
                 r"(?:^|[.!?\n]\s*)(?:pls|plz|please|kindly)? ?remove\W*(?:\n|$)|^\W*(?:nope|hard pass|go away|no gracias|not for us)\b(?!,? but)|cease and desist|(?:^|[.!?\n]\s*)(?:please )?stop(?: (?:this|it|now))?\W*(?:\n|$)|"
@@ -36,9 +41,9 @@ ONLY = re.compile(r"\W*(?:please )?(?:stop|remove|unsubscribe|cancel|end|quit)(?
 
 # A help desk or contact form answering by itself. Nobody has read our email yet, so it isn't an answer.
 AUTO = re.compile(r"automat(?:ed|ic) (?:response|reply|message|e-?mail|acknowledg)|(?:do not|don't|please don't) reply to this|(?:not|un) ?monitored|"
-                  r"(?:ticket|case|request)\b[^.\n]{0,40}\b(?:created|opened|received|logged|assigned)|"
-                  r"received your (?:message|e-?mail|inquiry|enquiry|request|submission)[^?]{0,160}(?:within|shortly|as soon as possible|business (?:day|hour)|24|48)|"
-                  r"(?:respond|reply|get back|be in touch)[^.?\n]{0,30} within (?:\d+|one|two|three|a few|the next)[^.?\n]{0,20} ?(?:hour|day)", re.I)
+                  r"(?<!in )(?:ticket|case|request)\b[^.\n]{0,40}\b(?:created|opened|received|logged|assigned)|"
+                  r"(?<!\bI )received your (?:message|e-?mail|inquiry|enquiry|request|submission)[^?]{0,160}(?:within|shortly|as soon as possible|business (?:day|hour)|24|48)|"
+                  r"(?<!I'll )(?<!I will )(?:respond|reply|get back|be in touch)[^.?\n]{0,30} within (?:\d+|one|two|three|a few|the next)[^.?\n]{0,20} ?(?:hour|day)", re.I)
 
 
 # A spam filter asking the sender to prove they are a person. Our email waits until someone clicks, and only the person may.
@@ -49,12 +54,37 @@ LEFT = re.compile(r"\b(?:no longer|not) (?:with|at|employed|works?|working)\b|\b
 # "Not interested in an auction, but we'd sell directly" is an opening. "No thanks", "stop" and the like stay final whatever follows.
 SOFT = re.compile(r"(?:not|n't) (?:(?:be|at all|really|currently|presently|very|that|particularly|actually|even|at this time|looking to be) ){0,2}interested|no longer interested|(?:have|has|got) no interest|(?:we|i) (?:must |will |have to |respectfully )?decline\b|(?:we|i)(?: wi|')ll pass\b", re.I)
 THANKS = re.compile(r"\bno,? thank(?:s| you)?\b", re.I)
-TURN = re.compile(r"\b(?:but(?!,? (?:thanks|thank you|good luck|best of|we appreciate|appreciate|i appreciate))|however|though|although|instead|unless)\b|\?|[\w.+-]+@[\w-]+\.\w", re.I)
+TURN = re.compile(r"\b(?:but(?!,? (?:thanks|thank you|good luck|best (?:of|wishes)|we appreciate|appreciate|i appreciate))|however|though|although|instead|unless|would sell|try (?:me|us|our)|check back|reach out in|not that we)\b|\?|[\w.+-]+@[\w-]+\.\w", re.I)
+
+
+# They have something to sell or say yes. With one of these in it, a "don't" is about how, not whether.
+OFFER = re.compile(r"\b(?:we|i) (?:do |still |also )?(?:have|got)\b(?! (?:no|nothing|sold)\b)[^.\n]{0,40}(?:machine|equipment|press|lathe|mill|laser|loom|extruder|mixer|oven|\blines?\b)|"
+                   r"\b(?:\d{1,3}|two|three|four|five|six|couple of|a few)\s+(?:[\w-]+\s+){0,3}(?:machines?|press(?:es)?|lathes?|mills?|lasers?|looms?|extruders?|mixers?|ovens?|lines|welders?|grinders?|fillers?|labelers?)\b|"
+                   r"\bhere(?:'s| is| are) (?:the|our|a) list\b|\bstill have (?:it|them|all|everything)\b|\bhappy to talk\b|\blove an introduction\b|\b(?:we|i) (?:do )?pay\b(?! (?:no|nothing)\b)|\b(?:is|are|still) (?:all )?(?:still )?(?:available|here)\b|\b(?:would|we'd|like to|to|will|might|may|could|can) sell\b|\bfor sale\b|\b(?:more|other|another) (?:offers?|buyers?|bids?)\b", re.I)
+NONE = re.compile(r"\b(?:no|not|nothing|none|never)\b[^.\n]{0,30}\b(?:for sale|available|sell|left|here)\b|n't\b[^.\n]{0,30}\b(?:for sale|available|sell|left|here)\b", re.I)
+SAYS_YES = re.compile(r"\byes\b|(?:^|[.!?\n]\s*)interested\b", re.I)
+# These always close the company, whatever else the message says.
+HARD = re.compile(r"\bunsub|\bremove (?:me|us)\b(?! from (?:the|this|your) (?:closing|warn))|take (?:me|us) off|(?:stop|quit) (?:e-?mailing|contacting|sending|writing|spamming)|\bopt (?:me|us) out|leave (?:me|us) alone|"
+                  r"(?:not|n't|never)\b[^.\n]{0,15}\b(?:contact|e-?mail|write|message)\b(?:[^.\n]{0,25}\bagain|(?: to)? (?:me|us)\W*(?:[.!\n]|$))", re.I)
+
+
+def offers(text):
+    """Do they say something is there to sell? "Nothing is for sale" doesn't count."""
+    return bool(OFFER.search(NONE.sub(" ", text)))
+
+
+def mixed(text):
+    """A yes or an offer in the same message as a "don't". Only a person can tell what they want."""
+    rest = THANKS.sub(" ", SOFT.sub(" ", text))
+    return bool(NO.search(rest)) and not HARD.search(text) and (offers(text) or bool(SAYS_YES.search(text)))
 
 
 def _opening(text, sender=""):
     if sender:
+        text = re.sub(re.escape(sender), " ", text, flags=re.I)  # their own address isn't a referral
         text = re.sub(re.escape(sender), " ", text, flags=re.I)  # their own address in a signature isn't a referral
+    text = re.sub(r"(?im)^\W*(?:e-?mail:?\s*)?[\w.+-]+@[\w.-]+\W*$", " ", text)  # nor is one alone on a line, as in a signature
+    text = re.sub(r"\b(?:why (?:do|are|would) you|how did you|do you have no)\b[^?\n]*\?", " ", text, flags=re.I)  # a complaint, not a question
     return bool(SOFT.search(text) and TURN.search(text) and not NO.search(SOFT.sub(" ", text)))
 
 
@@ -70,7 +100,7 @@ REAL = re.compile(r"\byes\b|\b(?:to|will|might|may|could|can) sell\b|\bfor sale\
 
 # Legal and mailing-list footers. "Do not contact us" in one of these is the lawyer's text, not an answer to us.
 FOOTER = re.compile(r"^[^\n]*(?:intended (?:recipient|only for|solely for)|confidentiality (?:notice|note)|(?:e-?mail|message|communication|transmission)[^.\n]{0,80}(?:confidential|privileged)|"
-                    r"^\W*(?:to|click here to|if you (?:wish|want|would like) to) unsubscribe|unsubscribe\W{0,3}\||\|\W{0,3}unsubscribe\b|manage (?:your )?(?:email )?preferences|view (?:this (?:email )?)?in (?:your )?browser)", re.I | re.M)
+                    r"^\W*(?:to|click here to|if you (?:wish|want|would like) to) unsubscribe|unsubscribe from (?:our|this|these)\b|[^\n]*\breply stop to\b|unsubscribe\W{0,3}\||\|\W{0,3}unsubscribe\b|information in this [^.\n]{0,40}privileged|(?:received|reached you)[^.\n]{0,40} in error|if you no longer (?:wish|want) to receive|^\W*to opt out of|manage (?:your )?(?:email )?preferences|view (?:this (?:email )?)?in (?:your )?browser)", re.I | re.M)
 
 
 # "CAUTION: this email came from outside the organization", added by the receiving company above the message.
@@ -86,6 +116,9 @@ def _below(body):
 
 def own_words(body):
     """The reply without the quoted email under it, so our own opt-out line is never read as theirs."""
+    body = re.sub(r"\S{200,}", " ", body)  # pasted data, never words
+    if len(body) > 12000:
+        body = body[:9000] + "\n" + body[-3000:]
     whole = body = BANNER.sub("", body.replace("\r\n", "\n").replace("\u2019", "'"))
     if EmailReplyParser:
         body = EmailReplyParser.parse_reply(body)
@@ -111,10 +144,12 @@ def sort_reply(sender, subject, body):
     text = own_words(body)
     # A long or questioning "no" may still hold an opening or a referral, but an opt-out always counts.
     if NO.search(text) or ONLY.match(text):
-        return "person" if _opening(text, parseaddr(sender)[1]) else "no"
+        if ONLY.match(text) or HARD.search(text):
+            return "no"
+        return "person" if offers(text) or mixed(text) or _opening(text, parseaddr(sender)[1]) else "no"
     if not text and ONLY.match(re.sub(r"^(?:re|fwd?):\s*", "", subject.strip(), flags=re.I)):
         return "no"
-    if REAL.search(text) and not AWAY.search(subject):
+    if (REAL.search(text) or offers(text)) and not AWAY.search(subject):
         return "person"
     if AWAY.search(subject) or AWAY.search(text[:300]):
         return "away"
