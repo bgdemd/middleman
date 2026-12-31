@@ -20,7 +20,7 @@ ME, AUTO = {"name": "Pat Example", "address": "1 Main St, Town, MA 01000"}, {"on
 def test_three_weeks(agrees):
     plants, payers, _ = load(ROOT / "data")
     lanes = load_lanes(ROOT / "data" / "lanes")[0]
-    state, box, n, sent = {}, {}, 0, []
+    state, box, n, sent, turn = {}, {}, 0, [], {}
     day = dt.date(2027, 1, 4)
     for _ in range(21):
         for hour in range(8, 21):
@@ -48,8 +48,9 @@ def test_three_weeks(agrees):
                 mails = box.setdefault(thread, {"id": thread, "messages": []})["messages"]
                 stamp = now.isoformat()
                 mails.append({"id": f"s{n}", "labelIds": ["SENT"], "sender": "me@x.com", "toRecipients": [m["to"]], "subject": m["subject"], "plaintextBody": m["body"], "date": stamp})
-                say = {0: "No thanks.", 1: "Yes, happy to talk. How do you get paid?", 2: "I am out of the office until January 20.", 3: None}.get(n % 9)
-                if say and n % 9 == 1 and not m["id"].startswith(("plant", "followup-plant")):
+                turn[m["id"].split("-")[0]] = k = turn.get(m["id"].split("-")[0], 0) + 1  # counted per kind, so new rows can't leave one kind without a yes
+                say = {0: "No thanks.", 1: "Yes, happy to talk. How do you get paid?", 2: "I am out of the office until January 20.", 3: None}.get(k % 9)
+                if say and k % 9 == 1 and not m["id"].startswith(("plant", "followup-plant")):
                     say = "Yes, we pay finders 10% within 30 days of the sale."
                 if n % 40 == 5:
                     mails.append({"id": f"r{n}", "labelIds": ["INBOX"], "sender": "Mail <mailer-daemon@googlemail.com>", "subject": "Failed", "plaintextBody": "Address not found " + m["to"], "date": stamp})
