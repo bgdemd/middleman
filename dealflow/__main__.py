@@ -332,7 +332,8 @@ def main():
         plants, payers, _ = load(ROOT / "data")
         have = {p["company"] for p in plants} | {p["name"] for p in payers} | {c for i in load_lanes(ROOT / "data" / "lanes")[0] for c in i["companies"]}
         for n in a.names:
-            print(f"{n}: {'; '.join(names.known(n, have)) or 'new'}")
+            near = names.maybe(n, have)
+            print(f"{n}: {'; '.join(names.known(n, have)) or ('check, it may be ' + '; '.join(near) if near else 'new')}")
         return 0
     if a.cmd == "warn":
         return warn_lists(a)

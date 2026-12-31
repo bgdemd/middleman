@@ -26,3 +26,15 @@ def same(a, b, limit=90):
 
 def known(name, others):
     return sorted({o for o in others if same(name, o)})
+
+
+def maybe(name, others):
+    """Companies whose name starts the same way, one name being the short form of the other. For a person to check, never automatic."""
+    a = plain(name).split()
+    out = set()
+    for o in others:
+        b = plain(o).split()
+        n = min(len(a), len(b))
+        if n and a[:n] == b[:n] and len(" ".join(a[:n])) > 3 and not same(name, o):
+            out.add(o)
+    return sorted(out)
