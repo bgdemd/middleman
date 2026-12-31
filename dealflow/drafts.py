@@ -138,6 +138,20 @@ def follow_up(subject, first_sent, topic="surplus equipment"):
     return "Re: " + subject, body + SIGN + OPT_OUT
 
 
+def buyer_follow_up(subject, first_sent, asking=False):
+    """The one reminder to a buyer whose terms we asked for."""
+    ask = "whether you pay a finder's fee for leads on surplus machinery" if asking else "your finder's fee terms for surplus machinery leads"
+    return "Re: " + subject, (f"Hello,\n\nI wrote on {first_sent} to ask {ask}. I'd like your answer in writing before I send a lead, so I can tell sellers accurately who you are. "
+            "A one-line answer is enough. If someone else handles this, a pointer to them helps too. If it isn't for you, no reply is needed and I won't write again.") + SIGN + OPT_OUT
+
+
+def names_reminder(subject, sent, buyers):
+    """To a seller who agreed, then didn't say whether the named buyers are OK."""
+    who = buyers[0] if len(buyers) == 1 else ", ".join(buyers[:-1]) + " and " + buyers[-1]
+    return "Re: " + subject, (f"Hello,\n\nOn {sent} I sent you the buyer{'s' if len(buyers) > 1 else ''} I'd like to introduce: {who}. I haven't shared anything with {'them' if len(buyers) > 1 else 'it'}, because I need your OK first.\n\n"
+            f"Is that OK? A yes is enough, or tell me {'which to leave out' if len(buyers) > 1 else 'if you would rather not'}. If your plans changed, no reply is needed and I won't write again.") + SIGN + OPT_OUT
+
+
 def listed(equipment):
     equipment = equipment.strip()
     return ("\n" + equipment if "\n" in equipment else equipment) or "[ADD EQUIPMENT LIST]"

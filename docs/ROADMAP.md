@@ -76,6 +76,9 @@ Top unfinished item first. One finished item per hourly run.
 - [x] `wanted`: machines dealers publicly ask for, matched with sellers' lists
 - [x] A seller's own list decides which specialists are offered the deal
 - [ ] Ask the dealers on the wanted pages that aren't buyers yet whether they pay a finder's fee (Superior Machinery, Universal Press, ME&C, Hariton, Plastic Machinery Exchange): read each site first
+- [x] One reminder to a buyer who never stated its fee, and to a seller who agreed but never approved the buyers named
+- [x] Two more firms that pay for leads on closing plants: Tauber-Arons and Pacific Asset Sales. Both run auctions, so they wait for the legal check like the others
+- [ ] Not added: Otto Solutions. One page offers finder's fees on plant closures, but its home page sells video clips. Read it again if its site settles
 - [x] `export`: everyone written to, as a CSV for another CRM
 - [x] Contact finder and lead finder; found links stay listed until dealt with
 - [x] Contact finder also covers plants with only a web form: four companies moved from by-hand to automatic

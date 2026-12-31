@@ -22,6 +22,7 @@ CREDIT_DAYS = 5          # after an introduction the buyer never confirmed
 STATUS_DAYS = (21, 45, 90)  # after an introduction, when the buyer is asked how it went
 LISTING_DAYS = 10        # a property listing read longer ago than this is checked again before anyone is emailed
 FOLLOW_UP_DAYS = 7       # one follow-up, then stop
+NAMES_DAYS = 3           # a seller who agreed is waited on for less time, because buyers can't be told until it answers
 COUNTED = {"buyer_terms", "plant_email", "follow_up", "lane_email"}
 FIRST_CONTACT = {"plant_email", "plant_form"}
 SHARED_MAIL = {"gmail.com", "yahoo.com", "outlook.com", "hotmail.com", "aol.com", "icloud.com", "comcast.net"}
@@ -97,9 +98,9 @@ def locked(item, state):
     return bool(item.get("after")) and state.get(item["after"], {}).get("status") not in ("agreed", "won")
 
 
-def due(s, today):
+def due(s, today, wait=FOLLOW_UP_DAYS):
     """Time for the one follow-up: a week after the first email, and not before someone who is away is back."""
-    return (today - dt.date.fromisoformat(s["sent_on"])).days >= FOLLOW_UP_DAYS and str(today) > (s.get("away_until") or "")
+    return (today - dt.date.fromisoformat(s["sent_on"])).days >= wait and str(today) > (s.get("away_until") or "")
 
 
 def dead_addresses(state):
@@ -195,6 +196,28 @@ def build(plants, payers, state, suppressed, today, lane_items=()):
             names = " and ".join(sorted({x["company"] for x in group}))
             add(kind, item_id, f"{names} ({where})", to, best["phone"], best["score"], why, subject, body, best["source_url"] if to else best["form_url"],
                 [x["id"] for x in group], [x["company"] for x in group], state=best["state"])
+
+    on_file = {p["id"]: p for p in payers}
+    for key, s in acted.items():  # one reminder to a buyer who hasn't stated terms, and to a seller who hasn't approved the buyers named
+        item = s.get("item", {})
+        naming, buyer = key.startswith("names-"), item.get("kind") == "buyer_terms"
+        if not (naming or buyer) or s["status"] != "sent" or not s.get("sent_on") or not item.get("to") or block.blocks(item) or not due(s, today, NAMES_DAYS if naming else FOLLOW_UP_DAYS):
+            continue
+        sent = day(s["sent_on"])
+        when, why = f"{sent:%B} {sent.day}", [f"No reply logged since {sent}", "Last message about this"]
+        if naming:
+            names = [on_file[b]["name"] for b in item.get("buyers", []) if b in on_file]
+            if not names or state.get(item.get("parent"), {}).get("status") != "agreed" or any(k.startswith("names-") and k.endswith("-" + item["parent"]) and v["status"] in ("agreed", "replied") for k, v in acted.items()):
+                continue
+            subject, body = drafts.names_reminder(item["subject"], when, names)
+            why.insert(0, "Seller agreed, and introductions wait for this answer")
+        else:
+            p = on_file.get(item.get("payer"))
+            if not p or not (usable(p) or p["tier"] == "ask"):
+                continue
+            subject, body = drafts.buyer_follow_up(item["subject"], when, p["tier"] == "ask")
+        add("follow_up", "followup-" + key, f"Follow up: {item['title']}", item["to"], item.get("phone", ""), 298 if naming else item["score"] + 5, why, subject, body, item["source"],
+            item.get("plants", []), item.get("companies", []), parent=key, **({"state": item["state"]} if item.get("state") else {}), **({} if naming else {"payer": item.get("payer", ""), "payout": item.get("payout", "")}))
 
     for key, s in acted.items():
         item = s.get("item", {})

@@ -709,3 +709,41 @@ def test_the_sellers_own_list_brings_in_specialists(leads):
     approve(build(*crowd, state, [], TODAY)[0], state)
     (lead,) = [i for i in build(*crowd, state, [], TODAY)[0] if i["id"].startswith("lead-volt")]
     assert any("publicly ask for" in w for w in lead["why"])
+
+
+def test_buyers_and_agreed_sellers_get_one_reminder(leads):
+    ask = next(i for i in build(*leads, {}, [], TODAY)[0] if i["kind"] == "buyer_terms")
+    state = {ask["id"]: {"status": "sent", "sent_on": str(TODAY), "thread": "t1", "item": ask}}
+    on = lambda n, st=state, no=(): ids(build(*leads, st, list(no), TODAY + dt.timedelta(days=n))[0])
+    key = "followup-" + ask["id"]
+    assert key not in on(6) and "finder's fee" in on(7)[key]["body"]
+    assert key not in on(7, no=[ask["to"]]) and key not in on(7, {ask["id"]: {**state[ask["id"]], "status": "replied"}})
+    me, auto = {"name": "Pat Example", "address": "1 Main St, Town, PA 10000"}, {"on": True}
+    later = TODAY + dt.timedelta(days=7)
+    (sent,) = [m for m in outbox(list(on(7).values()), state, me, auto, [], later)[0] if m["id"] == key]
+    assert sent["thread"] == "t1" and sent["subject"].startswith("Re: ")
+    state[key] = {**sent["claim"], "status": "sent"}
+    assert not [k for k in on(30) if k.startswith("followup-") and ask["id"] in k]
+
+
+def test_a_seller_who_agreed_is_reminded_to_approve_the_buyers(leads):
+    state = act(leads, JL, "agreed")
+    king = next(p for p in leads[1] if p["name"].startswith("King"))
+    state["terms-" + king["id"]] = {"status": "agreed", "item": {"kind": "buyer_terms", "to": king["email"], "companies": [king["name"]], "title": king["name"]}}
+    naming = next(i for i in build(*leads, state, [], TODAY)[0] if i["id"].startswith("names-"))
+    state[naming["id"]] = {"status": "sent", "sent_on": str(TODAY), "thread": "t2", "item": naming}
+    on = lambda n: ids(build(*leads, state, [], TODAY + dt.timedelta(days=n))[0])
+    key = "followup-" + naming["id"]
+    assert key not in on(2)
+    item = on(3)[key]
+    assert "King Surplus" in item["body"] and "haven't shared anything" in item["body"] and item["score"] == 298
+    me, auto = {"name": "Pat Example", "address": "1 Main St, Town, PA 10000"}, {"on": True}
+    assert key not in {m["id"] for m in outbox([item], state, me, auto, [], TODAY + dt.timedelta(days=3))[0]}  # the person sends it
+    from dealflow.inbox import changes
+    state[key] = {"status": "sent", "sent_on": str(TODAY + dt.timedelta(days=3)), "thread": "t2", "item": item}
+    mail = [{"id": "t2", "messages": [{"id": "m1", "sender": item["to"], "date": "2027-01-04", "subject": "Re: x", "plaintextBody": "Yes, that's fine."}]}]
+    got, _ = changes(mail, state, TODAY + dt.timedelta(days=4))
+    assert naming["id"] in got and key not in got
+    state[naming["id"]]["status"] = "agreed"
+    del state[key]
+    assert key not in on(3)

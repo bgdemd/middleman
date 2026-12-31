@@ -73,5 +73,11 @@
   },
   "machinery-network": {
     "auction": true
+  },
+  "pacific-asset-sales": {
+    "auction": true
+  },
+  "tauber-arons": {
+    "auction": true
   }
 }

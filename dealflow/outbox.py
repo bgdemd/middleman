@@ -76,7 +76,7 @@ def outbox(items, state, me, auto, suppressed, today, now=None, restarts=None):
         first = i["kind"] != "introduction"
         # An email to a colleague someone named ("ref-"), or one naming buyers to a seller ("names-"), continues a conversation, so the person sends it too.
         # An introduction shares a seller's details with a buyer, so the person always sends it.
-        if (i["kind"] not in COUNTED or i["low"] or i["id"] in state or i["id"].startswith(("ref-", "names-")) or locked(i, state) or block.blocks(i)
+        if (i["kind"] not in COUNTED or i["low"] or i["id"] in state or i["id"].startswith(("ref-", "names-", "followup-names-")) or locked(i, state) or block.blocks(i)
                 or (i["id"] in ADULTS_ONLY and auto.get("adult") is not True) or (first and per_lane.get(i["lane"], 0) >= DAILY_NEW)
                 or drafts.problems(i["kind"], i["subject"], i["body"])):
             continue
