@@ -3,13 +3,35 @@
 The rules only decide the clear cases. Anything with a price, a signature, a yes or a doubt goes to the person.
 """
 import datetime as dt
+import functools
+import html
 import re
+import unicodedata
 from email.utils import parseaddr
 
 try:
     from email_reply_parser import EmailReplyParser
 except ImportError:
     EmailReplyParser = None
+
+try:
+    from ftfy import fix_text  # turns "donâ€™t" back into "don't"
+except ImportError:
+    fix_text = html.unescape
+
+APOSTROPHE = re.compile("(?<=[a-z])(?:[\u2018\u2019\u02bc\u00b4`\ufffd]|\u00e2(?:\u20ac\u2122|\u0080\u0099)|\\?)(?=(?:t|s|re|ll|ve|d|m)\\b(?!=))", re.I)
+
+
+@functools.lru_cache(1024)
+def tidy(text):
+    """The same words with plain spaces and apostrophes, so every rule here sees them.
+
+    Outlook and web mail put non-breaking spaces between words, and some programs add invisible characters or mangle apostrophes.
+    Without this, "please<non-breaking space>don't write again" isn't read as a no.
+    """
+    text = APOSTROPHE.sub("'", fix_text(text).replace("\u00c2\u00a0", " "))
+    return "".join(" " if unicodedata.category(c) == "Zs" else c for c in text if unicodedata.category(c) != "Cf")
+
 
 OURS = re.compile(r"this is a business solicitation.*?(?:won't write again\.?|$)", re.I | re.S)
 QUOTED = re.compile(r"^(on .{5,200}wrote:|(?:am|le|el|il|op) .{5,200}(?:schrieb|écrit|escribió|ha scritto|schreef)\b.*:|-+ ?original message ?-+|[*_ ]*from:[*_ ].+|_{10,}|>.*)$", re.I | re.M)
@@ -80,7 +102,6 @@ def mixed(text):
 
 def _opening(text, sender=""):
     if sender:
-        text = re.sub(re.escape(sender), " ", text, flags=re.I)  # their own address isn't a referral
         text = re.sub(re.escape(sender), " ", text, flags=re.I)  # their own address in a signature isn't a referral
     text = re.sub(r"(?im)^\W*(?:e-?mail:?\s*)?[\w.+-]+@[\w.-]+\W*$", " ", text)  # nor is one alone on a line, as in a signature
     text = re.sub(r"\b(?:why (?:do|are|would) you|how did you|do you have no)\b[^?\n]*\?", " ", text, flags=re.I)  # a complaint, not a question
@@ -115,16 +136,17 @@ def _below(body):
 
 def own_words(body):
     """The reply without the quoted email under it, so our own opt-out line is never read as theirs."""
+    body = tidy(body)
     body = re.sub(r"\S{200,}", " ", body)  # pasted data, never words
     if len(body) > 12000:
         body = body[:9000] + "\n" + body[-3000:]
     # A line drawn across their own words isn't the end of them. Outlook draws one too, but right above "From:".
     body = re.sub(r"(?m)^[ \t]*[_=~*-]{3,}[ \t]*\n(?!\s*[*_ ]*(?:from|sent|to|subject|date)[*_ ]*:)(?=\s*\S)", "\n", body.replace("\r\n", "\n"))
     body = re.sub(r"(?m)^([ \t]*)-{1,3}(?=\w)", r"\1- ", body)  # the parser takes "-2015 Haas mill" for a signature and drops the whole list
-    whole = body = BANNER.sub("", body.replace("\u2019", "'"))
+    whole = body = BANNER.sub("", body)
     if EmailReplyParser:
         body = EmailReplyParser.parse_reply(body)
-    body = OURS.sub("", body.replace("\u2019", "'"))
+    body = OURS.sub("", body)
     hit = QUOTED.search(body)
     body = (body[:hit.start()] if hit else body).strip()
     if not body and (re.search(r"^>", whole, re.M) or "business solicitation" not in whole.lower()):
@@ -135,6 +157,7 @@ def own_words(body):
 
 def sort_reply(sender, subject, body):
     """bounced, delayed, away, auto, no, or person (the person or Claude has to read it)."""
+    subject, body = tidy(subject), tidy(body)
     if BOUNCE_FROM.search(parseaddr(sender)[1] or sender.strip()) or re.match(r"(?:undeliverable|undelivered mail|returned mail|mail delivery (?:failed|failure)|delivery (?:has )?failed|failure notice|delivery status notification)\b", subject.strip(), re.I):
         return "delayed" if DELAYED.search(subject + " " + body) else "bounced"
     if not re.match(r"(?:re|aw|fwd?)\s*:", subject.strip(), re.I) and UNDELIVERED.search(body[:600]):  # a person's answer keeps our subject, with Re:
