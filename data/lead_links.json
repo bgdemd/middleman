@@ -44,6 +44,11 @@
   "found": "2026-12-30",
   "title": "Conagra to close Macon MO plant, 442 jobs, Jan 15 2027 (contact form only: conagrabrands.com/contact-us)"
  },
+ "https://fox8.com/news/nestle-to-close-solon-factory-by-end-of-2027/": {
+  "done": true,
+  "found": "2026-12-31",
+  "title": "Nestl\u00e9 to close Solon Ohio factory by end of 2027"
+ },
  "https://huggingface.co/datasets/ailayoffs/us-plant-and-store-closings-list": {
   "done": true,
   "found": "2026-12-30",
@@ -104,6 +109,18 @@
   "found": "2026-12-31",
   "title": "Iowa plant closures and mass layoffs | SupplyChain911"
  },
+ "https://supplychain911.com/closures/IL#fulton-troika-llc-chicago-il": {
+  "found": "2026-12-31",
+  "title": "Fulton Troika, LLC, Chicago, IL: plant closing, 109 jobs (already on file there: Ferrara Candy Company)"
+ },
+ "https://supplychain911.com/closures/IL#mat-holdings-inc-romeoville-il": {
+  "found": "2026-12-31",
+  "title": "MAT HOLDINGS INC., Romeoville, IL: plant closing, 97 jobs"
+ },
+ "https://supplychain911.com/closures/IN#packaging-corporation-of-america-gas-city-in": {
+  "found": "2026-12-31",
+  "title": "Another plant of Packaging Corporation of America (Middletown, OH): Packaging Corporation of America, Gas City, IN: plant closing,"
+ },
  "https://supplychain911.com/closures/KY#carrier-corporation-franklin-operation-ky": {
   "done": true,
   "found": "2026-12-31",
@@ -114,7 +131,22 @@
   "found": "2026-12-31",
   "title": "Levi Strauss & Co, KY: plant closing, 303 jobs, 2026-06-30"
  },
+ "https://supplychain911.com/closures/MD#sharps-inc-baltimore-md": {
+  "found": "2026-12-31",
+  "title": "Sharps Inc., Baltimore, MD: plant closing, 47 jobs, 2026-11-30"
+ },
+ "https://supplychain911.com/closures/MD#thriftbooks-global-llc-baltimore-md": {
+  "done": true,
+  "found": "2026-12-31",
+  "title": "ThriftBooks Global, LLC, Baltimore, MD: plant closing, 136 jobs, 2026-10-31"
+ },
+ "https://supplychain911.com/closures/MD#true-food-kitchen-md": {
+  "done": true,
+  "found": "2026-12-31",
+  "title": "True Food Kitchen, MD: plant closing, 41 jobs, 2026-12-04"
+ },
  "https://supplychain911.com/closures/MO#gateway-packaging-company-proampac-kansas-city-mo": {
+  "done": true,
   "found": "2026-12-31",
   "title": "Gateway Packaging Company-ProAmpac, Kansas City, MO: plant closing, 62 jobs, 2026-11-30 (already on file there: ProAmpac)"
  },
@@ -122,6 +154,24 @@
   "done": true,
   "found": "2026-12-31",
   "title": "Springfield Mechanical Services, Inc. (SMSI), Springfield, MO: plant closing, 53 jobs, 2026-08-31"
+ },
+ "https://supplychain911.com/closures/NC#electrolux-consumer-products-inc-charlotte-nc": {
+  "found": "2026-12-31",
+  "title": "Electrolux Consumer Products, Inc., Charlotte, NC: plant closing, 2026-11-09"
+ },
+ "https://supplychain911.com/closures/NC#foster-winston-salem-nc": {
+  "found": "2026-12-31",
+  "title": "Another plant of Foster Farms, or just a similar name (Fresno, CA): Foster, Winston Salem, NC: plant closing, 169 jobs, 2027-03-05"
+ },
+ "https://supplychain911.com/closures/NV#lotus-of-siam-las-vegas-nv": {
+  "done": true,
+  "found": "2026-12-31",
+  "title": "Lotus of Siam, Las Vegas, NV: plant closing, 81 jobs, 2026-10-29"
+ },
+ "https://supplychain911.com/closures/NV#naxos-taverna-kallisto-oyster-bar-las-vegas-nv": {
+  "done": true,
+  "found": "2026-12-31",
+  "title": "Naxos Taverna & Kallisto Oyster Bar, Las Vegas, NV: plant closing, 67 jobs, 2026-10-29"
  },
  "https://supplychain911.com/closures/NY#cps-5-llc-ny": {
   "found": "2026-12-31",
@@ -136,6 +186,24 @@
   "found": "2026-12-31",
   "title": "Mezz57th, LLC, NY: plant closing, 69 jobs, 2026-12-23"
  },
+ "https://supplychain911.com/closures/NY#the-goodyear-tire-and-rubber-company-ny": {
+  "done": true,
+  "found": "2026-12-31",
+  "title": "Another plant of Goodyear, or just a similar name (Niagara Falls, NY): The Goodyear Tire and Rubber Company, NY: plant closing, 51"
+ },
+ "https://supplychain911.com/closures/OH#marc-glassman-inc-parma-oh": {
+  "done": true,
+  "found": "2026-12-31",
+  "title": "Marc Glassman, Inc., Parma, OH: plant closing, 55 jobs, 2026-11-10"
+ },
+ "https://supplychain911.com/closures/OH#saddle-creek-corporation-groveport-oh": {
+  "found": "2026-12-31",
+  "title": "Saddle Creek Corporation, Groveport, OH: plant closing, 150 jobs"
+ },
+ "https://supplychain911.com/closures/OR#j-r-johnson-llc-portland-or": {
+  "found": "2026-12-31",
+  "title": "J.R. Johnson, LLC, Portland, OR: plant closing, 55 jobs, 2026-10-31"
+ },
  "https://supplychain911.com/closures/SC#hudson-bw-gsp-jv-greer-sc": {
   "found": "2026-12-31",
   "title": "Hudson-BW GSP JV, Greer, SC: plant closing, 68 jobs, 2026-12-14 (already on file there: OMRON Automation Americas)"
@@ -144,6 +212,24 @@
   "done": true,
   "found": "2026-12-31",
   "title": "Virginia plant closures and mass layoffs | SupplyChain911"
+ },
+ "https://supplychain911.com/closures/VA#bechtel-power-corporation-reston-va": {
+  "done": true,
+  "found": "2026-12-31",
+  "title": "Bechtel Power Corporation, Reston, VA: plant closing, 2026-11-16"
+ },
+ "https://supplychain911.com/closures/VA#owens-minor-avid-medical-llc-toano-va": {
+  "found": "2026-12-31",
+  "title": "Owens & Minor (Avid Medical LLC), Toano, VA: plant closing, 419 jobs, 2026-11-25"
+ },
+ "https://supplychain911.com/closures/VA#the-washington-post-springfield-va": {
+  "found": "2026-12-31",
+  "title": "The Washington Post, Springfield, VA: plant closing, 118 jobs, 2026-12-31"
+ },
+ "https://supplychain911.com/closures/VA#united-air-temp-air-conditioning-and-heating-llc-lorton-va": {
+  "done": true,
+  "found": "2026-12-31",
+  "title": "United Air Temp Air Conditioning and Heating LLC, Lorton, VA: plant closing, 96 jobs, 2026-11-10"
  },
  "https://tctranscontinental.com/en-ca/company-overview/news-room/press-releases/optimization-of-tc-transcontinentals-printing-network": {
   "done": true,
@@ -228,6 +314,16 @@
   "done": true,
   "found": "2026-12-31",
   "title": "Ardo sets timetable for Gro\u00df-Enzersdorf plant closure - Daily Alpine"
+ },
+ "https://www.foodbev.com/news/arla-to-close-swedish-cheese-packaging-facility": {
+  "done": true,
+  "found": "2026-12-31",
+  "title": "Arla to close Swedish cheese packaging facility | FoodBev Media"
+ },
+ "https://www.foodmanufacturing.com/packaging/news/22977069/nestl-to-shutter-suburban-cleveland-packaging-plant": {
+  "done": true,
+  "found": "2026-12-31",
+  "title": "Nestl\u00e9 to Shutter Suburban Cleveland Packaging Plant | Food Manufacturing"
  },
  "https://www.fox9.com/news/3m-fairmont-plant-layoffs-company-cuts-62-jobs-2026": {
   "done": true,

@@ -197,3 +197,13 @@ def test_known_command_with_a_city():
     from pathlib import Path
     r = subprocess.run([sys.executable, "-m", "dealflow", "known", "Pella", "--city", "Reidsville"], capture_output=True, text=True, cwd=Path(__file__).parent.parent)
     assert r.returncode == 0 and "Pella" in r.stdout.splitlines()[1]
+
+
+def test_another_town_of_a_known_company_is_a_new_lead():
+    from dealflow.notices import another_plant
+    plants = [{"company": "Conagra", "city": "Fayetteville", "state": "AR"}]
+    row = lambda place, state: {"location": place, "state": state}
+    assert another_plant(row("12 Main St, Marshall, MO", "MO"), {"Conagra"}, plants) == ["Conagra, Fayetteville, AR"]
+    assert another_plant(row("Fayetteville", "AR"), {"Conagra"}, plants) == []
+    assert another_plant(row("Washington County", "AR"), {"Conagra"}, plants) == another_plant(row("", "AR"), {"Conagra"}, plants) == []
+    assert another_plant(row("Marshall", "MO"), {"Conagra", "A Buyer"}, plants) == []

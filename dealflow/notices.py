@@ -56,6 +56,15 @@ def same_town(row, plants):
     return sorted({p["company"] for p in plants if p["state"] == row["state"] and any(t and f" {t} " in text for t in towns(p))})
 
 
+def another_plant(row, known, plants):
+    """Towns on file for a known company when this notice is about a different one: a new lead, and one email can cover both. In the same state it can still be the same plant under a county or mailing town, so a person checks. Empty if it's the same plant or no plant of ours."""
+    ours = [p for p in plants if p["company"] in known]
+    if len({p["company"] for p in ours}) < len(known) or not row["location"].strip() or any(p["state"] == row["state"] for p in ours) and not re.search(r"[a-z]", row["location"], re.I):
+        return []
+    here = same_town(row, ours) or any(p["state"] == row["state"] and re.search(r"\bcounty\b", row["location"], re.I) for p in ours)
+    return [] if here else sorted({f"{p['company']}, {p['city']}, {p['state']}" for p in ours})
+
+
 def new(text, since, today, least_jobs=0, medical=False):
     """(rows first published since that day and worth a look, how many were left out as clearly something else, newest publication day)."""
     reader = csv.DictReader(io.StringIO(text))

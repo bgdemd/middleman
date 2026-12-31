@@ -231,11 +231,11 @@ def find_leads(a):
         plants = load(ROOT / "data")[0]
         companies = {p["company"] for p in plants} | {c for i in items for c in i["companies"]}
         if not a.list:
-            new, failed = leads.find(a.today, companies, seen)
+            new, failed = leads.find(a.today, companies, seen, plants=plants)
             more, bad = statepages.find(a.today, companies, seen, plants)
             new, failed = new + more, failed + bad
             seen |= {url: {"title": title[:130], "found": str(a.today)} for title, url in new}
-        todo = [(u, r) for u, r in seen.items() if not r.get("done") and not leads.is_known(r["title"], companies)]
+        todo = [(u, r) for u, r in seen.items() if not r.get("done") and (r["title"].startswith(statepages.AGAIN) or not leads.is_known(r["title"], companies, plants))]
         for url, r in todo:
             print(f"{r['found']}  {r['title']}\n     {url}")
         print(f"{len(todo)} links to read")
@@ -395,7 +395,12 @@ def notice_list(a):
     except (OSError, ValueError, KeyError) as e:
         print(f"MICHIGAN NOT READ: {str(e)[:150]}")
     have, plants = companies(), load(ROOT / "data")[0]
-    fresh = [r for r in rows if not any(names.known(n, have) for n in notices.also_called(r["company"]))]
+    fresh = []
+    for r in rows:
+        on_file = {k for n in notices.also_called(r["company"]) for k in names.known(n, have)}
+        other = notices.another_plant(r, on_file, plants)
+        if not on_file or other:
+            fresh.append({**r, **({"on_file_elsewhere": other} if other else {})})
     print(f"{len(fresh)} to look up, {len(rows) - len(fresh)} already in the system, {skipped} clearly not {'medical sites' if a.medical else 'factories'}. Newest notice loaded {newest}.")
     if today - newest > dt.timedelta(days=14):
         print("STALE: nothing new in this file for two weeks. Use `warn` and the states' own pages.")
@@ -517,9 +522,10 @@ def main():
         return auction_check(a)
     if a.cmd == "known":
         have, plants = companies(), load(ROOT / "data")[0]
+        towns = lambda c: c + (f" (on file: {t}; another town is a new plant)" if (t := "; ".join(f"{p['city']}, {p['state']}" for p in plants if p["company"] == c)) else "")
         for n in a.names:
-            near = names.maybe(n, have)
-            print(f"{n}: {'; '.join(names.known(n, have)) or ('check, it may be ' + '; '.join(near) if near else 'new')}")
+            near = [towns(c) for c in names.maybe(n, have)]
+            print(f"{n}: {'; '.join(towns(c) for c in names.known(n, have)) or ('check, it may be ' + '; '.join(near) if near else 'new')}")
         for c in a.city:
             print(f"{c}: {'; '.join(p['company'] for p in plants if p['city'].lower() == c.lower()) or 'no plant here yet'}")
         return 0
