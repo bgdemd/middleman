@@ -215,7 +215,8 @@ function draw(){chips();
   if(ready&&mcp===null)$('note').textContent='Gmail is not available here, so use "Open in Gmail instead" on each message.';
   drawAuto();bar()}
 function drawAuto(){$('auto').disabled=!ready||busy;$('auto').textContent=auto.on?'Pause automatic sending':'Turn on automatic sending';$('auto').className=auto.on?'':'main';
-  $('autostate').textContent=!ready?'Loading…':auto.on?`On since ${auto.since}.`:'Off. Nothing is sent until you turn it on.'}
+  $('autostate').textContent=!ready?'Loading…':auto.on?`On since ${auto.since}.`:'Off. Nothing is sent until you turn it on.';
+  const p=Object.entries(board.paused||{});if(ready&&p.length)$('autostate').textContent+=' Paused for now: '+p.map(([k,w])=>k+' ('+w+')').join('; ')+'.'}
 let saving;const saveMe=()=>saving??=storeMe().finally(()=>{saving=null});
 async function storeMe(){const n=$('name').value.trim(),a=$('address').value.trim();
   if(!n||a.length<10){$('note').textContent='Enter your full name and full postal address first.';(n?$('address'):$('name')).focus();return false}
