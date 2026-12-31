@@ -73,6 +73,9 @@ Top unfinished item first. One finished item per hourly run.
 - [x] Early closings first: auction firms already had 18 of 78 plants closed or closing within 30 days, and 1 of 39 closing later (2026-12-31)
 - [x] Factories on hold for "not yet" come back for another look
 - [ ] After 30 days: check the early-first ranking against new `sources` numbers and against real answers
+- [x] `wanted`: machines dealers publicly ask for, matched with sellers' lists
+- [x] A seller's own list decides which specialists are offered the deal
+- [ ] Ask the dealers on the wanted pages that aren't buyers yet whether they pay a finder's fee (Superior Machinery, Universal Press, ME&C, Hariton, Plastic Machinery Exchange): read each site first
 - [x] `export`: everyone written to, as a CSV for another CRM
 - [x] Contact finder and lead finder; found links stay listed until dealt with
 - [x] Contact finder also covers plants with only a web form: four companies moved from by-hand to automatic

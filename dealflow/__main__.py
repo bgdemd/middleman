@@ -9,7 +9,7 @@ from email.utils import parseaddr
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from . import agenda, answers, attachments, auctions, contacts, export, fees, health, inbox, leads, listings, money, names, news, paperwork, plan, proof, quality, reader, similar, spam, statepages, terms, wants, warnlists
+from . import agenda, answers, attachments, auctions, contacts, export, fees, health, inbox, leads, listings, money, names, news, paperwork, plan, proof, quality, reader, similar, spam, statepages, terms, wanted, wants, warnlists
 from .data import load
 from .history import history
 from .lanes import load_lanes
@@ -252,6 +252,31 @@ def news_check(a):
     for i, e in failed.items():
         print(f"NOT CHECKED {i}: {e}")
     return 1 if todo or failed or again else 0
+
+
+def wanted_ads(a):
+    """Read the wanted pages that are a week old, then list each seller's machines that someone asks for."""
+    file, rows = ROOT / "data" / "wanted.json", wanted.pages(ROOT / "data" / "wanted_pages.csv")
+    saved = json.loads(file.read_text()) if file.exists() else {}
+    if a.find:
+        for r in rows:
+            for x in saved.get(r["url"], {}).get("lines", []):
+                if all(w.lower() in x.lower() for w in a.find.split()):
+                    print(f"{r['name']}: {x}")
+        return 0
+    saved, failed = wanted.refresh(rows, saved, a.today)
+    file.write_text(json.dumps(saved, indent=1, sort_keys=True) + "\n")
+    print(f"{sum(len(v['lines']) for v in saved.values())} machines wanted on {len(saved)} pages")
+    state = json.loads(Path(a.state).read_text()) if Path(a.state).exists() else {}
+    for s in state.values():
+        if not s.get("equipment") or s.get("status") not in ("replied", "agreed"):
+            continue
+        for r in rows:
+            for have, ad in wanted.matches(s["equipment"], saved.get(r["url"], {}).get("lines", [])):
+                print(f"MATCH {s['item'].get('title')}: has \"{have}\". {r['name']} asks for \"{ad}\"" + ("" if r["payer"] else ". Not a buyer on file yet, so first ask whether it pays a finder's fee"))
+    for x in failed:
+        print(f"NOT READ {x}")
+    return 1 if failed else 0
 
 
 def spam_check(a):
@@ -514,6 +539,10 @@ def main():
     pr = sub.add_parser("proof", help="the dated record of an introduction: approval, email, terms, answers. For an invoice or a dispute")
     pr.add_argument("name", help="the seller, the buyer, or the introduction's id")
     pr.add_argument("--state", default=ROOT / "data" / "state.json")
+    wd = sub.add_parser("wanted", help="machines buyers publicly ask for, matched with what sellers listed")
+    wd.add_argument("--find", metavar="WORDS", help="only show wanted lines with these words")
+    wd.add_argument("--state", default=ROOT / "data" / "state.json")
+    wd.add_argument("--today", type=dt.date.fromisoformat, default=dt.datetime.now(ZoneInfo("America/New_York")).date())
     ag = sub.add_parser("agenda", help="dates coming up in open deals: check-ins, closings, credits running out, fees due")
     ag.add_argument("--days", type=int, default=14)
     ag.add_argument("--state", default=ROOT / "data" / "state.json")
@@ -720,6 +749,8 @@ def main():
             print(f"{file}: {state[k]['item'].get('title', k)}")
         print("These hold private emails, so never commit them")
         return 0
+    if a.cmd == "wanted":
+        return wanted_ads(a)
     if a.cmd == "agenda":
         today = dt.datetime.now(ZoneInfo("America/New_York")).date()
         ahead = agenda.coming(saved_state(a.state), load(ROOT / "data")[0], today, a.days)

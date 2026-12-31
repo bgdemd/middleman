@@ -77,6 +77,12 @@ def load(data_dir):
         except ValueError as e:
             problems.append(f"payers.csv line {n}: {e}")
     problems += same_place(plants)
+    from . import wanted  # here, because it uses the modules that use this one
+    for buyer, ads in wanted.by_buyer(data_dir).items():
+        if hit := next((p for p in payers if p["id"] == buyer), None):
+            hit["wanted"] = ads
+        else:
+            problems.append(f"wanted_pages.csv: no buyer called {buyer}")
     rules = json.loads((data_dir / "payer_rules.json").read_text())
     unknown = set(rules) - {p["id"] for p in payers}
     if unknown:

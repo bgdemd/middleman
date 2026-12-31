@@ -9,7 +9,7 @@ import re
 from collections import defaultdict
 from urllib.parse import urlparse
 
-from . import drafts, fees, money, value, wants
+from . import drafts, fees, money, value, wanted, wants
 from .answers import missing
 from .data import EMAIL, day, slug, usable_email
 from .match import buyers_for, fits, score, usable
@@ -219,6 +219,8 @@ def build(plants, payers, state, suppressed, today, lane_items=()):
                     item["plants"], item["companies"], **place)
         if s["status"] == "agreed" and not (key.startswith("ref-") and state.get(key[4:], {}).get("status") == "agreed"):
             group = [index[p] for p in item["plants"] if p in index]
+            if listed := wants.kinds_listed(s.get("equipment")):  # the list decides, so a specialist is offered its part too
+                group = [{**x, "machinery": x["machinery"] | listed} for x in group]
             takers = [p for p in agreed if any(p in buyers_for(x, payers) for x in group)]
             intro = lambda p: f"lead-{p['id']}-{key}"
             gone = [p for p in payers if intro(p) in acted and acted[intro(p)]["status"] != "skipped"]
@@ -255,6 +257,9 @@ def build(plants, payers, state, suppressed, today, lane_items=()):
                 if s.get("signed") and s["signed"].split(",")[0] not in (s.get("contact") or ""):
                     warn = [*warn, f"Their reply was signed by {s['signed']}. Add the name if this is the person who decides"]
                 tags = set().union(*(x["machinery"] for x in group))
+                if asked := wanted.matches(s.get("equipment"), p.get("wanted") or []):
+                    rank = min(rank + 30, 299)
+                    warn = [*(f"They publicly ask for \"{ad}\", and the seller lists \"{have}\"" for have, ad in asked[:3]), *warn]
                 likes = [wants.judge(x, state.get("terms-" + p["id"], {}).get("wants")) for x in group]
                 if likes and all(n < 0 for n, _ in likes):
                     rank = 200  # still offered, but after buyers who want this kind

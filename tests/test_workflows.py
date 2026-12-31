@@ -657,3 +657,55 @@ def test_a_doubt_about_one_buyer_survives_every_other_rule(said):
     ask = {"kind": "plant_email", "to": "a@b.com", "id": "names-1-plant-a", "buyer_names": {"king": "King Surplus", "mfo": "Machine Factory Outlet"}}
     assert sort_reply("a@b.com", "Re: Buyers", said) == "person"
     assert draft_answer(said, ask).get("buyer_choices", {}).get("king") in ("no", "unclear")
+
+
+WANTED = """# Equipment Wanted - Loeb Equipment
+Call 773-548-4131 or sales@loeb.example
+### (2) Vemag Robot 500 Vacuum Fillers
+OEM: Reiser Vemag
+### Okuma LB3000 Lathe
+We are always looking for good presses.
+### Yamato Dataweigh Combination Scale
+- 1200 Main St, Troy, OH 45373
+"""
+
+
+def test_wanted_pages_are_read_and_matched():
+    from dealflow import wanted
+    ads = wanted.lines(WANTED)
+    assert ads == ["(2) Vemag Robot 500 Vacuum Fillers", "Okuma LB3000 Lathe", "Yamato Dataweigh Combination Scale"]
+    got = wanted.matches("- 2012 Okuma LB-3000\n- Vemag HP30 vacuum filler\n- forklift\n- (2) 40 HP air compressor\n- Okuma VTM vertical grinder", ads)
+    assert got == [("2012 Okuma LB-3000", ads[1]), ("Vemag HP30 vacuum filler", ads[0])] and wanted.matches(None, ads) == []
+
+
+def test_wanted_pages_are_read_weekly_and_kept_when_a_page_fails():
+    from dealflow import wanted
+    rows, calls = [{"name": "Loeb", "url": "https://l.example", "payer": ""}], []
+    read = lambda u: calls.append(u) or WANTED
+    saved, failed = wanted.refresh(rows, {}, TODAY, read)
+    assert not failed and wanted.refresh(rows, saved, TODAY + dt.timedelta(days=3), read) == (saved, []) and len(calls) == 1
+
+    def down(u):
+        raise ValueError("HTTP 500")
+    assert wanted.refresh(rows, saved, TODAY + dt.timedelta(days=9), down) == (saved, ["Loeb: HTTP 500"])
+
+
+def test_the_sellers_own_list_brings_in_specialists(leads):
+    from dealflow.match import buyers_for
+    from dealflow.wants import kinds_listed
+    assert kinds_listed("- 2015 Haas VF-2 mill\n- 480V switchgear\n- forklift") == {"machine_tools", "electrical"} and kinds_listed("") == set()
+    plants, payers = leads
+    king = next(p for p in payers if p["name"].startswith("King"))
+    volt = {**king, "id": "volt", "name": "Volt Buyers", "buys": {"electrical"}, "email": "a@volt.example", "contact_url": "https://volt.example", "rules": {}, "wanted": ["Square D 480V Switchgear"]}
+    clark = next(p for p in plants if p["company"].startswith("J.L."))
+    assert volt not in buyers_for(clark, [volt])
+    crowd = (plants, [volt, dict(king, buys={"general"})])
+    other = {**clark, "id": "other", "machinery": {"electrical"}, "email": "x@other.example", "company": "Other"}
+    state = {**act(crowd, JL, "agreed"), **act(([other], [volt]), "terms-volt", "agreed")}
+    names = lambda: [b for i in build(*crowd, state, [], TODAY)[0] if i["id"].startswith("names-") for b in i["buyers"]]
+    assert "volt" not in names()
+    state[JL]["equipment"] = "- Square D 480V switchgear"
+    assert "volt" in names()
+    approve(build(*crowd, state, [], TODAY)[0], state)
+    (lead,) = [i for i in build(*crowd, state, [], TODAY)[0] if i["id"].startswith("lead-volt")]
+    assert any("publicly ask for" in w for w in lead["why"])

@@ -70,6 +70,17 @@ def read(said):
     return {"states": sorted(yes_s - no_s), "not_states": sorted(no_s), "kinds": sorted(yes_k - no_k), "not_kinds": sorted(no_k), "only": only, "words": " ".join(words)[:400]}
 
 
+LISTED = {  # words that say more on a seller's list than in a buyer's sentence
+    "machine_tools": r"\bmills?\b|\b(?:haas|mazak|okuma|doosan|bridgeport|mori seiki|hurco|fadal)\b", "fabrication": r"\b(?:amada|trumpf|bystronic|cincinnati)\b|plasma|iron ?worker|turret punch",
+    "packaging": r"case (?:packer|sealer|erector)|shrink|stretch wrap|bagger|\bfillers?\b|checkweigher|capper", "food": r"\b(?:fryer|proofer|slicer|smokehouse|depositor|pasteurizer|homogenizer)s?\b",
+    "electrical": r"motor control|\bmcc\b|\bups\b|substation|panelboard", "plastics": r"\b(?:arburg|engel|husky|milacron|krauss|nissei)\b|granulator"}
+
+
+def kinds_listed(equipment):
+    """The kinds of machinery on a seller's own list. It often holds more than the product suggests: every plant has electrical gear."""
+    return {k for k in KINDS for line in (equipment or "").splitlines() if KINDS[k].search(line) or k in LISTED and re.search(LISTED[k], line, re.I)}
+
+
 def judge(plant, wants):
     """(1 wanted, 0 nothing known, -1 not what they want; a sentence with their words)."""
     if not wants:
