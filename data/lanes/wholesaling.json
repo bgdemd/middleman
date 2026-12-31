@@ -148,6 +148,7 @@
     },
     {
       "key": "tx-3210-mckinley-ave",
+      "hold": "Listed as active under contract again on December 29, 2026",
       "seen_on": "2026-12-30",
       "channel": "email",
       "role": "source",
