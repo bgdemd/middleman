@@ -52,6 +52,9 @@ def test_every_queued_message_is_clean(leads):
 
 def test_press_inbox_is_never_emailed(leads):
     assert usable_email({"email": "media@conagra.com"}) == ""
+    for wrong in ("pellawebsupport@pella.com", "webmaster@acme.com", "privacy@acme.com", "careers@acme.com", "no-reply@acme.com"):
+        assert usable_email({"email": wrong}) == ""
+    assert usable_email({"email": "info@acme.com"}) and usable_email({"email": "legalwood@acme.com"})
     assert usable_email({"email": "media.hotline@mapleleaf.com"}) == ""
     live, _ = build(*leads, {}, [], TODAY)
     assert not any(i["to"].startswith(("media", "press")) for i in live)
@@ -832,13 +835,16 @@ def test_short_company_names_are_pointed_out():
 def test_old_property_listings_are_checked_again():
     items = [i for i in load_lanes(LIVE / "lanes")[0] if i.get("seen_on") and not i.get("hold")]
     assert items
-    day = dt.date.fromisoformat(items[0]["seen_on"])
-    held = lambda later: [h for h in build([], [], {}, [], day + dt.timedelta(later), items)[1] if "listing last seen" in h["reason"]]
-    assert not held(10) and len(held(11)) == len(items)
+    for i in items:
+        day = dt.date.fromisoformat(i["seen_on"])
+        held = lambda later: [h for h in build([], [], {}, [], day + dt.timedelta(later), [i])[1] if "listing last seen" in h["reason"]]
+        assert not held(10) and len(held(11)) == 1
 
 
 def test_listing_status_needs_a_clear_line():
     from dealflow.listings import status
+    assert status("Active Under Contract\n$185,000") == status("Active - Pending\nBuilt 1950") == "gone"
+    assert status("Active\nBuyers under contract elsewhere may write") == "live"
     assert status("Status\nACTIVE\nNice home. Sold as-is.") == "live" and status("Home\nStatus: Sold\n") == "gone"
     assert status("Being sold as is, active neighborhood") == "unclear" and status("Active\nSimilar homes\nPending") == "unclear"
 

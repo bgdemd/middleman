@@ -243,6 +243,7 @@ def build(plants, payers, state, suppressed, today, lane_items=()):
                          for p in open_to if choice.get(p["id"]) == "unclear" and p["id"] not in started]
                 open_to = [p for p in open_to if p["id"] in approved | started and (choice.get(p["id"], "yes") == "yes" or intro(p) in acted)]
             for p in open_to:
+                share = [x for x in group if fits(x, p)] or group  # one inbox can cover plants this buyer doesn't take
                 email = usable_email(p)
                 guess, worth = value.note(p, s.get("equipment") or "")
                 warn = p["rules"].get("warn", []) + ([worth] if worth else [])
@@ -266,12 +267,12 @@ def build(plants, payers, state, suppressed, today, lane_items=()):
                         warn = [f"Before you send: they passed on a similar lead. \"{reason}\"", *warn]
                 reg = f"register-{p['id']}-{key}"
                 if p["rules"].get("register_first") and state.get(reg, {}).get("status") != "agreed":
-                    subject, body = drafts.register_lead(p, group, s.get("equipment") or "")
+                    subject, body = drafts.register_lead(p, share, s.get("equipment") or "")
                     add("introduction" if email else "introduction_form", reg, f"Register {item['title']} with {p['name']}", email, p["phone"], rank,
                         ["Seller agreed", "This buyer wants leads registered without the company name first. Check that the list doesn't name the company", *warn], subject, body,
                         p["contact_url"] or p["source_url"], payer=p["id"], machinery=sorted(tags), **common)
                     continue
-                subject, body = drafts.buyer_lead(p, group, item["to"] or item["source"], s.get("equipment") or "", s.get("contact") or "")
+                subject, body = drafts.buyer_lead(p, share, item["to"] or item["source"], s.get("equipment") or "", s.get("contact") or "")
                 add("introduction" if email else "introduction_form", intro(p), f"Introduce {item['title']} to {p['name']}", email, p["phone"], rank,
                     ["Seller agreed", f"{p['name']} confirmed terms", "The seller said yes to this buyer by name" if seller else "Check that the seller agreed to this buyer by name", *warn], subject, body, p["contact_url"] or p["source_url"], payer=p["id"], machinery=sorted(tags), **common)
 

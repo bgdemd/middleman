@@ -70,5 +70,8 @@
   },
   "equipnet-inc": {
     "payout": "5% finder's fee when it buys. The page doesn't say 5% of what; if it's the purchase price, $5,000 takes a $100,000 purchase"
+  },
+  "machinery-network": {
+    "auction": true
   }
 }

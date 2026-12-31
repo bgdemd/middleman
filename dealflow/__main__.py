@@ -15,7 +15,7 @@ from .history import history
 from .lanes import load_lanes
 from .match import buyers_for, usable, why_not
 from .outbox import outbox
-from .queue import SHARED_MAIL, build, dead_addresses, host
+from .queue import LISTING_DAYS, SHARED_MAIL, build, dead_addresses, host
 from .replies import back_on, paused, report, results, sort_reply
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -313,6 +313,9 @@ def check_listings(a):
         for i in data["items"]:
             if not i.get("seen_on") or i.get("hold") or i["seen_on"] >= str(a.today):
                 continue
+            # A news page has no sale status to read, so it needs opening only when its date is about to run out.
+            if data["lane"] != "wholesaling" and (a.today - dt.date.fromisoformat(i["seen_on"])).days < LISTING_DAYS:
+                continue
             try:
                 found = listings.status(reader.read(i["source"]))
             except (OSError, ValueError) as e:
@@ -552,6 +555,7 @@ def main():
     g = sub.add_parser("agreement")
     g.add_argument("finder")
     g.add_argument("buyer")
+    g.add_argument("--rate", default="", help="the fee this buyer agreed to in writing, such as '5% of the price it pays the owner'")
     v = sub.add_parser("invoice")
     for name in ("number", "finder", "buyer", "lead"):
         v.add_argument(name)
@@ -764,7 +768,13 @@ def main():
     if a.cmd == "fee":
         print(f"${fees.king(a.paid):,.2f}")
     elif a.cmd == "agreement":
-        print(paperwork.agreement(a.finder, a.buyer))
+        rate = a.rate
+        if not rate:
+            payer = next((p for p in load(ROOT / "data")[1] if names.same(p["name"], a.buyer)), None)
+            if not payer or not payer["rules"].get("schedule"):
+                sys.exit(f"{a.buyer} publishes no fee schedule, so add the fee it agreed to: --rate \"5% of the price it pays the owner\"")
+            rate = "the rate in Buyer's published finder's fee program"
+        print(paperwork.agreement(a.finder, a.buyer, rate))
     else:
         print(paperwork.invoice(a.number, a.finder, a.buyer, a.lead, a.amount, a.basis, dt.datetime.now(ZoneInfo("America/New_York")).date()))
     return 0
