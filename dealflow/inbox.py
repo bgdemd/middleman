@@ -137,4 +137,6 @@ def changes(threads, state, today):
         elif "away" in names:
             back = back_on(kinds[names.index("away")][1].get("plaintextBody", ""), today)
             out[key] = {**seen, **({"away_until": str(back)} if back else {}), **({"status": "sent", "thread": thread} if s["status"] in ("check", "sending") else {})}
+        elif "auto" in names:  # a help desk's acknowledgement: remember it was read, change nothing else
+            out[key] = {**seen, **({"status": "sent", "thread": thread} if s["status"] in ("check", "sending") else {})}
     return out, look
