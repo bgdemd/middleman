@@ -57,3 +57,12 @@ def test_closing_hospitals_are_marked_for_the_medical_lane():
     new = gdelt.find(NOON - gdelt.STEP, NOON, set(), {}, get=lambda m: stories)[0]
     assert new == [("Medical: Lima Medical Center to close in March", "https://news.com/7")]
     assert not gdelt.find(NOON - gdelt.STEP, NOON, set(), {"https://else.com": {"title": new[0][0]}}, get=lambda m: stories)[0]
+
+
+def test_news_about_a_plant_on_file_is_shown():
+    plants = [{"company": "Gamma Foods, Inc.", "city": "Lima", "state": "OH", "source_url": "https://news.com/old"}, {"company": "Identity Group", "city": "Erie", "state": "PA"}, {"company": "Blade", "city": "Erie", "state": "PA"}]
+    stories = news(("Buyer found for Gamma Foods in Lima", "https://news.com/11", OHIO), ("Gamma Foods to close", "https://news.com/old", OHIO), ("Thieves sold identity data", "https://news.com/12", OHIO),
+                   ("Saw blade maker holds a sale", "https://news.com/13", OHIO), ("Gamma Foods wins a prize", "https://news.com/14", OHIO))
+    look = lambda seen: gdelt.find(NOON - gdelt.STEP, NOON, {p["company"] for p in plants}, seen, plants, get=lambda m: stories)[0]
+    assert look({}) == [("News of Gamma Foods, Inc., Lima: Buyer found for Gamma Foods in Lima", "https://news.com/11")]
+    assert not look({"https://else.com": {"title": look({})[0][0]}})

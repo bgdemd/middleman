@@ -241,7 +241,7 @@ def find_leads(a):
             if not bad:  # after a failure the same hours are read again next time
                 read.write_text(json.dumps({"until": until.isoformat(timespec="minutes")}) + "\n")
             seen |= {url: {"title": title[:130], "found": str(a.today)} for title, url in new}
-        todo = [(u, r) for u, r in seen.items() if not r.get("done") and (r["title"].startswith(statepages.AGAIN) or not leads.is_known(r["title"], companies, plants))]
+        todo = [(u, r) for u, r in seen.items() if not r.get("done") and (r["title"].startswith((statepages.AGAIN, gdelt.NEWS)) or not leads.is_known(r["title"], companies, plants))]
         for url, r in todo:
             print(f"{r['found']}  {r['title']}\n     {url}")
         print(f"{len(todo)} links to read")
