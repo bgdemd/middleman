@@ -116,3 +116,10 @@ def test_common_questions_have_an_answer():
     for body, kind in (("The equipment is moving to our Ohio plant.", "plant_email"), ("I forwarded this to our plant manager.", "plant_email"), ("We don't pay finder's fees.", "buyer_terms")):
         assert "could you send me" not in topics(body, kind)[1] and topics(body, kind)[1]
     assert topics("We would want $200k for the lot, can you do that?")[1] == ""
+
+
+def test_a_mark_from_the_page_is_corrected():
+    ack = msg("Your ticket #123 has been created.")
+    assert go(row("replied"), ack)[0]["p"]["status"] == "sent"
+    assert "status" not in go(row("replied", said="Yes, two presses"), ack)[0]["p"] and "status" not in go(row(), ack)[0]["p"]
+    assert go(row("replied"), msg("Address not found: info@acme.com", "mailer-daemon@googlemail.com"))[0]["p"]["status"] == "bounced"
