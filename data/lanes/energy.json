@@ -147,11 +147,11 @@
     },
     {
       "key": "lead-birch-plastics",
-      "channel": "form",
+      "channel": "email",
       "role": "source",
       "title": "Birch Plastics",
       "company": "Birch Plastics",
-      "to": "",
+      "to": "info@birchplastics.com",
       "phone": "",
       "subject": "Your electricity supply contract",
       "body": "Hello,\n\nCould you pass this to whoever handles your electricity contract?\n\nI saw that Birch Plastics has 40 million pounds a year of extrusion capacity in Houston. I'd like to introduce you to Pratt Power Partners, a Houston electricity broker registered with the Texas PUC (BR210139). They compare supply offers from retail electric providers so you can weigh them against your current contract.\n\nTo be clear about my role: I'm an independent referral partner, not a broker or a supplier. If you sign a contract through Pratt, they pay me a commission. Brokers are usually paid through the supply rate, so ask them how much is included. I can't promise you a lower price.\n\nIf you'd like to hear from them, reply with the right person's name, work email and roughly when your current contract ends. I'll share only that with Pratt, and only if you say yes.\n\n{{NAME}}\nIndependent business finder\n{{ADDRESS}}\n\nThis is a business solicitation. If you would rather not hear from me, reply \"no thanks\" and I won't write again.",
