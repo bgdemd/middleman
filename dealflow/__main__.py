@@ -8,7 +8,7 @@ from email.utils import parseaddr
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from . import answers, attachments, auctions, contacts, fees, inbox, leads, names, paperwork, reader, spam, terms, warnlists
+from . import answers, attachments, auctions, contacts, fees, inbox, leads, listings, names, paperwork, reader, spam, terms, warnlists
 from .data import load
 from .lanes import load_lanes
 from .match import usable
@@ -209,6 +209,31 @@ def find_leads(a):
     return 1 if failed else 0
 
 
+def check_listings(a):
+    """Open every property listing in the lane files again. Still for sale: the date is updated. Anything else is printed."""
+    look = 0
+    for path in sorted((ROOT / "data" / "lanes").glob("*.json")):
+        data = json.loads(path.read_text(encoding="utf-8"))
+        changed = False
+        for i in data["items"]:
+            if not i.get("seen_on") or i.get("hold") or i["seen_on"] >= str(a.today):
+                continue
+            try:
+                found = listings.status(reader.read(i["source"]))
+            except (OSError, ValueError) as e:
+                found = f"not read: {str(e)[:80]}"
+            if found == "live":
+                i["seen_on"], changed = str(a.today), True
+            elif found == "gone":
+                i["hold"], changed = f"no longer for sale when checked on {a.today}", True
+            if found not in ("live", "gone"):
+                look += 1
+            print(f"{found:<8} {i['title']}" + ("" if found in ("live", "gone") else f"\n     LOOK {i['source']}"))
+        if changed:
+            path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    return 1 if look else 0
+
+
 def find_contacts(a):
     """Published inboxes for plants that have neither an email nor a form. Remembers what was searched for 14 days."""
     log = ROOT / "data" / "contact_checks.json"
@@ -318,6 +343,8 @@ def main():
     ld.add_argument("--list", action="store_true", help="only show what is still to read, without searching")
     ld.add_argument("--done", nargs="+", default=[], metavar="URL", help="links dealt with")
     ld.add_argument("--today", type=dt.date.fromisoformat, default=dt.datetime.now(ZoneInfo("America/New_York")).date())
+    li = sub.add_parser("listings", help="are the property listings we'd write about still for sale?")
+    li.add_argument("--today", type=dt.date.fromisoformat, default=dt.datetime.now(ZoneInfo("America/New_York")).date())
     fc = sub.add_parser("contacts", help="look for a published inbox or contact page for plants that have none")
     fc.add_argument("--limit", type=int, default=15)
     fc.add_argument("--today", type=dt.date.fromisoformat, default=dt.datetime.now(ZoneInfo("America/New_York")).date())
@@ -389,6 +416,8 @@ def main():
         return spam_check(a)
     if a.cmd == "leads":
         return find_leads(a)
+    if a.cmd == "listings":
+        return check_listings(a)
     if a.cmd == "contacts":
         return find_contacts(a)
     if a.cmd == "coverage":

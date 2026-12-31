@@ -805,3 +805,17 @@ def test_short_company_names_are_pointed_out():
     from dealflow import names
     have = {"Milgard Windows and Doors", "Acme Press Inc", "General Mills"}
     assert names.maybe("Milgard", have) == ["Milgard Windows and Doors"] and not names.maybe("General Motors", have) and not names.maybe("Acme Press", have)
+
+
+def test_old_property_listings_are_checked_again():
+    items = [i for i in load_lanes(LIVE / "lanes")[0] if i.get("seen_on") and not i.get("hold")]
+    assert items
+    day = dt.date.fromisoformat(items[0]["seen_on"])
+    held = lambda later: [h for h in build([], [], {}, [], day + dt.timedelta(later), items)[1] if "listing last seen" in h["reason"]]
+    assert not held(10) and len(held(11)) == len(items)
+
+
+def test_listing_status_needs_a_clear_line():
+    from dealflow.listings import status
+    assert status("Status\nACTIVE\nNice home. Sold as-is.") == "live" and status("Home\nStatus: Sold\n") == "gone"
+    assert status("Being sold as is, active neighborhood") == "unclear" and status("Active\nSimilar homes\nPending") == "unclear"

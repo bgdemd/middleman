@@ -39,6 +39,7 @@ Top unfinished item first. One finished item per hourly run.
 - [x] Rehearse three weeks in one test: sending hour by hour, replies, bounces, out-of-office, follow-ups (`tests/test_week.py`)
 - [x] `turn` command: the hourly sending steps in order, refusing to skip one
 - [x] Finder desk with 300 companies in progress: opens in under a tenth of a second, nothing cut off
+- [x] Property listings are opened again before anyone is emailed (`listings`); it caught one already pending
 
 ## For the daily lead run
 
