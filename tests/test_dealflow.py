@@ -587,7 +587,7 @@ def test_prepared_answers():
 
 def test_every_prepared_answer_is_clean():
     from dealflow import answers
-    for _, _, words in answers.SELLER + answers.BUYER:
+    for _, _, words in answers.SELLER + answers.BUYER + answers.PARTNER + answers.LISTING:
         assert not [w for pat, w in drafts.BANNED if __import__("re").search(pat, words, 2)]
 
 
