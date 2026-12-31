@@ -410,6 +410,7 @@ def main():
     wl.add_argument("--limit", type=int, default=200)
     kn = sub.add_parser("known", help="is this company already in the system under another spelling?")
     kn.add_argument("names", nargs="+")
+    kn.add_argument("--city", action="append", default=[], help="also list every plant already in this town")
     tu = sub.add_parser("turn", help="the hourly sending steps in order: says what to do next, or what to send")
     tu.add_argument("settings")
     tu.add_argument("--state", default=ROOT / "data" / "state.json")
@@ -460,6 +461,8 @@ def main():
         for n in a.names:
             near = names.maybe(n, have)
             print(f"{n}: {'; '.join(names.known(n, have)) or ('check, it may be ' + '; '.join(near) if near else 'new')}")
+        for c in a.city:
+            print(f"{c}: {'; '.join(p['company'] for p in plants if p['city'].lower() == c.lower()) or 'no plant here yet'}")
         return 0
     if a.cmd == "warn":
         return warn_lists(a)
