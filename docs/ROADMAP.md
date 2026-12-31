@@ -36,9 +36,9 @@ Top unfinished item first. One finished item per hourly run.
 - [x] Tests on GitHub after every push
 - [x] Read replies, bounces and unclear sends in one step (`inbox`), always before follow-ups
 - [x] Fee and sale date on Finder desk
-- [ ] Rehearse a whole week in one test: sending day by day, replies, bounces, follow-ups, introductions
+- [x] Rehearse three weeks in one test: sending hour by hour, replies, bounces, out-of-office, follow-ups (`tests/test_week.py`)
 - [ ] `turn` command: the hourly sending steps in order, refusing to skip one
-- [ ] Finder desk opened with 300 companies in progress: check speed and that nothing is cut off
+- [x] Finder desk with 300 companies in progress: opens in under a tenth of a second, nothing cut off
 
 ## For the daily lead run
 
