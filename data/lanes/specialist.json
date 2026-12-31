@@ -1,0 +1,110 @@
+{
+  "lane": "specialist",
+  "name": "Specialist equipment",
+  "items": [
+    {
+      "key": "am-king-terms",
+      "channel": "email",
+      "role": "payer",
+      "title": "AM King",
+      "company": "AM King",
+      "to": "admin@amking.com",
+      "phone": "",
+      "subject": "Your finder's fee on mining equipment",
+      "body": "Hello,\n\nI'm an independent equipment finder in Massachusetts. I track announced closings, including mines and mineral processing plants. Your wanted page says you pay finder's fees on equipment purchases and sales (https://www.amking.com/equipment-wanted/).\n\nTo be upfront, I start from public closing news, not personal contacts.\n\nCould you tell me by email:\n1. Whether an independent finder like me can take part, and whether a publicly announced closing counts\n2. How your fee is worked out, with a typical amount\n3. Which machines you want most right now\n4. Whether you contact the mine or plant yourselves once I name it\n5. How long a seller stays credited to me, and when you pay\n\nYou would deal with the seller directly. I don't take title or handle money.\n\n{{NAME}}\nIndependent equipment finder\n{{ADDRESS}}\n\nThis is a business solicitation. If you would rather not hear from me, reply \"no thanks\" and I won't write again.",
+      "source": "https://www.amking.com/equipment-wanted/",
+      "why": [
+        "Says it pays finder's fees on purchases and sales",
+        "Buys mining and mineral processing equipment, where single machines often cost six figures",
+        "No rate published"
+      ],
+      "score": 85,
+      "topic": "your finder's fee",
+      "payout": "Unknown: no rate published. Mining machines are expensive, so a small percentage can pass $5,000",
+      "low": false
+    },
+    {
+      "key": "used-generator-buyers-terms",
+      "channel": "email",
+      "role": "payer",
+      "title": "Used Generator Buyers",
+      "company": "Used Generator Buyers",
+      "to": "sales@usedgeneratorbuyers.com",
+      "phone": "",
+      "subject": "Finder's fees on generators at closing sites",
+      "body": "Hello,\n\nI'm an independent equipment finder in Massachusetts. I track announced closings, including hospitals, factories and data centers, which usually have standby generators and switchgear. Your page says you pay finder's fees for leads on surplus units (https://usedgeneratorbuyers.com/contractor-generator-buyers).\n\nTo be upfront, I start from public closing news, not personal contacts.\n\nCould you tell me by email:\n1. Whether an independent finder like me can take part, and whether a publicly announced closing counts\n2. What you pay by size of generator, and what you pay on a whole electrical room\n3. The smallest unit worth sending you\n4. Whether you contact the site yourselves once I name it\n5. How long a seller stays credited to me, and when you pay\n\nYou would deal with the seller directly. I don't take title or handle money.\n\n{{NAME}}\nIndependent equipment finder\n{{ADDRESS}}\n\nThis is a business solicitation. If you would rather not hear from me, reply \"no thanks\" and I won't write again.",
+      "source": "https://usedgeneratorbuyers.com/contractor-generator-buyers",
+      "why": [
+        "Pays a flat fee or a share of the deal, within a week of closing",
+        "Closing hospitals and factories usually have a generator, so one lead can pay twice",
+        "Its page is written for contractors, so it must confirm that you qualify"
+      ],
+      "score": 77,
+      "topic": "your finder's fee",
+      "payout": "Unknown: a flat fee or a share, depending on size",
+      "low": false
+    },
+    {
+      "key": "aero-express-terms",
+      "channel": "email",
+      "role": "payer",
+      "title": "Aero Express",
+      "company": "Aero Express",
+      "to": "sales@aeroexpress.com",
+      "phone": "",
+      "subject": "Finder's fees on closing aviation shops",
+      "body": "Hello,\n\nI'm an independent equipment finder in Massachusetts. I track announced closings, including repair stations and aviation shops. Your page says you pay for information that leads to buying test equipment, a product line or a company (https://aeroexpress.com/want-to-buy/).\n\nTo be upfront, I start from public closing news, not personal contacts.\n\nCould you tell me by email:\n1. Whether an independent finder like me can take part, and whether a publicly announced closing counts\n2. How your fee is worked out, with a typical amount for a closed shop and for a whole company\n3. Which equipment you want most right now\n4. Whether you contact the owner yourselves once I name them\n5. How long a seller stays credited to me, and when you pay\n\nYou would deal with the seller directly. I don't take title or handle money.\n\n{{NAME}}\nIndependent equipment finder\n{{ADDRESS}}\n\nThis is a business solicitation. If you would rather not hear from me, reply \"no thanks\" and I won't write again.",
+      "source": "https://aeroexpress.com/want-to-buy/",
+      "why": [
+        "Pays for leads on closed aviation shops, product lines and whole companies",
+        "No rate published"
+      ],
+      "score": 72,
+      "topic": "your finder's fee",
+      "payout": "Unknown: no rate published",
+      "low": false
+    },
+    {
+      "key": "avionteq-terms",
+      "channel": "email",
+      "role": "payer",
+      "title": "AvionTEq",
+      "company": "AvionTEq",
+      "to": "sales@avionteq.com",
+      "phone": "",
+      "subject": "Finder's fees on avionics test equipment",
+      "body": "Hello,\n\nI'm an independent equipment finder in Massachusetts. I track announced closings, including repair stations and aviation shops. Your page says you pay finder's fees for information that leads to a purchase (https://www.avionteq.com/buy-list/we-buy-avionics-test-equipment).\n\nTo be upfront, I start from public closing news, not personal contacts.\n\nCould you tell me by email:\n1. Whether an independent finder like me can take part, and whether a publicly announced closing counts\n2. How your fee is worked out, with a typical amount\n3. Which equipment you want most right now\n4. Whether you contact the owner yourselves once I name them\n5. How long a seller stays credited to me, and when you pay\n\nYou would deal with the seller directly. I don't take title or handle money.\n\n{{NAME}}\nIndependent equipment finder\n{{ADDRESS}}\n\nThis is a business solicitation. If you would rather not hear from me, reply \"no thanks\" and I won't write again.",
+      "source": "https://www.avionteq.com/buy-list/we-buy-avionics-test-equipment",
+      "why": [
+        "Pays finder's fees on test equipment from closures and liquidations",
+        "A second buyer to compare with Aero Express",
+        "No rate published"
+      ],
+      "score": 68,
+      "topic": "your finder's fee",
+      "payout": "Unknown: no rate published",
+      "low": false
+    },
+    {
+      "key": "refined-instruments-terms",
+      "channel": "email",
+      "role": "payer",
+      "title": "Refined Instruments",
+      "company": "Refined Instruments",
+      "to": "info@refinedinstruments.com",
+      "phone": "",
+      "subject": "Your referral fee on LC/MS/MS systems",
+      "body": "Hello,\n\nI'm an independent equipment finder in Massachusetts. I track announced closings, including medical and testing laboratories. Your site says you pay a referral fee for a buyer or seller of LC/MS/MS systems (https://refinedinstruments.com/).\n\nTo be upfront, I start from public closing news, not personal contacts.\n\nCould you tell me by email:\n1. Whether an independent finder like me can take part, and whether a publicly announced closing counts\n2. How your fee is worked out, with a typical amount per system\n3. Which models you want most right now\n4. Whether you contact the lab yourselves once I name it\n5. How long a seller stays credited to me, and when you pay\n\nYou would deal with the seller directly. I don't take title or handle money.\n\n{{NAME}}\nIndependent equipment finder\n{{ADDRESS}}\n\nThis is a business solicitation. If you would rather not hear from me, reply \"no thanks\" and I won't write again.",
+      "source": "https://refinedinstruments.com/",
+      "why": [
+        "Pays a referral fee when a lead sells it a lab system",
+        "These systems sell for tens of thousands of dollars or more, used",
+        "No rate published"
+      ],
+      "score": 70,
+      "topic": "your finder's fee",
+      "payout": "Unknown: no rate published",
+      "low": false
+    }
+  ]
+}

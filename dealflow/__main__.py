@@ -364,10 +364,15 @@ def warn_lists(a):
 
 def notice_list(a):
     today = dt.datetime.now(ZoneInfo("America/New_York")).date()
+    least = a.jobs if a.jobs is not None else 10 if a.medical else 40
     try:
-        rows, skipped, newest = notices.new(notices.download(), today - dt.timedelta(days=a.days), today, a.jobs if a.jobs is not None else 10 if a.medical else 40, a.medical)
+        rows, skipped, newest = notices.new(notices.download(), today - dt.timedelta(days=a.days), today, least, a.medical)
     except (OSError, ValueError) as e:
         sys.exit(f"NOT READ: {e}")
+    try:
+        rows = notices.best_first(rows + notices.michigan(notices.download(notices.MICHIGAN), today, least, a.medical))
+    except (OSError, ValueError, KeyError) as e:
+        print(f"MICHIGAN NOT READ: {str(e)[:150]}")
     have = companies()
     fresh = [r for r in rows if not any(names.known(n, have) for n in notices.also_called(r["company"]))]
     print(f"{len(fresh)} to look up, {len(rows) - len(fresh)} already in the system, {skipped} clearly not {'medical sites' if a.medical else 'factories'}. Newest notice loaded {newest}.")
@@ -439,6 +444,7 @@ def main():
     nl.add_argument("--limit", type=int, default=100)
     kn = sub.add_parser("known", help="is this company already in the system under another spelling?")
     kn.add_argument("names", nargs="+")
+    kn.add_argument("--city", action="append", default=[], help="also list every plant already in this town")
     tu = sub.add_parser("turn", help="the hourly sending steps in order: says what to do next, or what to send")
     tu.add_argument("settings")
     tu.add_argument("--state", default=ROOT / "data" / "state.json")
@@ -490,6 +496,8 @@ def main():
         for n in a.names:
             near = names.maybe(n, have)
             print(f"{n}: {'; '.join(names.known(n, have)) or ('check, it may be ' + '; '.join(near) if near else 'new')}")
+        for c in a.city:
+            print(f"{c}: {'; '.join(p['company'] for p in plants if p['city'].lower() == c.lower()) or 'no plant here yet'}")
         return 0
     if a.cmd == "warn":
         return warn_lists(a)

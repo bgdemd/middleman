@@ -5,13 +5,18 @@ and it can lag a state's own page by a few days. Rows are leads to look up, not 
 """
 import csv
 import datetime as dt
+import html
 import io
+import json
 import re
 import urllib.request
 
 from . import names
 
 FEED = "https://raw.githubusercontent.com/biglocalnews/warn-github-flow/transformer/data/warn-transformer/processed/integrated.csv"
+# The feed's Michigan rows stop in 2025, so the state's own list is read as well. Address from warn-scraper (Apache-2.0).
+MICHIGAN = ("https://www.michigan.gov/leo/sxa/search/results/?s=%7B8E97AB1D-D2D4-47F8-8CC4-3F1039C8854F%7D&itemid=%7BBE81F7C2-36A8-4FDE-853C-B05B6E090055%7D"
+            "&sig=&autoFireSearch=true&v=%7B1FFFCC21-5151-4A2B-ABFC-F7FE4E5C9783%7D&p=300&o=Created%20Date%20sort%2CDescending")
 MAX_BYTES = 80 * 1024 * 1024
 MAKER = re.compile(r"manufactur|\bmfg\b|foods?\b|packag|plastic|steel|metal|foundry|casting|forg(?:e|ing)|machin|\btool|paper|mills?\b|textile|"
                    r"furniture|wood|lumber|cabinet|print|industr|automotive|\bparts\b|chemical|glass|rubber|electric|semiconductor|bak(?:ery|ing)|"
@@ -63,7 +68,7 @@ def new(text, since, today, least_jobs=0, medical=False):
             continue
         company = " ".join(r["company"].split())
         maker = bool(MAKER.search(company))
-        if (not MEDICAL.search(company) or NO_DEVICES.search(company)) if medical else OTHER.search(company) and not maker:
+        if not wanted(company, medical):
             skipped += 1
             continue
         jobs = int(r["jobs"]) if r["jobs"].isdigit() else None
@@ -74,4 +79,43 @@ def new(text, since, today, least_jobs=0, medical=False):
         rows[(names.plain(company), row["state"], row["location"].lower())] = row
     if newest is None:
         raise ValueError("the notice file came back empty")
-    return sorted(rows.values(), key=lambda r: (not r["maker"], not r["closure"], -(r["jobs"] or 0), r["company"])), skipped, newest
+    return best_first(rows.values()), skipped, newest
+
+
+def best_first(rows):
+    return sorted(rows, key=lambda r: (not r["maker"], not r["closure"], -(r["jobs"] or 0), r["company"]))
+
+
+def michigan(text, today, least_jobs=0, medical=False):
+    """Michigan's list, in the same form. It gives no notice date, so rows whose jobs end from a month ago onward count as current."""
+    rows = []
+    for r in json.loads(text)["Results"]:
+        name = re.search(r"<h\d[^>]*>(.*?)</h\d>", r["Html"], re.S)
+        clean = lambda x: " ".join(html.unescape(re.sub(r"<[^>]+>", " ", x)).split())
+        facts = {}
+        for label, value in re.findall(r"<strong>(.*?)</strong>(.*?)(?=</li>|<br|</p>|<strong>|$)", r["Html"], re.S):
+            facts[clean(label).rstrip(": ").lower()] = clean(value).lstrip(": ")
+        get = lambda *keys: next((v for k in keys for name_, v in facts.items() if k in name_ and v), "")
+        days = [dt.date(int(y), int(m), int(d)) for m, d, y in re.findall(r"\b(1[0-2]|0?[1-9])/([12]\d|3[01]|0?[1-9])/(20\d\d)\b", get("closure date") + " " + get("layoff date", "commencing")) if int(d) <= 28 or _real(y, m, d)]
+        if not name or not days or max(days) < today - dt.timedelta(days=30):
+            continue
+        company, jobs = clean(name[1]), re.search(r"\d+", get("number of jobs", "jobs").replace(",", ""))
+        if not company or not wanted(company, medical) or jobs and int(jobs[0]) < least_jobs:
+            continue
+        action = get("type of company action")
+        rows.append({"company": company, "location": get("site address", "city", "cities", "count"), "state": "MI", "jobs": int(jobs[0]) if jobs else None, "notice": "",
+                     "ends": str(max(days)), "closure": "clos" in action.lower(), "maker": bool(MAKER.search(company))})
+    return rows
+
+
+def _real(y, m, d):
+    try:
+        return bool(dt.date(int(y), int(m), int(d)))
+    except ValueError:
+        return False
+
+
+def wanted(company, medical):
+    if medical:
+        return bool(MEDICAL.search(company)) and not NO_DEVICES.search(company)
+    return bool(MAKER.search(company)) or not OTHER.search(company)

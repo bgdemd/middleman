@@ -140,3 +140,17 @@ def test_medical_notices_are_a_list_of_their_own():
     names = ["Mercy Hospital", "Lakeside Surgery Center", "Best Plastics Inc", "Valley Home Health Care", "Hospital Laundry Services", "Davey Tree Surgery Company", "Acme Clinical Software"]
     text = HEAD + "\n".join(row.format(i, n) for i, n in enumerate(names))
     assert {r["company"] for r in new(text, dt.date(2026, 12, 23), TODAY, 10, medical=True)[0]} == {"Mercy Hospital", "Lakeside Surgery Center"}
+
+
+def test_michigans_own_list():
+    import json
+    from dealflow.notices import michigan
+    item = lambda name, **facts: {"Html": f"<h3>{name}</h3><ul>" + "".join(f"<li><strong>{k.replace('_', ' ')}: </strong>{v}</li>" for k, v in facts.items()) + "</ul>"}
+    text = json.dumps({"Results": [
+        item("Euclid Manufacturing &amp; Co.", Site_address="1500 Euclid Ave., Detroit, MI 48211", County="Wayne", Type_of_company_action="Facility closure", First_layoff_date="1/18/2027",
+             Closure_date="Not reported", Number_of_jobs_impacted="1,136"),
+        item("Old Stamping", City="Flint", Type_of_company_action="Permanent layoff", Commencing_date="3/1/2026", Number_of_jobs_impacted="90"),
+        item("Wrong Date Steel", City="Flint", Layoff_date="2/30/2027", Number_of_jobs_impacted="90"),
+        item("Lansing Hotel", City="Lansing", Layoff_date="2/1/2027", Number_of_jobs_impacted="90")]})
+    assert michigan(text, TODAY, 40) == [{"company": "Euclid Manufacturing & Co.", "location": "1500 Euclid Ave., Detroit, MI 48211", "state": "MI", "jobs": 1136, "notice": "",
+                                          "ends": "2027-01-18", "closure": True, "maker": True}]

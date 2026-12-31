@@ -28,13 +28,19 @@ def known(name, others):
     return sorted({o for o in others if same(name, o)})
 
 
+def parts(name):
+    """The name without its brackets, then each name in brackets: "Tinnerman (ARaymond)" gives both."""
+    return [t for t in (plain(x) for x in [name, *re.findall(r"\((.*?)\)", name)]) if t]
+
+
+def alike(a, b):
+    if a.replace(" ", "") == b.replace(" ", ""):
+        return True
+    a, b = a.split(), b.split()
+    n = min(len(a), len(b))
+    return a[:n] == b[:n] and len(" ".join(a[:n])) > 3
+
+
 def maybe(name, others):
-    """Companies whose name starts the same way, one name being the short form of the other. For a person to check, never automatic."""
-    a = plain(name).split()
-    out = set()
-    for o in others:
-        b = plain(o).split()
-        n = min(len(a), len(b))
-        if n and a[:n] == b[:n] and len(" ".join(a[:n])) > 3 and not same(name, o):
-            out.add(o)
-    return sorted(out)
+    """Companies whose name, or a name in brackets, starts the same way or differs only in spaces. For a person to check, never automatic."""
+    return sorted(o for o in set(others) if not same(name, o) and any(alike(x, y) for x in parts(name) for y in parts(o)))

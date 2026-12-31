@@ -12,6 +12,9 @@ EMAIL = re.compile(r"^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$")
 # Press inboxes are for journalists; pitching them is misuse and never reaches an asset manager.
 PRESS = re.compile(r"^(media|press|news|pr)\b|media\.|hotline|communications", re.I)
 
+# Reads like a press inbox, but the company's contact page gives it for general or corporate inquiries.
+NOT_PRESS = {"corporate.communications@edgewell.com"}
+
 
 def slug(*parts):
     text = "-".join(p for p in parts if p)
@@ -64,6 +67,7 @@ def load(data_dir):
             payers.append(r)
         except ValueError as e:
             problems.append(f"payers.csv line {n}: {e}")
+    problems += same_place(plants)
     rules = json.loads((data_dir / "payer_rules.json").read_text())
     unknown = set(rules) - {p["id"] for p in payers}
     if unknown:
@@ -71,6 +75,20 @@ def load(data_dir):
     for p in payers:
         p["rules"] = rules.get(p["id"], {})
     return plants, payers, problems
+
+
+def same_place(plants):
+    """Two rows for one plant under different names: same town, and the same inbox or job count. One news page can cover two plants, so sharing it proves nothing."""
+    out, seen = [], {}
+    for p in plants:
+        for f in ("email", "employees"):
+            if p[f]:
+                k = (p["city"], p["state"], f, str(p[f]))
+                if k in seen:
+                    out.append(f"plants.csv: {p['company']} looks like {seen[k]}, already listed in {p['city']}")
+                    break
+                seen[k] = p["company"]
+    return out
 
 
 def _check(r, tags, seen, name):
@@ -89,4 +107,4 @@ def _check(r, tags, seen, name):
 
 def usable_email(row):
     e = row["email"]
-    return e if e and not PRESS.search(e.split("@")[0]) else ""
+    return e if e and (e.lower() in NOT_PRESS or not PRESS.search(e.split("@")[0])) else ""

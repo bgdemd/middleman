@@ -48,6 +48,9 @@ def buyer_ask(payer):
     return "Do you pay a finder's fee for equipment you buy?", body + SIGN + OPT_OUT
 
 
+JUST_CLOSED_DAYS = 14  # "I read about the closing" stays true, and the wording the person was shown doesn't change overnight
+
+
 def plant_intro(plants, today):
     p = plants[0]
     places = sorted({f"{x['city']}, {x['state']}" for x in plants})
@@ -63,7 +66,7 @@ def plant_intro(plants, today):
         news = "that production there is moving"
     else:
         dates = [x["closing_date"] for x in plants]
-        if all(dates) and max(dates) <= today:
+        if all(dates) and (today - max(dates)).days >= JUST_CLOSED_DAYS:
             news = f"that operations there were due to end in {max(dates):%B}"
         else:
             news = "about the closing"
