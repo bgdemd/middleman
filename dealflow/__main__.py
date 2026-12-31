@@ -241,12 +241,13 @@ def check_listings(a):
 
 
 def find_contacts(a):
-    """Published inboxes for plants that have neither an email nor a form. Remembers what was searched for 14 days."""
+    """Published inboxes for plants that have no email yet. Remembers what was searched for 14 days."""
     log = ROOT / "data" / "contact_checks.json"
     seen = json.loads(log.read_text()) if log.exists() else {}
     recent = str(a.today - dt.timedelta(days=14))
-    plants = [p for p in load(ROOT / "data")[0] if not p.get("hold") and not p["email"] and not p.get("form_url") and seen.get(p["id"], "") <= recent]
-    plants.sort(key=lambda p: -(p["employees"] or 0))
+    plants = [p for p in load(ROOT / "data")[0] if not p.get("hold") and not p["email"] and seen.get(p["id"], "") <= recent]
+    # A plant with only a web form needs the person's hands, so an address for it saves them work too. Those come second.
+    plants.sort(key=lambda p: (bool(p.get("form_url")), -(p["employees"] or 0)))
     failed = 0
     for p in plants[:a.limit]:
         try:

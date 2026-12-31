@@ -33,6 +33,7 @@ Top unfinished item first. One finished item per hourly run.
 - [x] No kind of machinery depends on one buyer (`coverage`)
 - [x] New lead type: plants replacing machinery
 - [x] Contact finder and lead finder; found links stay listed until dealt with
+- [x] Contact finder also covers plants with only a web form: four companies moved from by-hand to automatic
 - [x] Tests on GitHub after every push
 - [x] Read replies, bounces and unclear sends in one step (`inbox`), always before follow-ups
 - [x] Fee and sale date on Finder desk
