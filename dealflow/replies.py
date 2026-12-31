@@ -17,7 +17,13 @@ BOUNCE_FROM = re.compile(r"^(mailer-daemon|postmaster)@", re.I)
 DELAYED = re.compile(r"\b(delayed|will (?:retry|keep trying)|temporar)", re.I)
 AWAY = re.compile(r"out of (?:the )?office|automatic reply|auto-?reply|on (?:vacation|leave|pto)\b|away from (?:my|the) (?:desk|office)", re.I)
 NO = re.compile(r"unsubscribe|remove (?:me|us)\b|take (?:me|us) off|stop (?:emailing|contacting|sending)|do ?n[o']t (?:contact|email)|"
-                r"(?:not|n't) (?:be )?interested|no,? thank|no longer interested|we(?: wi|')ll pass\b", re.I)
+                r"(?:not|n't) (?:be )?interested|no,? thank|no longer interested|we(?: wi|')ll pass\b|"
+                r"\bopt(?:ing)?(?: (?:me|us))?[ -]?out\b|\bopt (?:me|us|our \w+) out|(?:quit|cease|refrain from) (?:e-?mail|contact|send|messag)\w*|cease and desist|"
+                r"(?:not|n't|never) (?:ever )?(?:e-?mail|contact|message|write(?: to)?) (?:me|us)|(?:not|n't|never) send (?:me |us )?(?:any ?(?:more|thing|further)|more|these|this|further)|"
+                r"(?:remove|delete|take)\b[^.?\n]{0,40}\b(?:e-?mail|address|name|list)\b[^.?\n]{0,40}\b(?:list|database|system|records)\b|(?:remove|delete) (?:my|our) (?:e-?mail|address|name|info\w*|contact\w*)|"
+                r"lose my (?:number|e-?mail|address)|(?:have|has) no interest|(?:this|your e-?mail) is spam|report(?:ed|ing) (?:this |you )?(?:as|for) spam", re.I)
+# One of these as the whole message, or its first line, is an opt-out too. A bare "no" isn't: it may answer a question we asked.
+ONLY = re.compile(r"\W*(?:please )?(?:stop|remove|unsubscribe|cancel|end|quit)(?: please| thanks| thank you)?\W*(?:\n|$)", re.I)
 
 
 # A help desk or contact form answering by itself. Nobody has read our email yet, so it isn't an answer.
@@ -42,7 +48,7 @@ def sort_reply(sender, subject, body):
         return "delayed" if DELAYED.search(subject + " " + body) else "bounced"
     text = own_words(body)
     # A long or questioning "no" may still hold an opening or a referral, but an opt-out always counts.
-    if NO.search(text):
+    if NO.search(text) or ONLY.match(text):
         return "no"
     if AWAY.search(subject) or AWAY.search(text[:300]):
         return "away"
