@@ -398,7 +398,8 @@ def notice_list(a):
     if today - newest > dt.timedelta(days=14):
         print("STALE: nothing new in this file for two weeks. Use `warn` and the states' own pages.")
     for r in fresh[:a.limit]:
-        print(json.dumps(r))
+        near = sorted({m for n in notices.also_called(r["company"]) for m in names.maybe(n, have)})
+        print(json.dumps({**r, **({"may_be": near} if near else {})}))
     if len(fresh) > a.limit:
         print(f"... {len(fresh) - a.limit} more not shown. Raise --limit.")
     return 0
