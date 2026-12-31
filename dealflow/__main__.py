@@ -12,7 +12,7 @@ from . import answers, attachments, auctions, contacts, fees, health, inbox, lea
 from .data import load
 from .history import history
 from .lanes import load_lanes
-from .match import usable
+from .match import buyers_for, usable, why_not
 from .outbox import outbox
 from .queue import SHARED_MAIL, build, host
 from .replies import back_on, paused, report, results, sort_reply
@@ -413,6 +413,8 @@ def main():
     wl.add_argument("--limit", type=int, default=200)
     kn = sub.add_parser("known", help="is this company already in the system under another spelling?")
     kn.add_argument("names", nargs="+")
+    bu = sub.add_parser("buyers", help="which buyers fit a plant, best first, and why others don't")
+    bu.add_argument("company")
     rs = sub.add_parser("resume", help="start a paused kind of deal again, after its addresses or wording were fixed")
     rs.add_argument("lane")
     sub.add_parser("duplicates", help="leads that look like the same company twice")
@@ -556,6 +558,22 @@ def main():
         if stuck := health.warnings(state, load(ROOT / "data")[0], today):
             print("\nStuck deals")
             print("\n".join(f"  {title}: {' '.join(x.rstrip('.') + '.' for x in lines)}" for title, lines in stuck))
+        return 0
+    if a.cmd == "buyers":
+        plants, payers, _ = load(ROOT / "data")
+        hits = [p for p in plants if names.same(a.company, p["company"]) or a.company.lower() in p["company"].lower()]
+        for p in hits:
+            print(f"{p['company']}, {p['city']}, {p['state']}: {', '.join(sorted(p['machinery']))}")
+            for n, b in enumerate(buyers_for(p, payers), 1):
+                print(f"  {n}. {b['name']}: {fees.payout(b)}" + (" (wants the lead alone)" if b["rules"].get("exclusive") else ""))
+            reasons = {}
+            for b in payers:
+                if why := why_not(p, b):
+                    reasons.setdefault(why, []).append(b["name"])
+            for why, who in sorted(reasons.items(), key=lambda x: len(x[1])):
+                print(f"  Not offered, {why}: {', '.join(who[:6])}" + (f" and {len(who) - 6} more" if len(who) > 6 else ""))
+        if not hits:
+            print("No such plant on file")
         return 0
     if a.cmd == "resume":
         lanes = {i["lane"] for i in load_lanes(ROOT / "data" / "lanes")[0]} | {"Equipment"}

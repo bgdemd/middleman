@@ -128,7 +128,16 @@ def test_single_follow_up_only_while_unanswered(leads):
     assert key not in ids(build(*leads, done, [], dt.date(2027, 2, 1))[0])
 
 
+def approve(items, state):
+    """The seller says yes to the buyers named to them. Changes `state`, as a saved answer would."""
+    for i in items:
+        if i["id"].startswith("names-"):
+            state[i["id"]] = {"status": "agreed", "sent_on": str(TODAY), "item": i}
+    return state
+
+
 def intros(leads, state):
+    approve(build(*leads, state, [], TODAY)[0], state)
     return [i for i in build(*leads, state, [], TODAY)[0] if i["kind"].startswith("introduction")]
 
 
@@ -136,6 +145,9 @@ def test_introduction_needs_both_sides(leads):
     seller, buyer = act(leads, JL, "agreed"), act(leads, "terms-king", "agreed")
     assert intros(leads, seller) == [] and intros(leads, buyer) == []
     state = {**seller, **buyer}
+    live = build(*leads, state, [], TODAY)[0]
+    (ask,) = [i for i in live if i["id"].startswith("names-")]
+    assert "King Surplus" in ask["body"] and not [i for i in live if i["kind"].startswith("introduction")]  # the seller hears the names first
     (reg,) = intros(leads, state)
     assert reg["id"].startswith("register-") and "J.L. Clark" not in reg["body"] + reg["subject"]
     state[reg["id"]] = {"status": "agreed", "sent_on": str(TODAY), "item": reg}
@@ -704,6 +716,8 @@ def test_dress_rehearsal_from_first_email_to_invoice(leads):
     state[seller]["status"] = "agreed"
     assert not [i for i in queue(day) if i["kind"].startswith("introduction")]
     state[buyer].update(status="agreed", terms="Our published schedule applies, paid within 30 days.")
+    assert not [i for i in queue(day) if i["kind"].startswith("introduction")]
+    approve(queue(day), state)
 
     first = next(i for i in queue(day) if i["kind"] == "introduction")
     company = state[seller]["item"]["companies"][0]

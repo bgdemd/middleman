@@ -96,6 +96,17 @@ def referred(plants, today, first_to):
     return subject, f"Hello,\n\nI wrote to {first_to} about the equipment at your {site}, and they gave me your address.\n\n{rest}"
 
 
+def name_buyers(plants, buyers):
+    """The promise in every first email: the seller hears who the buyers are, and says yes, before anything is shared."""
+    where = " and ".join(sorted({f"{p['city']}, {p['state']}" for p in plants}))
+    lines = "\n".join(f"- {b['name']}: {b['contact_url'] or b['source_url']}" for b in buyers)
+    who, them = ("this company", "it") if len(buyers) == 1 else ("these companies", "them")
+    return f"Buyers for your {where} equipment", (f"Hello,\n\nThank you for agreeing to an introduction. I'd like to introduce you to {who}, which buy{'s' if len(buyers) == 1 else ''} used machinery:\n\n{lines}\n\n"
+            f"If you're happy with that, I'll send {them} your equipment list and your contact details, and you deal with {them} directly. "
+            f"{'It' if len(buyers) == 1 else 'Each'} may pay me a finder's fee if you sell. You pay me nothing, and you can turn down any offer.\n\n"
+            "Is that OK? If you'd rather leave one out, or already talk to one, just tell me which. Until you answer, I share nothing.") + SIGN + OPT_OUT
+
+
 def credit_check(company, introduced):
     """Sent once when a buyer never confirmed that a lead is credited to the finder."""
     return f"Please confirm the lead I sent on {introduced}", ("Hello,\n\n"

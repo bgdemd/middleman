@@ -70,6 +70,10 @@ def test_three_weeks(agrees):
             assert mails[1][1].startswith("followup-") and (mails[1][0] - mails[0][0]).days >= 7
     assert not any(s["item"]["kind"].startswith("introduction") for s in state.values()), "only the person sends introductions"
     if agrees:
+        asked = [i for i in items if i["id"].startswith("names-")]
+        assert asked and not any(k.startswith("names-") for k in state), "the person names the buyers"
+        state.update({i["id"]: {"status": "agreed", "sent_on": str(day), "item": i} for i in asked})
+        items = build(plants, payers, state, [], day, lanes)[0]
         ready = [i for i in items if i["kind"].startswith("introduction")]
         assert ready and all("2 presses" in i["body"] or "register" in (i["body"] + " ".join(i["why"])).lower() for i in ready)
         return

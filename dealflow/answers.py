@@ -64,6 +64,27 @@ YEAR = re.compile(r"\b(?:19[5-9]\d|20[0-4]\d)\b")
 MACHINE = re.compile(r"press|lathe|mill|laser|brake|saw|grind|robot|convey|mixer|oven|fill|pack|wrap|palletiz|extru|mold|compress|boiler|chiller|tank|pump|weld|shear|punch|router|cnc|edm|crane|forklift|line\b|machine|cutter|dryer|furnace|generator|kiln|sealer|labeler|slicer|freezer|tool", re.I)
 
 
+SIGNOFF = re.compile(r"^\s*(?:many |kind |best |warm )?(?:thanks|thank you|regards|best|sincerely|cheers|respectfully|yours truly)[\w ]{0,12}[,.!]?\s*$", re.I)
+JOB = re.compile(r"\b(?:manager|director|president|owner|officer|vp|ceo|cfo|coo|engineer|supervisor|controller|buyer|purchasing|operations|maintenance|assistant|coordinator|partner|founder|sales|human resources|hr)\b", re.I)
+PERSON = re.compile(r"^[A-Z][a-zA-Z'\u2019.-]*(?: [A-Z][a-zA-Z'\u2019.-]*){1,3}$")
+
+
+def signature(said):
+    """Who signed, as "Name, job title", from the lines under their sign-off. Empty if it isn't clear."""
+    lines = [x.strip() for x in said.splitlines()]
+    start = next((n for n in range(len(lines) - 1, -1, -1) if SIGNOFF.match(lines[n])), None)
+    if start is None:
+        return ""
+    under = [x for x in lines[start + 1:] if x][:3]
+    if not under:
+        return ""
+    name, _, rest = under[0].partition(",")
+    if not PERSON.match(name) or JOB.search(name):
+        return ""
+    title = next((x.strip(" ,|") for x in [rest, *under[1:]] if JOB.search(x) and len(x) < 60 and "@" not in x), "")
+    return f"{name}, {title}" if title else name
+
+
 def facts(said, to=""):
     """What a seller's reply already tells a buyer: lines that list machines, and the contact they gave. Only what was found."""
     rows = [re.sub(r"^\s*(?:[-*\u2022]|\d{1,2}[.)])\s*", "", x).strip() for x in said.splitlines() if ROW.search(x) and MACHINE.search(x) and len(x) < 200
@@ -221,7 +242,14 @@ def draft_answer(body, item, sender="", today=None):
         out["topics"].append("later")
         out["later_until"] = str(when)
         parts.append(f"That's fine, there is no rush on my side. I'll check back with you around {when:%B} {when.day}. If anything changes before then, just reply here.")
-    if seller and not when and not closed and (parts or YES.search(text)):
+    if (item.get("id") or "").startswith("names-") and not closed:  # they were asked to approve buyers by name
+        if re.search(r"\bnot\b|n't\b|\b(?:except|leave|but|already|only|without|instead)\b", text, re.I):
+            out["note"] = "Read this one: they may be ruling out a buyer. Skip that introduction, and press Seller said yes for the rest."
+        elif not when and not parts and re.search(r"\b(?:yes|ok(?:ay)?|sure|fine|go ahead|sounds good|happy with|approved?|please do)\b", text, re.I):
+            out["topics"].append("approved")
+            out["note"] = "They seem to agree to the buyers. If they left one out, skip that introduction. Then press Seller said yes."
+            parts.append("Thank you. I'll pass on your equipment list and contact details now, and you'll hear from them directly.")
+    elif seller and not when and not closed and (parts or YES.search(text)):
         if YES.search(text):
             out["topics"].append("yes")
         parts.append(ask_for_rest(said, item.get("to", "")))

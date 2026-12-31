@@ -182,7 +182,7 @@ def build(plants, payers, state, suppressed, today, lane_items=()):
 
     for key, s in acted.items():
         item = s.get("item", {})
-        if item.get("kind") not in FIRST_CONTACT or block.blocks(item):
+        if item.get("kind") not in FIRST_CONTACT or key.startswith("names-") or block.blocks(item):
             continue
         common = dict(plant_ids=item["plants"], companies=item["companies"], parent=key)
         place = {"state": item["state"]} if item.get("state") else {}
@@ -209,6 +209,18 @@ def build(plants, payers, state, suppressed, today, lane_items=()):
                 continue
             if not open_to and not gone:
                 open_to = takers[:1]
+            seller = s.get("reply_to") or item["to"]
+            if seller:  # a seller reached only by web form is asked by hand, as the introduction itself reminds
+                asked = [v for k, v in acted.items() if k.startswith("names-") and v.get("item", {}).get("parent") == key and v["status"] not in ("bounced", "skipped")]
+                approved = {b for v in asked if v["status"] == "agreed" for b in v["item"].get("buyers", [])}
+                started = {p["id"] for p in open_to if intro(p) in acted or f"register-{p['id']}-{key}" in acted}
+                new = [p for p in open_to if p["id"] not in started and not any(p["id"] in v["item"].get("buyers", []) for v in asked)]
+                if new:
+                    subject, body = drafts.name_buyers(group, new)
+                    tries = sum(k.startswith("names-") and k.endswith("-" + key) for k in acted) + 1
+                    add("plant_email", f"names-{tries}-{key}", f"Name the buyers to {item['title']}", seller, "", 299, ["Seller agreed", "They were promised the buyers' names before anything is shared", "Introductions unlock once they say yes"],
+                        subject, body, item["source"], buyers=[p["id"] for p in new], **common, **place)
+                open_to = [p for p in open_to if p["id"] in approved | started]
             for p in open_to:
                 email = usable_email(p)
                 guess, worth = value.note(p, s.get("equipment") or "")
@@ -218,6 +230,8 @@ def build(plants, payers, state, suppressed, today, lane_items=()):
                 rank = 200 + min(guess // 1000, 99)  # the buyer likely to pay most comes first
                 if gaps := missing(s.get("equipment") or "", s.get("contact") or "", s.get("said") or ""):
                     warn = [*warn, "The buyer will ask for: " + ", ".join(gaps)]
+                if s.get("signed") and s["signed"].split(",")[0] not in (s.get("contact") or ""):
+                    warn = [*warn, f"Their reply was signed by {s['signed']}. Add the name if this is the person who decides"]
                 tags = set().union(*(x["machinery"] for x in group))
                 for passed_on, reason in money.passes(state, p["id"]):
                     if not passed_on or passed_on & tags:
@@ -232,7 +246,7 @@ def build(plants, payers, state, suppressed, today, lane_items=()):
                     continue
                 subject, body = drafts.buyer_lead(p, group, item["to"] or item["source"], s.get("equipment") or "", s.get("contact") or "")
                 add("introduction" if email else "introduction_form", intro(p), f"Introduce {item['title']} to {p['name']}", email, p["phone"], rank,
-                    ["Seller agreed", f"{p['name']} confirmed terms", "Check that the seller agreed to this buyer by name", *warn], subject, body, p["contact_url"] or p["source_url"], payer=p["id"], machinery=sorted(tags), **common)
+                    ["Seller agreed", f"{p['name']} confirmed terms", "The seller said yes to this buyer by name" if seller else "Check that the seller agreed to this buyer by name", *warn], subject, body, p["contact_url"] or p["source_url"], payer=p["id"], machinery=sorted(tags), **common)
 
     # A finder is paid only if the buyer reports the sale, so ask. Introductions are the person's to send, and so are these.
     for key, s in acted.items():
@@ -296,7 +310,7 @@ def build(plants, payers, state, suppressed, today, lane_items=()):
 
     # One company gets one first email, even when two of its plants or brands list different addresses.
     domain = lambda i: (i.get("to") or "").lower().split("@")[-1]
-    first = lambda i: i["kind"] in ("plant_email", "buyer_terms", "lane_email") and not i["id"].startswith("ref-") and not i.get("after") and domain(i) not in SHARED_MAIL | {""}
+    first = lambda i: i["kind"] in ("plant_email", "buyer_terms", "lane_email") and not i["id"].startswith(("ref-", "names-")) and not i.get("after") and domain(i) not in SHARED_MAIL | {""}
     written = {domain(v["item"]) for v in acted.values() if v.get("item") and first({"id": "", "kind": "", **v["item"]}) and v["status"] not in ("bounced", "skipped")}
     for i in sorted(items, key=lambda i: (i["low"], -i["score"], i["id"])):
         if first(i):

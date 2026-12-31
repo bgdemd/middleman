@@ -6,7 +6,7 @@ import pytest
 from dealflow.data import usable_email
 from dealflow.outbox import outbox
 from dealflow.queue import build
-from test_dealflow import TODAY, ids, leads  # noqa: F401  (leads is a fixture)
+from test_dealflow import TODAY, approve, ids, leads  # noqa: F401  (leads is a fixture)
 
 
 @pytest.mark.parametrize("text,day", [
@@ -215,6 +215,7 @@ def test_buyer_that_passed_on_similar_machinery_comes_last(leads):
     state = {"plant-x": {"status": "agreed", "sent_on": "2026-12-01", "equipment": "- 2015 Haas VF-2SS", "item": seller},
              **{"terms-" + x["id"]: {"status": "agreed", "item": {"kind": "buyer_terms", "to": x["email"], "companies": [x["name"]], "title": x["name"]}} for x in (a, b)},
              "status-1-lead-old": {"status": "replied", "sent_on": "2026-12-01", "outcome": "passed", "outcome_words": "Too old for us.", "item": old}}
+    approve(build(plants, payers, state, [], TODAY)[0], state)
     offers = {i["payer"]: i for i in build(plants, payers, state, [], TODAY)[0] if i["kind"].startswith("introduction")}
     assert any("Too old for us." in w for w in offers[a["id"]]["why"]) and not any("Too old" in w for w in offers[b["id"]]["why"])
     assert offers[a["id"]]["score"] <= offers[b["id"]]["score"]
@@ -251,3 +252,35 @@ def test_buyer_credit_is_chased_and_its_end_is_watched(leads):
     state["lead-b-x"]["status"] = "agreed"
     assert any("runs out on 2027-02-18, by the buyer's own terms" in x for _, lines in warnings(state, [], dt.date(2027, 1, 20)) for x in lines)
     assert not any("runs out" in x for _, lines in warnings(state, [], dt.date(2026, 12, 29)) for x in lines)
+
+
+def test_seller_approves_buyers_by_name(leads):
+    from dealflow.answers import draft_answer
+    from test_dealflow import JL, act
+    state = {**act(leads, JL, "agreed"), **act(leads, "terms-king", "agreed")}
+    ask = next(i for i in build(*leads, state, [], TODAY)[0] if i["id"].startswith("names-"))
+    assert ask["to"] == state[JL]["item"]["to"] and "Until you answer, I share nothing" in ask["body"]
+    me, on = {"name": "Pat Example", "address": "1 Main St, Town, PA 10000"}, {"on": True}
+    assert not outbox([ask], state, me, on, [], dt.date(2026, 12, 29))[0]
+    assert draft_answer("Yes, go ahead.", ask)["topics"] == ["approved"]
+    d = draft_answer("Yes, but leave out King Surplus.", ask)
+    assert not d["answer"] and "ruling out" in d["note"]
+    for status, count in (("sent", 0), ("opted_out", 0), ("agreed", 1)):
+        s = {**state, ask["id"]: {"status": status, "sent_on": str(TODAY), "item": ask}}
+        live = build(*leads, s, [], TODAY)[0]
+        assert len([i for i in live if i["kind"].startswith("introduction")]) == count
+        assert not [i for i in live if i["id"].startswith("names-")]
+
+
+def test_signature_gives_name_and_title():
+    from dealflow.answers import signature
+    assert signature("Yes, we can talk.\n\nBest regards,\nBob Lee\nPlant Manager\nbob@x.example") == "Bob Lee, Plant Manager"
+    assert signature("Sure.\nThanks,\nAnn O'Neil, CFO") == "Ann O'Neil, CFO"
+    assert signature("Thanks, that works for us.") == "" and signature("Regards,\nThe Purchasing Team") == ""
+
+
+def test_every_buyer_is_offered_or_has_a_reason(leads):
+    from dealflow.match import buyers_for, why_not
+    for plant in leads[0]:
+        offered = {b["id"] for b in buyers_for(plant, leads[1])}
+        assert all((b["id"] in offered) == (why_not(plant, b) == "") for b in leads[1])

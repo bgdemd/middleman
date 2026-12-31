@@ -67,6 +67,24 @@ def fits(plant, payer):
     return (not states or plant["state"] in states) and bool(plant["machinery"] & payer["buys"] or payer["buys"] & {"general", "whole_plant"})
 
 
+def why_not(plant, payer):
+    """The reason this buyer isn't offered this plant, or "" if it is."""
+    rules, states = payer["rules"], payer["rules"].get("states")
+    if payer["tier"] == "buyer_only":
+        return "never contacted, by its own rules"
+    if states and plant["state"] not in states:
+        return f"buys only in {', '.join(states)}"
+    if not fits(plant, payer):
+        return "doesn't buy this kind of machinery"
+    if payer["tier"] == "ask":
+        return "hasn't agreed to pay a fee yet"
+    if rules.get("unconfirmed"):
+        return "its fee terms aren't confirmed"
+    if rules.get("auction") and not rules.get("legal_ok"):
+        return "runs auctions, so it waits for a legal check"
+    return ""
+
+
 def buyers_for(plant, payers):
     """Fee-paying buyers that fit, best first."""
     out = []

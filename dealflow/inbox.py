@@ -60,6 +60,8 @@ def reply_row(sender, body, item, today):
     d = answers.draft_answer(body, item, parseaddr(sender)[1], today)
     plant = item.get("kind", "").startswith("plant")
     row = {"status": "replied", "reply_to": parseaddr(sender)[1], "later_until": "", "referred": "", **d, "nudged": False, "answered_on": ""}
+    if signed := answers.signature(d["said"]):
+        row["signed"] = signed
     if plant:
         row.update(answers.facts(d["said"], item.get("to", "")))
     elif t := answers.stated_terms(d["said"]):

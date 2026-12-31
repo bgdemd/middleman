@@ -25,6 +25,11 @@ def warnings(state, plants, today):
     out = []
     for key, s in state.items():
         item, status = s.get("item") or {}, s.get("status")
+        if key.startswith("names-"):
+            if status == "sent" and (_since(s, today, "sent_on") or 0) >= UNANSWERED + 1:
+                out.append((item.get("title", key), ["The seller hasn't said yes to the buyers yet, so no introduction can go out. Write to them in the same thread"]))
+            if status != "replied":
+                continue
         if status not in ("replied", "agreed") or not item or status == "agreed" and key.startswith(("status-", "overdue-", "credit-")):
             continue
         found = []
@@ -40,7 +45,7 @@ def warnings(state, plants, today):
         if item.get("kind", "").startswith("plant") and status == "agreed":
             intros = introductions(state, key)
             if not intros:
-                found.append("The seller said yes but no buyer has been introduced. " + ("No buyer has confirmed terms yet." if not terms else "Look for the introduction on Finder desk."))
+                found.append("The seller said yes but no buyer has been introduced. " + ("No buyer has confirmed terms yet." if not terms else "The buyers must be named to the seller first. Look for that email on Finder desk, or for their answer to it."))
                 if gaps := missing(s.get("equipment", ""), s.get("contact", ""), s.get("said", "")):
                     found.append("Still missing from the seller: " + ", ".join(gaps))
                 ends = [closing[p] for p in item.get("plants", []) if closing.get(p)]

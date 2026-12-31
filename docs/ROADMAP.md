@@ -48,7 +48,10 @@ Top unfinished item first. One finished item per hourly run.
 - [x] A kind of deal pauses by itself when its emails bounce or nobody answers
 - [x] Get each lead's credit confirmed in writing, and warn before it runs out
 - [x] Weekly report shows fees owed and stuck deals
-- [ ] Finder desk: show which kinds of deal are paused and why
+- [x] Finder desk: show which kinds of deal are paused and why
+- [x] The seller approves the buyers by name before any introduction
+- [x] `buyers`: who fits a plant, and why others don't
+- [x] Name and job title from the reply's signature
 - [x] Contact finder and lead finder; found links stay listed until dealt with
 - [x] Contact finder also covers plants with only a web form: four companies moved from by-hand to automatic
 - [x] Tests on GitHub after every push
