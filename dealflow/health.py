@@ -38,7 +38,9 @@ def warnings(state, plants, today):
             continue  # they asked for time
         if s.get("answered_on") and CLOSED & set(s.get("topics") or []):
             continue  # finished, or with a colleague who will answer
-        if status == "replied" and not s.get("answered_on") and (quiet or 0) >= UNANSWERED:
+        if status == "replied" and not s.get("answered_on") and s.get("papers") and (quiet or 0) >= 1:
+            found.append(f"They asked for {' and '.join(s['papers'])} {quiet} day{'s' if quiet != 1 else ''} ago. Nothing moves until it is sent")
+        elif status == "replied" and not s.get("answered_on") and (quiet or 0) >= UNANSWERED:
             found.append(f"They wrote {quiet} days ago and nobody has answered. " + ("The prepared answer is on Finder desk." if s.get("answer") else "It needs an answer written by hand."))
         elif quiet is not None and quiet >= STALLED and not (key.startswith("lead-") or key.startswith("terms-") and status == "agreed"):
             found.append(f"Nothing has happened for {quiet} days")

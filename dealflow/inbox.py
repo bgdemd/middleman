@@ -8,7 +8,7 @@ import datetime as dt
 import re
 from email.utils import parseaddr
 
-from . import answers
+from . import answers, wants
 from .data import day
 from .replies import BOUNCE_FROM, back_on, own_words, sort_reply
 
@@ -64,8 +64,13 @@ def reply_row(sender, body, item, today):
         row["signed"] = signed
     if plant:
         row.update(answers.facts(d["said"], item.get("to", "")))
-    elif t := answers.stated_terms(d["said"]):
-        row["terms"] = t
+    else:
+        if t := answers.stated_terms(d["said"]):
+            row["terms"] = t
+        if item.get("kind", "").startswith("buyer") and (w := wants.read(d["said"])):
+            row["wants"] = w
+    if papers := answers.papers(d["said"]):
+        row["papers"] = papers
     return row
 
 
@@ -152,7 +157,7 @@ def changes(threads, state, today):
                             look.append(f"{key}: sent another {'equipment list' if f == 'equipment' else 'contact'}: {new_facts!r}. Compare it with the one on {item['parent']} and update that row if it is newer")
             if s["status"] in ("agreed", "won"):
                 # Already agreed: keep that, show what they wrote, and fill in only what is still missing.
-                row = {"said": row["said"], **{f: row[f] for f in ("equipment", "contact") if row.get(f) and not s.get(f)}, **{f: row[f] for f in ("outcome", "outcome_words", "buyer_choices") if row.get(f)}}
+                row = {"said": row["said"], **{f: row[f] for f in ("equipment", "contact") if row.get(f) and not s.get(f)}, **{f: row[f] for f in ("outcome", "outcome_words", "buyer_choices", "wants", "papers") if row.get(f)}}
                 look.append(f"{key}: wrote again after agreeing. Read it")
             elif not row["answer"]:
                 look.append(f"{key}: no prepared answer. {row['note'] or 'Write one in the same style'}")

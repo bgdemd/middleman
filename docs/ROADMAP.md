@@ -55,6 +55,9 @@ Top unfinished item first. One finished item per hourly run.
 - [x] `plan`: the coming days' emails, and when new companies run out
 - [x] `leads --similar`: other sites of owners on file, and makers of the same products
 - [x] Weekly report shows why companies said no
+- [x] `news`: closings called off or moved, and plants sold as a business, noticed before anyone is emailed
+- [x] What each buyer wants, read from its reply, decides who gets a deal first
+- [x] Paperwork a reply asks for is named and chased
 - [x] `export`: everyone written to, as a CSV for another CRM
 - [x] Contact finder and lead finder; found links stay listed until dealt with
 - [x] Contact finder also covers plants with only a web form: four companies moved from by-hand to automatic

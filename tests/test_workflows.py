@@ -6,7 +6,7 @@ import pytest
 from dealflow.data import usable_email
 from dealflow.outbox import day_off, outbox
 from dealflow.queue import build
-from test_dealflow import TODAY, approve, ids, leads  # noqa: F401  (leads is a fixture)
+from test_dealflow import JL, TODAY, act, approve, ids, leads  # noqa: F401  (leads is a fixture)
 
 
 @pytest.mark.parametrize("text,day", [
@@ -395,3 +395,68 @@ def test_losses_group_the_reasons():
                   "e": {"status": "sent", "item": {"companies": ["Y"]}}})
     assert list(got)[0] == "an auctioneer or liquidator already has it" and len(got["an auctioneer or liquidator already has it"]) == 2
     assert got["no reason given"] == ["No th"] and got["the machines are too old or don't fit"] == ["X"] and sum(map(len, got.values())) == 4
+
+
+def test_news_that_changes_a_closing():
+    from dealflow import news
+    row = lambda title, url, date="2026-12-01", body="in Macon": f"Title: {title}\nURL: {url}\nPublished: {date}T00:00:00Z\n{body}"
+    pages = "\n".join([row("CONAGRA Brands to close sooner than anticipated: tomorrow", "https://n.example/1"), row("Conagra plant in Macon to stay open after all", "https://n.example/2"), row("New owner for Conagra plant", "https://n.example/3"),
+                       row("Conagra Brands to close Macon plant Jan. 15", "https://n.example/4"), row("Conagra plant saved", "https://n.example/5", "2025-06-01"), row("Conagra plant to stay open", "https://n.example/6", body="in Omaha"),
+                       row("Other Foods plant to stay open", "https://n.example/7")])
+    got = news.changed("Conagra Brands", "Macon", pages, dt.date(2026, 12, 31))
+    assert [(why.split()[1], url[-1]) for why, _, url, _ in got] == [("closing", "1"), ("closing", "2"), ("plant", "3")] and "called off" in got[1][0]
+
+    def down(q, n):
+        raise ValueError("limit")
+    assert news.check([{"id": "a", "company": "Conagra Brands", "city": "Macon", "state": "MO"}], TODAY, search=down) == ({}, {"a": "limit"})
+
+
+@pytest.mark.parametrize("said, states, kinds, not_kinds, only", [
+    ("5. Midwest and Texas, CNC machines and press brakes", {"OH", "TX"}, {"machine_tools", "fabrication"}, set(), False),
+    ("We only buy injection molding machines in Ohio, IN and MI.", {"OH", "IN", "MI"}, {"plastics"}, set(), True),
+    ("We buy nationwide. We want packaging lines but not food equipment.", set(), {"packaging"}, {"food"}, False),
+    ("Looking for food equipment in South Carolina.", {"SC"}, {"food"}, set(), False),
+    ("We are located in West Virginia and buy machine tools anywhere.", set(), {"machine_tools"}, set(), False),
+])
+def test_what_a_buyer_wants(said, states, kinds, not_kinds, only):
+    from dealflow import wants
+    got = wants.read(said)
+    assert "SC" not in states or got["states"] == ["SC"]  # not the whole South
+    assert states <= set(got["states"]) and bool(states) == bool(got["states"]) and set(got["kinds"]) == kinds and set(got["not_kinds"]) == not_kinds and got["only"] == only
+
+
+def test_wants_choose_the_order_of_introductions():
+    from dealflow import wants
+    assert wants.read("Thanks, we pay 5% within 30 days. Or call me.") == {} and wants.judge({"machinery": {"food"}, "state": "OH"}, {}) == (0, "")
+    plant = {"machinery": {"plastics"}, "state": "OH"}
+    assert wants.judge(plant, wants.read("We want plastics machinery in Ohio."))[0] == 1
+    assert wants.judge(plant, wants.read("We only buy machine tools."))[0] == -1
+    assert wants.judge(plant, wants.read("We mostly want machine tools."))[0] == 0
+    assert wants.judge(plant, wants.read("We buy machine tools but not plastics."))[0] == -1
+
+
+def test_paperwork_is_named_and_chased(leads):
+    from dealflow import health
+    from dealflow.answers import papers
+    from dealflow.inbox import reply_row
+    said = "We pay 5%. Please send a W-9 and sign the attached NDA. We want machine tools in Ohio."
+    row = reply_row("Bo <bo@king.example>", said, {"kind": "buyer_terms", "to": "bo@king.example", "id": "terms-king"}, TODAY)
+    assert row["papers"] == ["a W-9", "a non-disclosure agreement"] and "W-9" in row["note"] and not row["answer"] and row["wants"]["kinds"] == ["machine_tools"]
+    assert papers("No contract is needed, and we don't need a W-9.") == []
+    state = {"terms-king": {**row, "sent_on": str(TODAY - dt.timedelta(days=5)), "moved_on": str(TODAY - dt.timedelta(days=1)), "item": {"title": "King", "kind": "buyer_terms"}}}
+    ((title, lines),) = health.warnings(state, [], TODAY)
+    assert "W-9" in lines[0] and len(lines) == 1
+    assert not health.warnings({"terms-king": {**state["terms-king"], "answered_on": str(TODAY)}}, [], TODAY)
+
+
+def test_introduction_shows_what_the_buyer_wants(leads):
+    from dealflow import wants
+    scores = {}
+    for said in ("We want packaging lines in Pennsylvania.", "We only buy sawmills."):
+        full = {**act(leads, JL, "agreed"), **act(leads, "terms-king", "agreed")}
+        next(s for k, s in full.items() if k.startswith("terms-king"))["wants"] = wants.read(said)
+        approve(build(*leads, full, [], TODAY)[0], full)
+        (item,) = [i for i in build(*leads, full, [], TODAY)[0] if i["kind"].startswith("introduction")]
+        assert any(said in w for w in item["why"]) and said not in item["body"]
+        scores[said] = item["score"]
+    assert list(scores.values())[0] > list(scores.values())[1]

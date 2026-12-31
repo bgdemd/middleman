@@ -17,6 +17,31 @@ LIST = ("To introduce you properly, could you send me:\n\n1. The name and email 
         "If you've already spoken with dealers or auction companies, tell me which ones so I don't introduce you twice. "
         "I'll tell you which buyers I have in mind and get your OK before I share anything.")
 
+PAPERS = [  # (what they ask for, pattern, how to get it). Only the person can sign or fill these in.
+    ("a W-9", r"\bw-?9\b|\btax id\b|\bein\b", "Fill in the IRS form and send it only to an address on the buyer's own site"),
+    ("a non-disclosure agreement", r"\bnda\b|non-?disclosure|confidentiality agreement", "Read it, sign it and send it back"),
+    ("a signed agreement", r"\b(?:finder'?s?|referral|fee|commission|broker(?:age)?|our|the|an|this|attached|standard) (?:fee )?(?:agreement|contract)\b|\bsign(?:ed)? (?:and return|the attached|it|this)\b", "Read the fee, the payment date and how long a lead stays yours before signing"),
+    ("payment details", r"\b(?:bank|ach|wire|routing|direct deposit)\b", "Confirm on the buyer's own site who is asking before you send bank details"),
+    ("proof of insurance", r"\b(?:certificate|proof) of insurance\b|\bcoi\b", "Ask whether a finder who never visits a site needs it"),
+    ("a vendor form", r"\b(?:vendor|supplier|new account|onboarding) (?:form|packet|application|registration|set-?up)\b", "Fill it in and send it back"),
+]
+
+
+def papers(said):
+    """The paperwork a reply asks for, by name."""
+    text = said.replace("\u2019", "'")
+    out = []
+    for name, pattern, _ in PAPERS:
+        for m in re.finditer(pattern, text, re.I):
+            before = re.split(r"[.!?\n]", text[:m.start()])[-1]
+            if not re.search(r"\b(?:no|not|without|never)\b|n't\b", before[-40:], re.I):
+                out.append(name)
+                break
+    if "a non-disclosure agreement" in out and "a signed agreement" in out and not re.search(r"(?:finder|referral|fee|commission|broker)[\w' ]{0,12}(?:agreement|contract)", text, re.I):
+        out.remove("a signed agreement")  # "sign the attached NDA" is one paper
+    return out
+
+
 SELLER = [  # (topic, what to look for, paragraph)
     ("handled", r"already (?:\w+ ){0,3}(?:handled|sold|arranged|taken care|contracted|working with|have|hired|engaged)|(?:auction(?:eer)?|liquidator|broker) (?:is|has been|was|will be)|"
                 r"(?:being|been) (?:moved|transferred|relocated)|(?:equipment|machines?|machinery|everything|all of it|it all)(?: is| are|'s| will be)? (?:moving|going|transferring|relocating) to|nothing (?:is )?(?:for sale|left)|no(?:t| equipment)(?: is| being)? (?:for sale|selling)",
@@ -248,7 +273,9 @@ def draft_answer(body, item, sender="", today=None):
             out["answer"] = f"Hello,\n\nThank you for telling me. That helps me send you better leads. I'll be in touch when I have one that fits.\n\n{NAME}\n{ADDRESS}"
             return out
     if HAND.search(text):
-        out["note"] = "They mention paperwork, a signature, or tax or bank details, so this one is yours to answer."
+        asked = papers(said)
+        out["note"] = ("They ask for " + " and ".join(asked) + ", so this one is yours to answer. " + " ".join(f"For {n}: {how}." for n, _, how in PAPERS if n in asked) if asked
+                       else "They mention paperwork, a signature, or tax or bank details, so this one is yours to answer.")
         return out
     partner = kind.startswith("lane") and item.get("role") == "payer" and item.get("lane") != "Real estate wholesaling"
     if not seller and not kind.startswith("buyer") and not partner:

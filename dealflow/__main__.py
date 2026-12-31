@@ -9,7 +9,7 @@ from email.utils import parseaddr
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from . import answers, attachments, auctions, contacts, export, fees, health, inbox, leads, listings, money, names, paperwork, plan, quality, reader, similar, spam, statepages, terms, warnlists
+from . import answers, attachments, auctions, contacts, export, fees, health, inbox, leads, listings, money, names, news, paperwork, plan, quality, reader, similar, spam, statepages, terms, wants, warnlists
 from .data import load
 from .history import history
 from .lanes import load_lanes
@@ -213,6 +213,41 @@ def auction_check(a):
     for pid, e in failed.items():
         print(f"NOT CHECKED {pid}: {e}")
     return 1 if found or failed else 0
+
+
+def news_check(a):
+    """Has the closing been called off, moved, or the plant sold as a business? Oldest checks first. Exit code 1 means something needs a look."""
+    log = ROOT / "data" / "news_checks.json"  # {plant id: {"checked": date, "read": [links opened]}}
+    seen = json.loads(log.read_text()) if log.exists() else {}
+    plants = [p for p in load(ROOT / "data")[0] if not p.get("hold") and (p["email"] or p.get("form_url"))]
+    if unknown := set(a.looked) - {p["id"] for p in plants}:
+        sys.exit(f"No such plant to write to: {', '.join(sorted(unknown))}")
+    for i in a.looked:  # what was listed last time has been opened
+        old = seen.get(i, {})
+        seen[i] = {"checked": str(a.today), "read": sorted({*old.get("read", []), *(url for _, _, url, _ in old.get("found", []))})}
+    found = {}
+    failed = {}
+    if not a.looked:
+        last = lambda p: seen.get(p["id"], {}).get("checked", "")
+        due = [p for p in plants if last(p) <= str(a.today - dt.timedelta(days=7))]
+        due = sorted(due, key=lambda p: (last(p), not p["email"], -(p["employees"] or 0), p["id"]))[:a.limit]
+        found, failed = news.check(due, a.today)
+        for p in due:
+            if p["id"] not in failed:
+                read = seen.get(p["id"], {}).get("read", [])
+                new = [x for x in found.pop(p["id"], []) if x[2] not in read]
+                seen[p["id"]] = {"checked": str(a.today), **({"read": read} if read else {}), **({"found": new} if new else {})}
+        print(f"{len(due) - len(failed)} plants checked for news, {len(failed)} not checked")
+    log.write_text(json.dumps(seen, indent=1, sort_keys=True) + "\n")
+    live = {p["id"] for p in plants}
+    todo = {i: r["found"] for i, r in seen.items() if r.get("found") and i in live}
+    for i, stories in sorted(todo.items()):
+        print(f"LOOK {i}")
+        for why, title, url, published in stories:
+            print(f"     {why} ({published}): {title[:110]} | {url}")
+    for i, e in failed.items():
+        print(f"NOT CHECKED {i}: {e}")
+    return 1 if todo or failed else 0
 
 
 def spam_check(a):
@@ -433,6 +468,10 @@ def main():
     au.add_argument("--limit", type=int, default=25)
     au.add_argument("--looked", nargs="*", default=[], help="plant ids whose links you opened and found harmless")
     au.add_argument("--today", type=dt.date.fromisoformat, default=dt.datetime.now(ZoneInfo("America/New_York")).date())
+    nw = sub.add_parser("news", help="was a closing called off, moved, or the plant sold as a business since it went on file?")
+    nw.add_argument("--limit", type=int, default=15)
+    nw.add_argument("--looked", nargs="*", default=[], help="plant ids whose stories you opened, after fixing the row if needed")
+    nw.add_argument("--today", type=dt.date.fromisoformat, default=dt.datetime.now(ZoneInfo("America/New_York")).date())
     ld = sub.add_parser("leads", help="today's lead searches, without anything known or seen before")
     ld.add_argument("--similar", action="store_true", help="also search for other sites of owners on file and makers of the same products")
     ld.add_argument("--list", action="store_true", help="only show what is still to read, without searching")
@@ -517,6 +556,8 @@ def main():
         return send_list(a)
     if a.cmd == "auctions":
         return auction_check(a)
+    if a.cmd == "news":
+        return news_check(a)
     if a.cmd == "known":
         plants, payers, _ = load(ROOT / "data")
         have = {p["company"] for p in plants} | {p["name"] for p in payers} | {c for i in load_lanes(ROOT / "data" / "lanes")[0] for c in i["companies"]}
@@ -613,11 +654,13 @@ def main():
         return 0
     if a.cmd == "buyers":
         plants, payers, _ = load(ROOT / "data")
+        state = json.loads((ROOT / "data" / "state.json").read_text()) if (ROOT / "data" / "state.json").exists() else {}
         hits = [p for p in plants if names.same(a.company, p["company"]) or a.company.lower() in p["company"].lower()]
         for p in hits:
             print(f"{p['company']}, {p['city']}, {p['state']}: {', '.join(sorted(p['machinery']))}")
             for n, b in enumerate(buyers_for(p, payers), 1):
-                print(f"  {n}. {b['name']}: {fees.payout(b)}" + (" (wants the lead alone)" if b["rules"].get("exclusive") else ""))
+                liked, why = wants.judge(p, (state.get("terms-" + b["id"]) or {}).get("wants"))
+                print(f"  {n}. {b['name']}: {fees.payout(b)}" + (" (wants the lead alone)" if b["rules"].get("exclusive") else "") + (f" ({why})" if why else ""))
             reasons = {}
             for b in payers:
                 if why := why_not(p, b):

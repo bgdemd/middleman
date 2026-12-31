@@ -9,7 +9,7 @@ import re
 from collections import defaultdict
 from urllib.parse import urlparse
 
-from . import drafts, fees, money, value
+from . import drafts, fees, money, value, wants
 from .answers import missing
 from .data import EMAIL, day, slug, usable_email
 from .match import buyers_for, fits, score, usable
@@ -236,6 +236,12 @@ def build(plants, payers, state, suppressed, today, lane_items=()):
                 if s.get("signed") and s["signed"].split(",")[0] not in (s.get("contact") or ""):
                     warn = [*warn, f"Their reply was signed by {s['signed']}. Add the name if this is the person who decides"]
                 tags = set().union(*(x["machinery"] for x in group))
+                likes = [wants.judge(x, state.get("terms-" + p["id"], {}).get("wants")) for x in group]
+                if likes and all(n < 0 for n, _ in likes):
+                    rank = 200  # still offered, but after buyers who want this kind
+                elif any(n > 0 for n, _ in likes):
+                    rank = min(rank + 30, 299)
+                warn = [*dict.fromkeys(why for _, why in likes if why), *warn]
                 for passed_on, reason in money.passes(state, p["id"]):
                     if not passed_on or passed_on & tags:
                         rank = 200  # still offered, but after buyers with no such history
