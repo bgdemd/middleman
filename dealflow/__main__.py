@@ -392,14 +392,15 @@ def notice_list(a):
         rows = notices.best_first(rows + notices.michigan(notices.download(notices.MICHIGAN), today, least, a.medical))
     except (OSError, ValueError, KeyError) as e:
         print(f"MICHIGAN NOT READ: {str(e)[:150]}")
-    have = companies()
+    have, plants = companies(), load(ROOT / "data")[0]
     fresh = [r for r in rows if not any(names.known(n, have) for n in notices.also_called(r["company"]))]
     print(f"{len(fresh)} to look up, {len(rows) - len(fresh)} already in the system, {skipped} clearly not {'medical sites' if a.medical else 'factories'}. Newest notice loaded {newest}.")
     if today - newest > dt.timedelta(days=14):
         print("STALE: nothing new in this file for two weeks. Use `warn` and the states' own pages.")
     for r in fresh[:a.limit]:
-        near = sorted({m for n in notices.also_called(r["company"]) for m in names.maybe(n, have)})
-        print(json.dumps({**r, **({"may_be": near} if near else {})}))
+        near = sorted({m for n in notices.also_called(r["company"]) for m in names.maybe(n, have) + names.inside(n, have)})
+        town = [c for c in notices.same_town(r, plants) if c not in near]
+        print(json.dumps({**r, **({"may_be": near} if near else {}), **({"on_file_in_that_town": town} if town else {})}))
     if len(fresh) > a.limit:
         print(f"... {len(fresh) - a.limit} more not shown. Raise --limit.")
     return 0

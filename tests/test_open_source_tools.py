@@ -154,3 +154,14 @@ def test_michigans_own_list():
         item("Lansing Hotel", City="Lansing", Layoff_date="2/1/2027", Number_of_jobs_impacted="90")]})
     assert michigan(text, TODAY, 40) == [{"company": "Euclid Manufacturing & Co.", "location": "1500 Euclid Ave., Detroit, MI 48211", "state": "MI", "jobs": 1136, "notice": "",
                                           "ends": "2027-01-18", "closure": True, "maker": True}]
+
+
+def test_a_notice_points_to_what_may_be_the_same_plant():
+    from dealflow.names import inside
+    from dealflow.notices import new, same_town
+    assert inside("HV Randall Foods, LLC", ["Randall Foods", "Foods"]) == ["Randall Foods"]
+    plants = [{"company": "Borden Dairy", "city": "Lafayette", "state": "LA"}, {"company": "Other", "city": "Lafayette", "state": "IN"}, {"company": "Third", "city": "Bert", "state": "LA"}]
+    assert same_town({"location": "1308 Bertrand Drive Lafayette, LA 70506", "state": "LA"}, plants) == ["Borden Dairy"]
+    text = HEAD.replace("is_superseded", "is_superseded,is_temporary") + "1,2026-12-29,2026-12-20,2027-01-02,AL,Big Lumber Mill,Lanett,123,,False,True\n2,2026-12-29,2026-12-20,2027-01-02,AL,Acme,Lanett,50,,False,"
+    rows = new(text, dt.date(2026, 12, 23), TODAY)[0]
+    assert [r["company"] for r in rows] == ["Acme", "Big Lumber Mill"] and rows[1]["temporary"]

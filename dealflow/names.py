@@ -44,3 +44,9 @@ def alike(a, b):
 def maybe(name, others):
     """Companies whose name, or a name in brackets, starts the same way or differs only in spaces. For a person to check, never automatic."""
     return sorted(o for o in set(others) if not same(name, o) and any(alike(x, y) for x in parts(name) for y in parts(o)))
+
+
+def inside(name, others):
+    """Companies whose whole name of two or more words sits inside this one: "HV Randall Foods" holds "Randall Foods". For a person to check."""
+    a = f" {plain(name)} "
+    return sorted({o for o in others if len(plain(o).split()) > 1 and len(plain(o)) > 7 and f" {plain(o)} " in a and not same(name, o)})

@@ -49,6 +49,13 @@ def also_called(company):
     return [company] + [p.strip(" ,.-") for p in parts if len(p.strip(" ,.-")) > 3]
 
 
+def same_town(row, plants):
+    """Plants on file in the town of this notice. A plant is often listed under its parent's or brand's name (New Dairy, Borden)."""
+    text = f" {re.sub(r'[^a-z]+', ' ', row['location'].lower())} "
+    towns = lambda p: [re.sub(r"[^a-z]+", " ", t.lower()).strip() for t in re.split(r" and |/|\(", p["city"])]
+    return sorted({p["company"] for p in plants if p["state"] == row["state"] and any(t and f" {t} " in text for t in towns(p))})
+
+
 def new(text, since, today, least_jobs=0, medical=False):
     """(rows first published since that day and worth a look, how many were left out as clearly something else, newest publication day)."""
     reader = csv.DictReader(io.StringIO(text))
@@ -75,7 +82,8 @@ def new(text, since, today, least_jobs=0, medical=False):
         if jobs is not None and jobs < least_jobs:
             continue
         row = {"company": company, "location": " ".join(r["location"].split()), "state": r["postal_code"], "jobs": jobs,
-               "notice": r["notice_date"], "ends": r["effective_date"], "closure": r["is_closure"] == "True", "maker": maker}
+               "notice": r["notice_date"], "ends": r["effective_date"], "closure": r["is_closure"] == "True", "maker": maker,
+               **({"temporary": True} if r.get("is_temporary") == "True" else {}), **({"state_says": "not a closure"} if r["is_closure"] == "False" else {})}
         rows[(names.plain(company), row["state"], row["location"].lower())] = row
     if newest is None:
         raise ValueError("the notice file came back empty")
@@ -83,7 +91,7 @@ def new(text, since, today, least_jobs=0, medical=False):
 
 
 def best_first(rows):
-    return sorted(rows, key=lambda r: (not r["maker"], not r["closure"], -(r["jobs"] or 0), r["company"]))
+    return sorted(rows, key=lambda r: (bool(r.get("temporary") or r.get("state_says")), not r["maker"], not r["closure"], -(r["jobs"] or 0), r["company"]))
 
 
 def michigan(text, today, least_jobs=0, medical=False):
