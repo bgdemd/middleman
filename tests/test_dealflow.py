@@ -783,7 +783,7 @@ def test_lead_finder_drops_known_seen_and_old():
 
     def down(q, n):
         raise ValueError("limit")
-    assert len(ld.find(TODAY, set(), set(), search=down)[1]) == 7
+    assert len(ld.find(TODAY, set(), set(), search=down)[1]) == 8
 
 
 def test_lead_links_stay_until_done(tmp_path, monkeypatch, capsys):

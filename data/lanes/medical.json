@@ -68,21 +68,21 @@
       "key": "closed-surgery-centers-2026",
       "channel": "email",
       "role": "source",
-      "title": "Surgical Liquidations: ten closing hospitals and surgery centers",
+      "title": "Surgical Liquidations: closing hospitals and surgery centers",
       "company": "Surgical Liquidations",
       "to": "info@surgicalliquidations.com",
       "phone": "",
-      "subject": "Ten hospitals and surgery centers that closed or are closing",
-      "body": "Hello,\n\nThank you for confirming your terms. Here are my first leads, newest first:\n\n- Poplar Community Hospital, Poplar, MT: its services move to Wolf Point by January 31, 2027 (https://www.northernplainsindependent.com/2026/12/24/nemhs-to-close-poplar-hospital/)\n- Innovative Medical Imaging, Twin Falls, ID: stopped seeing patients December 11. It offered MRI, CT, PET/CT, mammograms and ultrasound (https://boisegazette.com/article/twin-falls-imaging-center-closes-dec-11-after-four-years/)\n- Denver Surgery Center, Denver, CO: closed November 1 (https://denversurgerycenter.com/)\n\nThese are from Becker's list of 2026 closings (https://www.beckersasc.com/asc-transactions-and-valuation-issues/13-asc-closures-in-2026/):\n\n- Physician's Surgery Center of Knoxville, TN: said on August 1 that it would close, five operating rooms\n- Lafayette Surgicare, Lafayette, LA: closing reported in October, four operating rooms and two procedure rooms\n- Three Gables Surgery, Proctorville, OH: phased closing announced in August\n- Surgery Center of Southern Oregon, Medford, OR: closed June 30\n- North Country Orthopaedic Ambulatory Surgery Center, Watertown, NY: closed, and its owner filed for Chapter 11\n- DISC Surgery Center at Walnut Creek, CA: closed August 1\n- Sterling Surgical Center, Orchard Park, NY: closing announced, waiting for state approval\n\nI haven't contacted any of them, and I don't know what equipment is left or whether it is for sale.\n\nBefore you reach out, please tell me which of these are new to you and confirm my fee for each in writing. You're welcome to say you heard about them from me.\n\n{{NAME}}\nIndependent equipment finder\n{{ADDRESS}}\n\nThis is a business solicitation. If you would rather not hear from me, reply \"no thanks\" and I won't write again.",
+      "subject": "Hospitals and surgery centers that are closing",
+      "body": "Hello,\n\nThank you for confirming your terms. Here are my first leads, newest first:\n\n- Pacifica Hospital of the Valley, Sun Valley, CA: 231 beds. Its state notice lists a permanent closure with layoffs from January 7, 2027. It filed for Chapter 11 in July, so a court may have to approve any sale (https://www.beckershospitalreview.com/finance/california-hospital-may-close-lay-off-714/)\n- Poplar Community Hospital, Poplar, MT: its services move to Wolf Point by January 31, 2027 (https://www.northernplainsindependent.com/2026/12/24/nemhs-to-close-poplar-hospital/)\n- Mercy Diagnostic and Treatment Center, West Seneca, NY: closes when its lease ends in January 2027. It has nuclear medicine and radiology (https://www.beckershospitalreview.com/finance/70-hospitals-closing-departments-or-ending-services/)\n- Innovative Medical Imaging, Twin Falls, ID: stopped seeing patients December 11. It offered MRI, CT, PET/CT, mammograms and ultrasound (https://boisegazette.com/article/twin-falls-imaging-center-closes-dec-11-after-four-years/)\n- Denver Surgery Center, Denver, CO: closed November 1 (https://denversurgerycenter.com/)\n\nThese are from Becker's list of 2026 closings (https://www.beckersasc.com/asc-transactions-and-valuation-issues/13-asc-closures-in-2026/):\n\n- Physician's Surgery Center of Knoxville, TN: said on August 1 that it would close, five operating rooms\n- Lafayette Surgicare, Lafayette, LA: closing reported in October, four operating rooms and two procedure rooms\n- Three Gables Surgery, Proctorville, OH: phased closing announced in August\n- Surgery Center of Southern Oregon, Medford, OR: closed June 30\n- North Country Orthopaedic Ambulatory Surgery Center, Watertown, NY: closed, and its owner filed for Chapter 11\n- DISC Surgery Center at Walnut Creek, CA: closed August 1\n- Sterling Surgical Center, Orchard Park, NY: closing announced, waiting for state approval\n\nI haven't contacted any of them, and I don't know what equipment is left or whether it is for sale.\n\nBefore you reach out, please tell me which of these are new to you and confirm my fee for each in writing. You're welcome to say you heard about them from me.\n\n{{NAME}}\nIndependent equipment finder\n{{ADDRESS}}\n\nThis is a business solicitation. If you would rather not hear from me, reply \"no thanks\" and I won't write again.",
       "source": "https://www.beckersasc.com/asc-transactions-and-valuation-issues/13-asc-closures-in-2026/",
       "why": [
         "Each closing is in the news or on the center's own site",
         "The closings are public, and nobody at these centers has been contacted",
-        "Some closed months ago, so equipment may be gone"
+        "The biggest, a 231-bed hospital near Los Angeles, plans to close in January. Some others closed months ago"
       ],
-      "score": 90,
+      "score": 92,
       "after": "surgical-liquidations-terms",
-      "topic": "ten closing hospitals and surgery centers",
+      "topic": "closing hospitals and surgery centers",
       "payout": "10% of what it pays each center",
       "low": false
     }
