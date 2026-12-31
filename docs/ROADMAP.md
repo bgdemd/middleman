@@ -27,6 +27,7 @@ Top unfinished item first. One finished item per hourly run.
 - [x] Keep a buyer's stated terms, word for word, and show them at the introduction
 - [x] US holidays
 - [ ] After the first 40 real emails: compare lanes and rewrite whatever gets no answers
+- [ ] After pull request 2 is merged: let `facts` in answers.py keep typed machine lists with `attachments.is_machine` (import it inside the function)
 - [x] Read equipment lists attached as Excel, Word, CSV or PDF (MarkItDown)
 - [x] Mark deals that go quiet, with one prepared reminder
 - [x] Full dress rehearsal: one made-up deal from first email to invoice, run as a single test

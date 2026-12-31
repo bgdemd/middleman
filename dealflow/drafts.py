@@ -67,7 +67,7 @@ def plant_intro(plants, today):
     else:
         dates = [x["closing_date"] for x in plants]
         if all(dates) and (today - max(dates)).days >= JUST_CLOSED_DAYS:
-            news = f"that operations there were due to end in {max(dates):%B}"
+            news = f"that operations there were due to end {'in' if len({(d.year, d.month) for d in dates}) == 1 else 'by'} {max(dates):%B}"
         else:
             news = "about the closing"
     wish = "I wish you well with it" if all(x.get("signal") == "owner_run" for x in plants) else "I'm sorry for everyone affected"
@@ -102,9 +102,24 @@ def listed(equipment):
     return ("\n" + equipment if "\n" in equipment else equipment) or "[ADD EQUIPMENT LIST]"
 
 
+def unnamed(equipment, plants):
+    """The list without what would give the company away: its names, towns and email addresses."""
+    clues = [c for p in plants for n in [re.sub(r"\(.*?\)", "", p["company"]), *re.findall(r"\((.*?)\)", p["company"]), p["city"]]
+             for c in (n.strip(" ,"), re.sub(r",?\s*\b(?:inc|llc|corp|corporation|co|company|ltd|group)\b\.?", "", n, flags=re.I).strip(" ,")) if len(c) > 2]
+    out = re.sub(r"\S+@\S+|(?:https?://|www\.)\S+", "", equipment)
+    for c in sorted(set(clues), key=len, reverse=True):
+        out = re.sub(rf"(?<!\w){re.escape(c)}(?!\w)", "", out, flags=re.I)
+    return "\n".join(re.sub(r"(?:\s*,\s*)+$", "", re.sub(r"(?:\s*,){2,}", ",", re.sub(r"[ \t]{2,}", " ", x))) for x in out.splitlines())
+
+
+def made(product):
+    """What the plant makes, without our own notes in brackets."""
+    return re.sub(r"\s*\((?:from company name|[^)]*not stated)\)", "", product)
+
+
 def buyer_lead(payer, plants, contact, equipment="", person=""):
     """Sent only after the seller agrees and this buyer has confirmed terms."""
-    lines = [f"- {p['company']}, {p['city']}, {p['state']}: {p['product']}. Public notice: {p['source_url']}" for p in plants]
+    lines = [f"- {p['company']}, {p['city']}, {p['state']}: {made(p['product'])}. Public notice: {p['source_url']}" for p in plants]
     return "Lead under our finder's fee terms", ("Hello,\n\nUnder the finder's fee terms you confirmed, here is a lead. The seller has agreed to be "
             "introduced:\n\n" + "\n".join(lines) + f"\n\nDecision-maker: {person or '[ADD NAME AND DIRECT CONTACT]'} (first reached at {contact})"
             f"\nEquipment for sale: {listed(equipment)}\n\nPlease confirm by reply that this lead is new to you and is credited to me.") + SIGN + OPT_OUT
@@ -115,7 +130,7 @@ def register_lead(payer, plants, equipment=""):
     states = ", ".join(sorted({p["state"] for p in plants}))
     tags = set().union(*(p["machinery"] for p in plants))
     return "Registering an opportunity", (f"Hello,\n\nI'd like to register an opportunity under your finder's program ({payer['source_url']}) before I name the company.\n\n"
-            f"- Location: {states}\n- Type: closing or relocating plant with {machinery_text(tags)}\n- Equipment: {listed(equipment)}\n"
+            f"- Location: {states}\n- Type: closing or relocating plant with {machinery_text(tags)}\n- Equipment: {listed(unnamed(equipment, plants))}\n"
             "- Production machinery only: no vehicles, trailers or real estate\n- The decision-maker has agreed to be introduced\n\nPlease send the acknowledgement and the agreement. I'll make the introduction once both are in place.") + SIGN + OPT_OUT
 
 

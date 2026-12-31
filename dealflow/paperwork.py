@@ -2,7 +2,7 @@
 import datetime as dt
 
 
-def agreement(finder, buyer, state="Massachusetts", rate="the rate in Buyer's published finder's fee program", tail_months=12):
+def agreement(finder, buyer, rate, state="Massachusetts", tail_months=12):
     return f"""FINDER'S FEE AGREEMENT (DRAFT: have a lawyer review before signing)
 
 Finder: {finder}
