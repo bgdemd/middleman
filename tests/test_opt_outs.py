@@ -9,7 +9,8 @@ NO = ["Please take our company off of your mailing list.", "Do not solicit this 
       "Please unsuscribe me", "pls remove", "Nope, not for us.", "Hard pass.", "We'd rather not hear from you", "Go away", "No gracias", "Kindly refrain from contacting us."]
 OPEN = ["Please take the forklift off the list, we're keeping it. The rest is available.", "Take our 2 presses. Everything else is off limits.", "No, the equipment has not been sold yet.",
         "Please remove the forklift from your list, we're keeping it. The rest is available.", "We stop production March 1. Equipment list attached.", "Don't contact the plant directly, contact me. We have 6 machines.",
-        "We'd rather sell it as one lot.", "We need someone to remove the machines by May.", "The plant is closed for good. We have presses left."]
+        "We'd rather sell it as one lot.", "We need someone to remove the machines by May.", "The plant is closed for good. We have presses left.",
+        "Please send your email to purchasing@acme.com", "Please resend this message, it was cut off."]
 
 
 @pytest.mark.parametrize("text", NO)
