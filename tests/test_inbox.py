@@ -123,3 +123,10 @@ def test_a_mark_from_the_page_is_corrected():
     assert go(row("replied"), ack)[0]["p"]["status"] == "sent"
     assert "status" not in go(row("replied", said="Yes, two presses"), ack)[0]["p"] and "status" not in go(row(), ack)[0]["p"]
     assert go(row("replied"), msg("Address not found: info@acme.com", "mailer-daemon@googlemail.com"))[0]["p"]["status"] == "bounced"
+
+
+def test_every_way_of_opting_out_is_final():
+    for body in ("STOP", "Stop please", "Opt out", "Please opt me out", "take my name off this list", "Never contact us again.", "Please delete my email address", "Remove", "This is spam. Do not email us."):
+        assert go(row(), msg(body))[0]["p"]["status"] == "opted_out", body
+    for body in ("No.", "We stop production in March, would buyers come before then?", "Yes. The end date is June 1.", "We can send you the list."):
+        assert go(row(), msg(body))[0]["p"]["status"] == "replied", body
