@@ -3,3 +3,4 @@ __pycache__/
 .pytest_cache/
 data/state.json
 data/lead_links.json
+data/inbox_read.txt

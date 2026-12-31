@@ -38,8 +38,14 @@ Top unfinished item first. One finished item per hourly run.
 - [x] Hold plants whose source hasn't been read for 45 days
 - [x] Ask buyers how each introduction went, so a closed sale is never missed
 - [x] Money: fee owed, due date from the buyer's own terms, overdue reminder, record per buyer (`money`)
-- [ ] Finder desk: fields for the fee and sale date on a credited introduction
 - [ ] Buyer scorecard: answer time, and why leads were passed on (Axial)
+- [x] Contact finder and lead finder; found links stay listed until dealt with
+- [x] Tests on GitHub after every push
+- [x] Read replies, bounces and unclear sends in one step (`inbox`), always before follow-ups
+- [x] Fee and sale date on Finder desk
+- [x] Rehearse three weeks in one test: sending hour by hour, replies, bounces, out-of-office, follow-ups (`tests/test_week.py`)
+- [x] `turn` command: the hourly sending steps in order, refusing to skip one
+- [x] Finder desk with 300 companies in progress: opens in under a tenth of a second, nothing cut off
 
 ## For the daily lead run
 

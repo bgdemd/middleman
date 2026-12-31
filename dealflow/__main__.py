@@ -1,12 +1,14 @@
 import argparse
 import datetime as dt
+import contextlib
+import io
 import json
 import sys
 from email.utils import parseaddr
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from . import money, answers, attachments, auctions, contacts, fees, leads, names, paperwork, reader, spam, terms, warnlists
+from . import answers, attachments, auctions, contacts, fees, inbox, leads, money, names, paperwork, reader, spam, terms, warnlists
 from .data import load
 from .history import history
 from .lanes import load_lanes
@@ -92,6 +94,10 @@ def send_list(a):
     doc = lambda k: settings.get(k, (0, {}))[1]
     out = Path(a.out)
     items = [json.loads(f.read_text()) for f in (out / "docs").glob("*.json")]
+    if not a.whole_day and not inbox.fresh(Path(a.state), dt.datetime.now()):
+        # A company that answered an hour ago must not get "I wrote last week and heard nothing".
+        items = [i for i in items if i["kind"] != "follow_up"]
+        print("Follow-ups are left out: replies haven't been read in the last 2 hours. Run inbox first")
     board = json.loads((out / "board.json").read_text())
     if board["built_on"] != str(a.today):
         sys.exit("The queue wasn't built today. Run import-state and run first.")
@@ -109,6 +115,31 @@ def send_list(a):
     for m in messages:
         print(f"{m['id']}  {m['to']}")
     return 0
+
+
+def turn(a):
+    """The hourly sending steps in order. Prints the one thing to do next, or the messages to send. Never skips a step."""
+    auto, me = (exported(a.settings).get(k, (0, {}))[1] for k in ("auto", "me"))
+    state, now = Path(a.state), dt.datetime.now()
+    if auto.get("on") is not True or not me.get("name"):
+        print("OFF: automatic sending is off or the name is missing. Send nothing")
+        return 0
+    if not state.exists() or now - dt.datetime.fromtimestamp(state.stat().st_mtime) > dt.timedelta(minutes=30):
+        print("NEXT: export the page's state and run import-state, then run this again")
+        return 1
+    if not inbox.fresh(state, now):
+        print("\n".join(["NEXT: run these Gmail searches, then inbox FILES (or inbox --none), then this again", *inbox.queries(json.loads(state.read_text()))]))
+        return 1
+    if inbox.unsaved(state):
+        print("NEXT: apply the changes inbox printed, export the page's state and run import-state, then run this again")
+        return 1
+    a.whole_day, a.data, a.first_run = False, ROOT / "data", False
+    with contextlib.redirect_stdout(io.StringIO()) as quiet:
+        bad = run(a)
+    if bad:
+        print("STOP: the queue has data problems. Fix them first\n" + "\n".join(x for x in quiet.getvalue().splitlines() if x.startswith("PROBLEM")))
+        return 1
+    return send_list(a)
 
 
 def auction_check(a):
@@ -301,6 +332,15 @@ def main():
     hi = sub.add_parser("history", help="everything on file about a company: leads, emails, replies")
     hi.add_argument("name")
     hi.add_argument("--state", default=ROOT / "data" / "state.json")
+    tu = sub.add_parser("turn", help="the hourly sending steps in order: says what to do next, or what to send")
+    tu.add_argument("settings")
+    tu.add_argument("--state", default=ROOT / "data" / "state.json")
+    tu.add_argument("--out", default=ROOT / "out")
+    tu.add_argument("--today", type=dt.date.fromisoformat, default=dt.datetime.now(ZoneInfo("America/New_York")).date())
+    ib = sub.add_parser("inbox", help="the Gmail searches to run; with the threads they found, the changes to save")
+    ib.add_argument("files", nargs="*", help="Gmail threads as JSON, as get_thread returns them")
+    ib.add_argument("--none", action="store_true", help="every search was run and found nothing")
+    ib.add_argument("--state", default=ROOT / "data" / "state.json")
     sub.add_parser("sort-reply", help="sort one reply: JSON on stdin with sender, subject and body")
     wr = sub.add_parser("report", help="the last 7 days in a few lines")
     wr.add_argument("--state", default=ROOT / "data" / "state.json")
@@ -330,6 +370,8 @@ def main():
         return import_state(a)
     if a.cmd == "sync":
         return sync(a)
+    if a.cmd == "turn":
+        return turn(a)
     if a.cmd == "outbox":
         return send_list(a)
     if a.cmd == "auctions":
@@ -387,11 +429,25 @@ def main():
         return 0
     if a.cmd == "draft-answer":
         m = json.load(sys.stdin)
-        to = parseaddr(m.get("sender", ""))[1]
-        d = answers.draft_answer(m["body"], m["item"], to, dt.datetime.now(ZoneInfo("America/New_York")).date())
-        print(json.dumps({"status": "replied", "reply_to": to, "said": d["said"], "answer": d["answer"], "note": d["note"], "topics": d["topics"], "nudged": False, "answered_on": "", "later_until": d.get("later_until", ""), "referred": d.get("referred", ""),
-                          **(answers.facts(d["said"], m["item"].get("to", "")) if m["item"].get("kind", "").startswith("plant") else {}),
-                          **({"terms": t} if (t := answers.stated_terms(d["said"])) and not m["item"].get("kind", "").startswith("plant") else {})}))
+        print(json.dumps(inbox.reply_row(m.get("sender", ""), m["body"], m["item"], dt.datetime.now(ZoneInfo("America/New_York")).date())))
+        return 0
+    if a.cmd == "inbox":
+        state = json.loads(Path(a.state).read_text())
+        if a.none:
+            inbox.mark(Path(a.state), dt.datetime.now())
+            return 0
+        if not a.files:
+            print("\n".join(inbox.queries(state)) or "Nothing has been sent, so there is nothing to read.")
+            return 0
+        threads = []
+        for f in a.files:
+            d = json.loads(Path(f).read_text())
+            threads += d if isinstance(d, list) else d.get("threads", [d])
+        found, look = inbox.changes(threads, state, dt.datetime.now(ZoneInfo("America/New_York")).date())
+        print(json.dumps([{"op": "merge", "path": f"state/{k}", "data": v} for k, v in found.items()], indent=1))
+        for x in look:
+            print("LOOK " + x)
+        inbox.mark(Path(a.state), dt.datetime.now(), bool(found))
         return 0
     if a.cmd == "search":
         try:

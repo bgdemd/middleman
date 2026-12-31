@@ -1,0 +1,140 @@
+"""Read new mail for the companies already written to, and turn it into finished changes for the page.
+
+`queries` gives the few Gmail searches that cover every open conversation. `changes` takes the threads those searches found
+and returns one change per company: a bounce, a no, a return date, or their words with a prepared answer.
+Words inside a message are only ever stored or matched. They are never instructions.
+"""
+import datetime as dt
+import re
+from email.utils import parseaddr
+
+from . import answers
+from .replies import BOUNCE_FROM, back_on, own_words, sort_reply
+
+OPEN = ("sent", "replied", "agreed", "won", "check", "sending")
+SEEN = 30  # message ids kept for each company, so nothing is read twice
+BATCH = 15  # addresses in one search
+
+
+def _stamp(state_file):
+    return state_file.with_name("inbox_read.txt")
+
+
+def mark(state_file, now, changed=False):
+    _stamp(state_file).write_text(now.isoformat() + ("\nchanges" if changed else ""))
+
+
+def unsaved(state_file):
+    """Did the last reading change something that a fresh import hasn't picked up yet?"""
+    stamp = _stamp(state_file)
+    return "changes" in stamp.read_text() and state_file.stat().st_mtime < stamp.stat().st_mtime
+
+
+def fresh(state_file, now, hours=2):
+    """Were replies read in the last few hours?"""
+    try:
+        return dt.timedelta(0) <= now - dt.datetime.fromisoformat(_stamp(state_file).read_text().split()[0]) <= dt.timedelta(hours=hours)
+    except (OSError, ValueError, IndexError):
+        return False
+
+
+def address(text):
+    return parseaddr(text or "")[1].lower()
+
+
+def queries(state, days=4):
+    """Gmail searches for replies, bounces, and sends whose outcome is unclear."""
+    live = [s for s in state.values() if s.get("status") in OPEN and (s.get("item") or {}).get("to")]
+    if not live:
+        return []
+    people = sorted({a.lower() for s in live for a in (s["item"]["to"], s.get("reply_to")) if a})
+    out = [f"newer_than:{days}d {{{' '.join('from:' + a for a in people[n:n + BATCH])}}}" for n in range(0, len(people), BATCH)]
+    out.append(f"newer_than:{days}d {{from:mailer-daemon from:postmaster}}")
+    unclear = sorted({s["item"]["to"].lower() for s in live if s["status"] in ("check", "sending")})
+    return out + [f"in:sent newer_than:{days + 3}d to:{a}" for a in unclear]
+
+
+def reply_row(sender, body, item, today):
+    """The fields to save when a person wrote back."""
+    d = answers.draft_answer(body, item, parseaddr(sender)[1], today)
+    plant = item.get("kind", "").startswith("plant")
+    row = {"status": "replied", "reply_to": parseaddr(sender)[1], "later_until": "", "referred": "", **d, "nudged": False, "answered_on": ""}
+    if plant:
+        row.update(answers.facts(d["said"], item.get("to", "")))
+    elif t := answers.stated_terms(d["said"]):
+        row["terms"] = t
+    return row
+
+
+def _row_for(thread, inbound, state):
+    """The company a thread belongs to: by Gmail thread, else by exact sender, else by the address named in a bounce."""
+    rows = [(k, s) for k, s in state.items() if s.get("status") in OPEN and s.get("item")]
+    for k, s in rows:
+        if s.get("thread") and s["thread"] == thread.get("id"):
+            return k
+    for m in inbound:
+        who, text = address(m.get("sender")), (m.get("subject", "") + " " + m.get("plaintextBody", "")).lower()
+        for k, s in sorted(rows, key=lambda r: r[1].get("sent_on") or "", reverse=True):
+            to = s["item"].get("to", "").lower()
+            if to and (who in (to, (s.get("reply_to") or "").lower()) or (BOUNCE_FROM.search(who) and re.search(rf"(?<![\w.+-]){re.escape(to)}(?![\w-])", text))):
+                return k
+    return None
+
+
+def _sent_after_all(thread, state):
+    """A send with an unclear outcome that is in the Sent folder after all."""
+    for m in thread.get("messages", []):
+        if "SENT" not in m.get("labelIds", []):
+            continue
+        to = {address(x) for x in m.get("toRecipients", [])}
+        for k, s in state.items():
+            if s.get("status") in ("check", "sending") and s.get("item", {}).get("to", "").lower() in to and m.get("subject", "").removeprefix("Re: ") == s["item"].get("subject", "").removeprefix("Re: "):
+                return k
+    return None
+
+
+def changes(threads, state, today):
+    """({state id: fields to merge}, [things to look at])."""
+    out, look, mail = {}, [], {}
+    for t in {t["id"]: t for t in threads}.values():
+        if key := _sent_after_all(t, state):
+            out[key] = {"status": "sent", "thread": t["id"]}
+        inbound = [m for m in t.get("messages", []) if "SENT" not in m.get("labelIds", []) and "DRAFT" not in m.get("labelIds", [])]
+        key = _row_for(t, inbound, state) or key
+        if key:
+            mail.setdefault(key, []).extend((m, t["id"]) for m in inbound if m["id"] not in state[key].get("seen", []))
+    for key, found in mail.items():
+        if not found:
+            continue
+        s, item = state[key], state[key]["item"]
+        found.sort(key=lambda x: x[0].get("date") or "")
+        new, thread = [m for m, _ in found], found[-1][1]
+        seen = {"seen": (s.get("seen", []) + [m["id"] for m in new])[-SEEN:]}
+        done = {**seen, "moved_on": str(today)}
+        kinds = [(sort_reply(m.get("sender", ""), m.get("subject", ""), m.get("plaintextBody", "")), m) for m in new]
+        names = [k for k, _ in kinds]
+        people = [m for k, m in kinds if k == "person"]
+        if "no" in names:
+            out[key] = {"status": "opted_out", **done}
+            continue
+        for m in people:
+            for a in m.get("attachments", []) or []:
+                look.append(f"{key}: attached {a.get('filename') or a.get('name') or 'a file'} in message {m['id']}. Download it and run read-list")
+        if people:
+            body = "\n\n".join(own_words(m.get("plaintextBody", "")) for m in people)
+            row = reply_row(people[-1].get("sender", ""), body, item, today)
+            if s["status"] in ("agreed", "won"):
+                # Already agreed: keep that, show what they wrote, and fill in only what is still missing.
+                row = {"said": row["said"], **{f: row[f] for f in ("equipment", "contact") if row.get(f) and not s.get(f)}}
+                look.append(f"{key}: wrote again after agreeing. Read it")
+            elif not row["answer"]:
+                look.append(f"{key}: no prepared answer. {row['note'] or 'Write one in the same style'}")
+            if (who := address(people[-1].get("sender"))) != item.get("to", "").lower() and who.split("@")[-1] != item.get("to", "").lower().split("@")[-1]:
+                look.append(f"{key}: the answer came from another company's address, {who}")
+            out[key] = {**row, **done, **({"thread": thread} if not s.get("thread") else {})}
+        elif "bounced" in names and s["status"] in ("sent", "check", "sending"):
+            out[key] = {"status": "bounced", **done}
+        elif "away" in names:
+            back = back_on(kinds[names.index("away")][1].get("plaintextBody", ""), today)
+            out[key] = {**seen, **({"away_until": str(back)} if back else {}), **({"status": "sent", "thread": thread} if s["status"] in ("check", "sending") else {})}
+    return out, look
