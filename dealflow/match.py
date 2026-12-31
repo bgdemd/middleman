@@ -36,6 +36,8 @@ def score(plant, today):
     n = plant["employees"]
     if n:
         add(40 if n >= 250 else 30 if n >= 100 else 15 if n >= 50 else 0, f"{n} employees, a rough sign of how much machinery there is")
+    else:
+        add(15, "number of jobs not published, so counted as a middling plant")
     if plant["machinery"] - {"general"}:
         add(10, "machinery type known" if plant["machinery_basis"] == "stated" else "machinery type inferred from product")
     if usable_email(plant):
