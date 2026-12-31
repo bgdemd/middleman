@@ -37,8 +37,9 @@ Top unfinished item first. One finished item per hourly run.
 - [x] `history`: everything on file about one company
 - [x] Hold plants whose source hasn't been read for 45 days
 - [x] Ask buyers how each introduction went, so a closed sale is never missed
-- [ ] Money: fee owed, due date from the buyer's own terms, overdue reminder, total expected (Pipedrive's forecast, commission trackers)
-- [ ] Buyer scorecard: answer time, leads taken, leads passed on and why (Axial)
+- [x] Money: fee owed, due date from the buyer's own terms, overdue reminder, record per buyer (`money`)
+- [ ] Finder desk: fields for the fee and sale date on a credited introduction
+- [ ] Buyer scorecard: answer time, and why leads were passed on (Axial)
 
 ## For the daily lead run
 

@@ -9,7 +9,7 @@ import re
 from collections import defaultdict
 from urllib.parse import urlparse
 
-from . import drafts, fees, value
+from . import drafts, fees, money, value
 from .data import EMAIL, slug, usable_email
 from .match import buyers_for, fits, score, usable
 
@@ -227,7 +227,7 @@ def build(plants, payers, state, suppressed, today, lane_items=()):
     # A finder is paid only if the buyer reports the sale, so ask. Introductions are the person's to send, and so are these.
     for key, s in acted.items():
         item = s.get("item", {})
-        if not key.startswith("lead-") or s["status"] != "agreed" or not s.get("sent_on") or block.blocks(item):
+        if not key.startswith("lead-") or s["status"] != "agreed" or s.get("sold_on") or not s.get("sent_on") or block.blocks(item):
             continue
         sent = dt.date.fromisoformat(s["sent_on"])
         n = sum((today - sent).days >= d for d in STATUS_DAYS)
@@ -236,6 +236,15 @@ def build(plants, payers, state, suppressed, today, lane_items=()):
             add(item["kind"], f"status-{n}-{key}", f"Ask how it went: {item['title']}", item["to"], item["phone"], 190,
                 [f"Introduced {(today - sent).days} days ago and no fee recorded", "Buyers don't always report a sale"], subject, body, item["source"],
                 item["plants"], item["companies"], payer=item.get("payer", ""))
+
+    for row in money.ledger(state, today):
+        n = money.reminder(row, today)
+        item = state[row["id"]].get("item") or {}
+        if n and row["fee"] and not block.blocks(item):
+            subject, body = drafts.fee_reminder(" and ".join(item["companies"]), row["fee"], row["due"])
+            add(item["kind"], f"overdue-{n}-{row['id']}", f"Fee overdue: {row['title']}", item["to"], item["phone"], 290,
+                [f"${row['fee']:,.2f} was due on {row['due']}", "Check your bank account before sending", *([] if row["stated"] else ["The buyer stated no payment date, so this assumes 30 days. Check the agreement"])],
+                subject, body, item["source"], item["plants"], item["companies"], payer=row["payer"])
 
     # Other lanes arrive as finished drafts. One company is contacted by one lane only.
     known = {i["to"].lower() for i in items if i["to"]} | {v["item"].get("to", "").lower() for v in acted.values() if v.get("item")} - {""}

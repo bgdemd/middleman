@@ -104,6 +104,12 @@ def status_check(company, introduced):
             "If a purchase has closed, I'll send the invoice.") + SIGN + OPT_OUT
 
 
+def fee_reminder(company, fee, due):
+    return f"Finder's fee for {company}"[:90], (f"Hello,\n\nMy records show a finder's fee of ${fee:,.2f} for the introduction to {company}, due on {due:%B} {due.day}, {due.year}. "
+            "I haven't recorded a payment.\n\nCould you tell me when it will go out? If it was already paid, please send the date and I'll check on my side. "
+            "If you see the amount or date differently, tell me what you have.") + SIGN + OPT_OUT
+
+
 def follow_up(subject, first_sent, topic="surplus equipment"):
     body = (f"Hello,\n\nI wrote on {first_sent} about {topic}. If someone else handles this, I'd be grateful "
             "for a pointer to them. If it's already arranged, no reply is needed and I won't write again.")

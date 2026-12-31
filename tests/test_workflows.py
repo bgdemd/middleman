@@ -80,3 +80,22 @@ def test_history_lists_every_contact(leads):
     lines = history(p["company"], *leads, [], state)
     assert lines[0].startswith("plant") and any("write again 2027-03-01" in x for x in lines) and any("Not yet" in x for x in lines)
     assert history("Nobody At All Ltd", *leads, [], state) == []
+
+
+def test_fees_owed_overdue_and_reminded(leads):
+    from dealflow import money
+    assert money.pay_days("Payment goes out within 45 days of pickup") == 45 and money.pay_days("net 30") == 30 and money.pay_days("We pay 10%") is None
+    item = {"id": "lead-b-x", "kind": "introduction", "title": "Introduce X to B", "to": "a@b.example", "phone": "", "source": "https://x.example",
+            "plants": ["x"], "companies": ["X Foods"], "payer": "b"}
+    state = {"terms-b": {"status": "agreed", "terms": "We pay within 10 days."},
+             "lead-b-x": {"status": "agreed", "sent_on": "2026-11-01", "fee": "$5,250", "sold_on": "2026-12-10", "item": item}}
+    row = money.ledger(state, TODAY)[0]
+    assert (row["stage"], row["fee"], str(row["due"])) == ("overdue", 5250, "2026-12-20")
+    late = [i for i in build(*leads, state, [], TODAY)[0] if i["id"].startswith(("overdue-", "status-"))]
+    assert [i["id"] for i in late] == ["overdue-1-lead-b-x"] and "$5,250.00" in late[0]["body"] and "December 20, 2026" in late[0]["body"]
+    me, on = {"name": "Pat Example", "address": "1 Main St, Town, PA 10000"}, {"on": True}
+    assert not outbox(late, state, me, on, [], dt.date(2026, 12, 29))[0]
+    assert "Overdue: 1, $5,250.00" in money.summary(state, TODAY)
+    state["lead-b-x"]["status"] = "won"
+    assert not [i for i in build(*leads, state, [], TODAY)[0] if i["id"].startswith("overdue-")] and "Paid: 1" in money.summary(state, TODAY)
+    assert money.summary({}, TODAY).startswith("No introduction")

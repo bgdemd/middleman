@@ -6,7 +6,7 @@ from email.utils import parseaddr
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from . import answers, attachments, auctions, contacts, fees, leads, names, paperwork, reader, spam, terms, warnlists
+from . import money, answers, attachments, auctions, contacts, fees, leads, names, paperwork, reader, spam, terms, warnlists
 from .data import load
 from .history import history
 from .lanes import load_lanes
@@ -281,6 +281,8 @@ def main():
     wl.add_argument("--limit", type=int, default=200)
     kn = sub.add_parser("known", help="is this company already in the system under another spelling?")
     kn.add_argument("names", nargs="+")
+    mo = sub.add_parser("money", help="fees owed, overdue and paid, and each buyer's record")
+    mo.add_argument("--state", default=ROOT / "data" / "state.json")
     hi = sub.add_parser("history", help="everything on file about a company: leads, emails, replies")
     hi.add_argument("name")
     hi.add_argument("--state", default=ROOT / "data" / "state.json")
@@ -322,6 +324,11 @@ def main():
         have = {p["company"] for p in plants} | {p["name"] for p in payers} | {c for i in load_lanes(ROOT / "data" / "lanes")[0] for c in i["companies"]}
         for n in a.names:
             print(f"{n}: {'; '.join(names.known(n, have)) or 'new'}")
+        return 0
+    if a.cmd == "money":
+        if not Path(a.state).exists():
+            sys.exit(f"{a.state} is missing. Run import-state first.")
+        print(money.summary(json.loads(Path(a.state).read_text()), dt.datetime.now(ZoneInfo("America/New_York")).date()))
         return 0
     if a.cmd == "history":
         plants, payers, _ = load(ROOT / "data")
