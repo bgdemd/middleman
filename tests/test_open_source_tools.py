@@ -109,3 +109,16 @@ def test_reading_a_reply_never_crashes_and_an_opt_out_always_counts():
         draft_answer(body, {"kind": "plant_email", "to": "sam@plant.com", "company": "Plant Co", "title": "Plant Co"})
         assert sort_reply("sam@plant.com", subject, "Please unsubscribe us.\n\n" + body) == "no"
     check()
+
+
+def test_paperwork_as_pdf_says_exactly_what_the_text_says(tmp_path):
+    pytest.importorskip("reportlab")
+    pdfplumber = pytest.importorskip("pdfplumber")
+    from dealflow import paperwork, pdf
+    squash = lambda s: "".join(s.split()).replace("(DRAFT", "DRAFT").replace("signing)", "signing")
+    for text in (paperwork.invoice("001", "Pat <Example> & Co", "Buyer Inc", "Plant X", 11000, "5% of $100,000, 4% of $150,000", TODAY), paperwork.agreement("Pat Example", "Buyer Inc")):
+        pdf.save(text, tmp_path / "x.pdf")
+        with pdfplumber.open(tmp_path / "x.pdf") as f:
+            assert squash("".join(p.extract_text() for p in f.pages)) == squash(text)
+    with pytest.raises(ValueError):
+        pdf.save("INVOICE 1\nTo: \u4e2d", tmp_path / "y.pdf")

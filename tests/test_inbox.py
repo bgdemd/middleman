@@ -130,3 +130,59 @@ def test_every_way_of_opting_out_is_final():
         assert go(row(), msg(body))[0]["p"]["status"] == "opted_out", body
     for body in ("No.", "We stop production in March, would buyers come before then?", "Yes. The end date is June 1.", "We can send you the list."):
         assert go(row(), msg(body))[0]["p"]["status"] == "replied", body
+
+
+def test_only_their_own_words_are_read():
+    ours = "Hello,\n\nCould you pass this to whoever is handling equipment at your Troy facility?\n\nWe can call. Reply no thanks if not interested.\n\nPat"
+    s = row()
+    s["item"]["body"] = ours
+    for tail in ("**From:** Pat <p@x.com>\n**Sent:** Monday\n\n" + ours, ours, "Jo Lee\nThis email is confidential. If you are not the intended recipient, delete it and do not contact us.",
+                 "Jo Lee\nTo unsubscribe from our newsletter, click here."):
+        got = go(s, msg("Yes, we have two presses.\n\n" + tail))[0]["p"]
+        assert got["status"] == "replied" and "call" not in got["topics"] and "Could you pass" not in got["said"], tail
+    assert go(s, msg("Please unsubscribe us.\n\n" + ours))[0]["p"]["status"] == "opted_out"
+    assert go(s, msg("This email is spam, do not contact us."))[0]["p"]["status"] == "opted_out"
+
+
+def test_a_no_with_an_opening_goes_to_the_person():
+    for body in ("We're not interested in an auction, but would sell directly.", "Not interested right now, try Bob at bob@acme.com", "I have no interest in this. Who are you?"):
+        assert sort_reply("info@acme.com", "Re: Equipment", body) == "person", body
+    for body in ("We are not interested.", "No thanks, but good luck.", "We are not interested, but thanks for asking.", "Not interested, but thanks. Please do not email us.", "We'll pass."):
+        assert sort_reply("info@acme.com", "Re: Equipment", body) == "no", body
+
+
+def test_the_hourly_commands_work_together(tmp_path):
+    """The same commands the live run types: turn, inbox, import-state, turn."""
+    import json
+    import subprocess
+    import sys
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[1]
+    state, out, export = tmp_path / "state.json", tmp_path / "out", tmp_path / "export.jsonl"
+    line = lambda i, d: json.dumps({"id": i, "version": 1, "data": d})
+
+    def run(*args):
+        r = subprocess.run([sys.executable, "-m", "dealflow", *map(str, args)], cwd=root, capture_output=True, text=True)
+        assert "Traceback" not in r.stderr, r.stderr
+        return r.stdout + r.stderr
+
+    settings = tmp_path / "settings.jsonl"
+    settings.write_text(line("auto", {"on": True, "adult": False}) + "\n" + line("me", {"name": "Pat Example", "address": "1 Main St, Town, MA 01000"}))
+    turn = lambda: run("turn", settings, "--state", state, "--out", out, "--today", "2027-01-05")
+    assert "import-state" in turn()
+    rows = {"plant-a": row(), "plant-b": row(to="info@beta.com", thread="t2")}
+    rows["plant-b"]["item"]["companies"] = ["Beta"]
+    export.write_text("\n".join(line(k, v) for k, v in rows.items()))
+    run("import-state", export, "--state", state)
+    assert "from:info@acme.com" in turn()
+    mail = tmp_path / "t1.json"
+    mail.write_text(json.dumps({"id": "t1", "messages": [msg("Yes, we have two presses.")]}))
+    printed = run("inbox", mail, "--state", state)
+    merges = json.loads(printed[:printed.rindex("]") + 1])
+    assert [m["path"] for m in merges] == ["state/plant-a"]
+    assert "apply the changes" in turn()
+    rows["plant-a"].update(merges[0]["data"])
+    export.write_text("\n".join(line(k, v) for k, v in rows.items()))
+    run("import-state", export, "--state", state)
+    last = turn()
+    assert "to send" in last and "info@acme.com" not in last

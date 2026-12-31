@@ -37,6 +37,10 @@ Star counts are from public trackers read on 2026-12-30.
 | [Hypothesis](https://github.com/HypothesisWorks/hypothesis) | Makes up odd input for tests | well known, star count not read | MPL-2.0 | Added to the tests only. It checks that no reply crashes the reply reader and that an opt-out always counts. |
 | [OCRmyPDF](https://github.com/ocrmypdf/OCRmyPDF), [pytesseract](https://github.com/madmaze/pytesseract) | Wrappers around Tesseract | well known, star count not read | MPL-2.0, Apache-2.0 | Not added. Calling Tesseract directly takes a few lines and adds no packages. |
 | [Ruff](https://github.com/astral-sh/ruff) | Finds mistakes in Python code | well known, star count not read | MIT | Run by hand on 2026-12-31. It found only an unused import and an unused variable, so it isn't part of the push check. |
+| [ReportLab](https://pypi.org/project/reportlab/) | Makes PDF files | long-standing, star count not read | BSD | Added. `invoice` and `agreement` take `--pdf FILE`, so a buyer gets a proper document. The words are the same as the text. |
+| [fpdf2](https://github.com/py-pdf/fpdf2), [WeasyPrint](https://github.com/Kozea/WeasyPrint) | Make PDF files | well known, star count not read | LGPL-3.0, BSD | Not added. ReportLab does the job with a freer licence than fpdf2 and fewer packages than WeasyPrint. |
+| [Inbox Zero](https://github.com/elie222/inbox-zero) | Sorts and drafts email with AI | well known, star count not read | not checked | Not added. It needs its own server and database, and `inbox` and `answers.py` already do this for deal mail. |
+| Auction scrapers on Apify (IronPlanet, GovPlanet, Surplex, NetBid) | Used machinery lots and bids | hosted, paid by use | service | Not added. They cost money, and mostly cover construction, military and European lots rather than US factory machines. |
 
 ## Updating versions
 Change the version in `requirements.txt`, install into a fresh environment, run the tests, then `pip-audit -r requirements.txt`. Read the package's release notes for anything the live run uses.

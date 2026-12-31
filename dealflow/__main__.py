@@ -8,7 +8,7 @@ from email.utils import parseaddr
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from . import answers, attachments, auctions, contacts, fees, inbox, leads, listings, names, notices, paperwork, reader, spam, terms, warnlists
+from . import answers, attachments, auctions, contacts, fees, inbox, leads, listings, names, notices, paperwork, pdf, reader, spam, terms, warnlists
 from .data import load
 from .lanes import load_lanes
 from .match import usable
@@ -241,12 +241,13 @@ def check_listings(a):
 
 
 def find_contacts(a):
-    """Published inboxes for plants that have neither an email nor a form. Remembers what was searched for 14 days."""
+    """Published inboxes for plants that have no email yet. Remembers what was searched for 14 days."""
     log = ROOT / "data" / "contact_checks.json"
     seen = json.loads(log.read_text()) if log.exists() else {}
     recent = str(a.today - dt.timedelta(days=14))
-    plants = [p for p in load(ROOT / "data")[0] if not p.get("hold") and not p["email"] and not p.get("form_url") and seen.get(p["id"], "") <= recent]
-    plants.sort(key=lambda p: -(p["employees"] or 0))
+    plants = [p for p in load(ROOT / "data")[0] if not p.get("hold") and not p["email"] and seen.get(p["id"], "") <= recent]
+    # A plant with only a web form needs the person's hands, so an address for it saves them work too. Those come second.
+    plants.sort(key=lambda p: (bool(p.get("form_url")), -(p["employees"] or 0)))
     failed = 0
     for p in plants[:a.limit]:
         try:
@@ -455,6 +456,8 @@ def main():
         v.add_argument(name)
     v.add_argument("amount", type=float)
     v.add_argument("basis")
+    for paper in (g, v):
+        paper.add_argument("--pdf", metavar="FILE", help="also save it as a PDF")
     a = ap.parse_args()
     if a.cmd == "run":
         return run(a)
@@ -553,10 +556,17 @@ def main():
         return 1 if failed else 0
     if a.cmd == "fee":
         print(f"${fees.king(a.paid):,.2f}")
-    elif a.cmd == "agreement":
-        print(paperwork.agreement(a.finder, a.buyer))
     else:
-        print(paperwork.invoice(a.number, a.finder, a.buyer, a.lead, a.amount, a.basis, dt.datetime.now(ZoneInfo("America/New_York")).date()))
+        if a.cmd == "agreement":
+            text = paperwork.agreement(a.finder, a.buyer)
+        else:
+            text = paperwork.invoice(a.number, a.finder, a.buyer, a.lead, a.amount, a.basis, dt.datetime.now(ZoneInfo("America/New_York")).date())
+        print(text)
+        if a.pdf:
+            try:
+                pdf.save(text, a.pdf)
+            except (OSError, ValueError) as e:
+                sys.exit(f"NO PDF: {e}")
     return 0
 
 
