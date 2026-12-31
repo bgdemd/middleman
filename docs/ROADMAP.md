@@ -54,5 +54,6 @@ Top unfinished item first. One finished item per hourly run.
 
 ## For the daily lead run
 
-- [ ] Leads: Amy's Kitchen (Santa Rosa), Foster Farms (Fresno), Leprino (Lemoore), Danone (Chatsworth), Sealy (Trinity), Mars Petcare (Henderson), Stanley Black & Decker (Hampstead): find a published email or form. Ruled out: Servatron and Insteel are moving their machines to sister plants; Hood Industries (Wiggins plywood) lists only individual salespeople; Rec Boat Holdings (Cadillac) is being sold as a going business, so look again after January
-- [ ] Leads: the rest of plantclosing.report's free list and the 45-plant early-2027 list at ailayoffs.substack.com
+- [ ] Leads: Amy's Kitchen (Santa Rosa), Foster Farms (Fresno), Leprino (Lemoore), Danone (Chatsworth), Stanley Black & Decker (Hampstead): find a published email or form. Ruled out: Servatron and Insteel are moving their machines to sister plants; Hood Industries (Wiggins plywood) lists only individual salespeople; Rec Boat Holdings (Cadillac) is being sold as a going business, so look again after January
+- [x] Leads: the 45-plant early-2027 list at ailayoffs.substack.com
+- [ ] Leads: the rest of plantclosing.report's free list
