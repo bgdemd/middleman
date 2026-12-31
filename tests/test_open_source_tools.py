@@ -126,7 +126,7 @@ def test_paperwork_as_pdf_says_exactly_what_the_text_says(tmp_path):
     pdfplumber = pytest.importorskip("pdfplumber")
     from dealflow import paperwork, pdf
     squash = lambda s: "".join(s.split()).replace("(DRAFT", "DRAFT").replace("signing)", "signing")
-    for text in (paperwork.invoice("001", "Pat <Example> & Co", "Buyer Inc", "Plant X", 11000, "5% of $100,000, 4% of $150,000", TODAY), paperwork.agreement("Pat Example", "Buyer Inc")):
+    for text in (paperwork.invoice("001", "Pat <Example> & Co", "Buyer Inc", "Plant X", 11000, "5% of $100,000, 4% of $150,000", TODAY), paperwork.agreement("Pat Example", "Buyer Inc", "5% of the price it pays the owner")):
         pdf.save(text, tmp_path / "x.pdf")
         with pdfplumber.open(tmp_path / "x.pdf") as f:
             assert squash("".join(p.extract_text() for p in f.pages)) == squash(text)
