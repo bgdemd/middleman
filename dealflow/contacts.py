@@ -14,7 +14,7 @@ GENERIC = {"the", "and", "inc", "llc", "corp", "corporation", "company", "group"
            "products", "industries", "foods", "packaging", "solutions", "usa", "north", "plant", "windows", "doors"}
 
 ROLE = re.compile(r"^(info|information|sales|contact|contactus|office|customer\.?(?:service|care|support)|cs|support|help|inquir(?:y|ies)|enquir(?:y|ies)|general|admin|"
-                  r"hello|mail|email|reception|frontdesk|facilit(?:y|ies)|purchasing|procurement|operations|service|orders|plant|quotes?|surplus|assets?|realestate|corporate)[\w.-]*$", re.I)
+                  r"hello|mail|email|reception|frontdesk|facilit(?:y|ies)|purchasing|procurement|operations|service|orders|plant|quotes?|surplus|assets?|realestate|corporate(?!\W*comm))[\w.-]*$", re.I)
 WRITTEN = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+")
 PAGE = re.compile(r"contact|get-in-touch|reach-us|inquir|enquir", re.I)
 QUERIES = ("{company} {city} {state} contact us email", "{company} official website contact form customer service email")

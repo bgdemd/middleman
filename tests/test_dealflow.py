@@ -799,3 +799,9 @@ def test_lead_links_stay_until_done(tmp_path, monkeypatch, capsys):
     assert capsys.readouterr().out.count("Beta plant closing") == 2
     assert ask(done=["https://n.com/1"]) == 0 and ask(done=["https://n.com/x"]) == 1 and ask(list=True) == 0
     assert "0 links to read" in capsys.readouterr().out
+
+
+def test_short_company_names_are_pointed_out():
+    from dealflow import names
+    have = {"Milgard Windows and Doors", "Acme Press Inc", "General Mills"}
+    assert names.maybe("Milgard", have) == ["Milgard Windows and Doors"] and not names.maybe("General Motors", have) and not names.maybe("Acme Press", have)
