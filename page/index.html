@@ -178,7 +178,8 @@ function feeFacts(i,s){const d=el('details'),f=el('input'),t=el('input'),k=i.id+
 const quiet=s=>{const d=s.answered_on||s.moved_on;return ['replied','agreed'].includes(s.status)&&d?Math.round((Date.parse(today())-Date.parse(d))/864e5):0};
 function movingCard(i){const c=el('article',null,'item'),s=state[i.id],a=el('div',null,'acts'),buyer=i.kind.startsWith('buyer')||i.role==='payer';
   c.append(head(i),el('p',SAY[s.status]+(s.sent_on?' · sent '+s.sent_on:'')));if(next(i,s))c.append(el('p',next(i,s),'soft'));
-  const q=quiet(s);if(q>=5&&!s.later_until)c.append(el('p',`Nothing has happened here for ${q} days.`,'msg'));
+  const q=quiet(s);const stuck=(board.warnings||[]).find(w=>w[0]===i.title)?.[1]||[];
+  if(stuck.length)stuck.forEach(w=>c.append(el('p',w,'msg')));else if(q>=5&&!s.later_until)c.append(el('p',`Nothing has happened here for ${q} days.`,'msg'));
   if(s.status==='replied'){if(s.said)c.append(el('p','They wrote:','soft'),el('blockquote',s.said));if(s.note)c.append(el('p',s.note,'msg'));if(s.terms)c.append(el('p','Terms they state: '+s.terms,'pay'));
     if(s.answer){const t=el('textarea');t.value=words[i.id]??fill(s.answer);t.disabled=busy;t.setAttribute('aria-label','Answer to '+i.title);t.oninput=()=>words[i.id]=t.value;c.append(el('p','Goes to '+(s.reply_to||i.to)+' in the same Gmail conversation.','soft'),t);a.append(btn('Send answer',()=>sendAnswer(i,t.value),'main'))}}
   if(s.status==='agreed'&&s.said)c.append(el('p','They last wrote:','soft'),el('blockquote',s.said));
