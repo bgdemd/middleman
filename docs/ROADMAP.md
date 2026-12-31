@@ -42,6 +42,7 @@ Top unfinished item first. One finished item per hourly run.
 - [x] Property listings are opened again before anyone is emailed (`listings`); it caught one already pending
 - [x] Every address is confirmed on the page it came from, monthly (`inboxes`): 48 of 50 confirmed on 2026-12-31
 - [x] Help-desk acknowledgements no longer count as answers, and more questions have prepared answers (who are you, is this a scam, can you visit, passed it on, we don't pay fees)
+- [x] Finder desk writes the invoice once the fee is entered, and opens it as a Gmail draft
 
 ## For the daily lead run
 
