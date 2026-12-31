@@ -1,0 +1,90 @@
+{
+  "lane": "medical",
+  "name": "Medical equipment",
+  "items": [
+    {
+      "key": "surgical-liquidations-terms",
+      "channel": "email",
+      "role": "payer",
+      "title": "Surgical Liquidations",
+      "company": "Surgical Liquidations",
+      "to": "info@surgicalliquidations.com",
+      "phone": "",
+      "subject": "Can an independent finder use your referral program?",
+      "body": "Hello,\n\nI'm an independent equipment finder in Massachusetts. I track announced closings, including surgery centers and hospital departments, and I'd like to send you leads under your referral program (https://www.surgicalliquidations.com/rep-referral-program).\n\nTo be upfront, I don't sell medical devices, I don't know these facilities personally, and I start from public closing news.\n\nCould you confirm by email:\n1. That someone like me can take part, and that a publicly announced closing counts if the facility is new to you\n2. That the fee is 10% of what you pay the facility, with no cap\n3. How soon after a closing you need to hear about it for the equipment to still be there\n4. How long a facility stays credited to me\n5. That this fee is fine under healthcare rules such as the Anti-Kickback Statute, and any agreement you need signed\n\nYou would deal with the facility directly. I don't take title or handle money.\n\n{{NAME}}\nIndependent equipment finder\n{{ADDRESS}}\n\nThis is a business solicitation. If you would rather not hear from me, reply \"no thanks\" and I won't write again.",
+      "source": "https://www.surgicalliquidations.com/rep-referral-program",
+      "why": [
+        "Publishes 10% of what it pays the facility, with no cap, in any state",
+        "It contacts the facility itself, so you only name it",
+        "Its program is written for sales reps, so it must confirm that you qualify"
+      ],
+      "score": 93,
+      "topic": "your referral program",
+      "payout": "10% of what it pays: $10,000 on a $100,000 purchase. $5,000 needs a $50,000 purchase",
+      "low": false
+    },
+    {
+      "key": "surgical-equipment-partners-terms",
+      "channel": "email",
+      "role": "payer",
+      "title": "Surgical Equipment Partners",
+      "company": "Surgical Equipment Partners",
+      "to": "sales@surgicalequipmentpartners.com",
+      "phone": "",
+      "subject": "Can an independent finder join your partner program?",
+      "body": "Hello,\n\nI'm an independent equipment finder in Massachusetts. I track announced closings, including surgery centers and hospital departments, and your partner program (https://surgicalequipmentpartners.com/partners) looks like a fit.\n\nTo be upfront, I don't work in healthcare, and I start from public closing news, not personal contacts.\n\nCould you tell me by email:\n1. Whether someone like me can take part\n2. What you pay on a facility that sells you its equipment, and what it is calculated on\n3. When it is paid, and how long a facility stays credited to me\n4. Whether you contact the facility yourselves once I name it\n\nIf it fits, please send me the agreement to read. You would deal with the facility directly. I don't take title or handle money.\n\n{{NAME}}\nIndependent equipment finder\n{{ADDRESS}}\n\nThis is a business solicitation. If you would rather not hear from me, reply \"no thanks\" and I won't write again.",
+      "source": "https://surgicalequipmentpartners.com/partners",
+      "why": [
+        "Pays referral fees under a written agreement for facilities with equipment to sell",
+        "A second buyer to compare with Surgical Liquidations",
+        "The rate is only in its agreement, which you would read and sign yourself"
+      ],
+      "score": 86,
+      "topic": "your partner program",
+      "payout": "Unknown: the rate is set in its agreement",
+      "low": false
+    },
+    {
+      "key": "allegiant-imaging-terms",
+      "channel": "email",
+      "role": "payer",
+      "title": "Allegiant Imaging Partners",
+      "company": "Allegiant Imaging Partners",
+      "to": "sales@allegiantimagingpartners.com",
+      "phone": "",
+      "subject": "Referral fees for CT and MRI systems at closing sites",
+      "body": "Hello,\n\nI'm an independent equipment finder in Massachusetts. I track announced closings, including hospitals and imaging centers. Your partner page (https://allegiantimagingpartners.com/partner-with-us) says you pay referral fees on closed transactions.\n\nTo be upfront, I don't work in healthcare, and I start from public closing news, not personal contacts.\n\nCould you tell me by email:\n1. Whether someone like me can take part\n2. What you pay when a site I name sells you a system, and when\n3. Which makes and models you buy now\n4. Whether you contact the site yourselves once I name it\n\nYou would deal with the site directly. I don't take title or handle money.\n\n{{NAME}}\nIndependent equipment finder\n{{ADDRESS}}\n\nThis is a business solicitation. If you would rather not hear from me, reply \"no thanks\" and I won't write again.",
+      "source": "https://allegiantimagingpartners.com/partner-with-us",
+      "why": [
+        "Pays referral fees on imaging systems when the deal closes",
+        "Mainly buys Canon and Toshiba scanners"
+      ],
+      "score": 74,
+      "topic": "your referral fees",
+      "payout": "Unknown: no rate published",
+      "low": false
+    },
+    {
+      "key": "closed-surgery-centers-2026",
+      "channel": "email",
+      "role": "source",
+      "title": "Surgical Liquidations: seven closed surgery centers",
+      "company": "Surgical Liquidations",
+      "to": "info@surgicalliquidations.com",
+      "phone": "",
+      "subject": "Seven surgery centers that closed or are closing",
+      "body": "Hello,\n\nThank you for confirming your terms. Here are my first leads, all from Becker's list of 2026 closings (https://www.beckersasc.com/asc-transactions-and-valuation-issues/13-asc-closures-in-2026/):\n\n- Physician's Surgery Center of Knoxville, TN: said on August 1 that it would close, five operating rooms\n- Lafayette Surgicare, Lafayette, LA: closing reported in October, four operating rooms and two procedure rooms\n- Three Gables Surgery, Proctorville, OH: phased closing announced in August\n- Surgery Center of Southern Oregon, Medford, OR: closed June 30\n- North Country Orthopaedic Ambulatory Surgery Center, Watertown, NY: closed, and its owner filed for Chapter 11\n- DISC Surgery Center at Walnut Creek, CA: closed August 1\n- Sterling Surgical Center, Orchard Park, NY: closing announced, waiting for state approval\n\nI haven't contacted any of them, and I don't know what equipment is left or whether it is for sale.\n\nBefore you reach out, please tell me which of these are new to you and confirm my fee for each in writing. You're welcome to say you heard about them from me.\n\n{{NAME}}\nIndependent equipment finder\n{{ADDRESS}}\n\nThis is a business solicitation. If you would rather not hear from me, reply \"no thanks\" and I won't write again.",
+      "source": "https://www.beckersasc.com/asc-transactions-and-valuation-issues/13-asc-closures-in-2026/",
+      "why": [
+        "Becker's Healthcare reported each closing",
+        "The closings are public, and nobody at these centers has been contacted",
+        "Some closed months ago, so equipment may be gone"
+      ],
+      "score": 90,
+      "after": "surgical-liquidations-terms",
+      "topic": "seven closed surgery centers",
+      "payout": "10% of what it pays each center",
+      "low": false
+    }
+  ]
+}
