@@ -74,7 +74,7 @@ const SHARED=['gmail.com','yahoo.com','outlook.com','hotmail.com','aol.com','icl
 const dom=e=>(e||'').toLowerCase().split('@')[1]||'',tel=p=>(p||'').replace(/\D/g,'').slice(-10),firm=c=>c.toLowerCase().replace(/\(.*?\)/g,'').replace(/[^a-z0-9]/g,'');
 const saidNo=i=>Object.values(state).some(s=>{if(s.status!=='opted_out'||!s.item)return false;const o=s.item,a=(i.to||'').toLowerCase(),same=b=>{const d=dom(b);return (a&&a===b)||(d&&!SHARED.includes(d)&&(dom(a)===d||dom(a).endsWith('.'+d)))};
   if(same((o.to||'').toLowerCase())||same((s.reply_to||'').toLowerCase())||(tel(i.phone)&&tel(i.phone)===tel(o.phone)))return true;
-  if((o.kind||'').startsWith('introduction'))return false; // the buyer said no, not the seller named in the message
+  if((o.kind||'').startsWith('introduction')&&!/^asked-/.test(o.id||''))return false; // the buyer said no, not the seller named in the message
   return (i.companies||[]).some(c=>(o.companies||[]).some(x=>firm(x)===firm(c)))||(i.plants||[]).some(x=>(o.plants||[]).includes(x))});
 // The same limits as the engine, checked again at the moment of sending.
 const PER_LANE=20,TOTAL=25,overLimit=i=>{const t=Object.values(state).filter(s=>s.sent_on===today()&&EMAIL.includes(s.item?.kind)&&s.status!=='ready');
@@ -160,7 +160,8 @@ const SAY={bounced:'The address did not work',opened:'Opened in Gmail. Did you s
 const STAGES=[['Needs you',['replied','check','sending','opened']],['Agreed',['agreed']],['Waiting for a reply',['sent']],['Fee earned',['won']],['Finished, no deal',[]],['Address did not work',['bounced']]];
 // They said it's settled, and that was acknowledged. Nothing is left to do unless they write again.
 const over=s=>s.status==='replied'&&s.answered_on&&(s.topics||[]).some(t=>['handled','no fee','not closing'].includes(t));
-const next=(i,s)=>s.status==='replied'?(over(s)?'Nothing left to do. You thanked them on '+s.answered_on+'.':s.answered_on&&s.later_until?`They asked to wait. A check-in is prepared on ${s.later_until}.`:s.answered_on?'You answered on '+s.answered_on+'. Next: wait for them.':s.answer?'Next: check the answer below and press Send answer.':'Next: read it in Gmail, then press what they said.'):s.status==='agreed'?(i.kind.startsWith('plant')?'Next: buyers with confirmed terms get introduced after the next daily run.':i.kind.startsWith('buyer')?'Next: sellers who say yes are introduced to them.':i.kind.startsWith('intro')||i.role?'Next: send the invoice when the deal closes, then press Fee paid.':''):s.status==='sent'?(s.away_until?`Away until ${s.away_until}. The follow-up waits until then.`:'Next: one follow-up a week after sending, if they stay quiet.'):'';
+// Questions about an introduction already made: asked- goes to the seller, claim- to the buyer. Neither earns a fee of its own.
+const ask=i=>/^(asked|claim)-/.test(i.id||''),next=(i,s)=>s.status==='replied'?(over(s)?'Nothing left to do. You thanked them on '+s.answered_on+'.':s.answered_on&&s.later_until?`They asked to wait. A check-in is prepared on ${s.later_until}.`:s.answered_on?'You answered on '+s.answered_on+'. Next: wait for them.':s.answer?'Next: check the answer below and press Send answer.':ask(i)?'Next: read it and answer in Gmail.':'Next: read it in Gmail, then press what they said.'):s.status==='agreed'?(i.kind.startsWith('plant')?'Next: buyers with confirmed terms get introduced after the next daily run.':i.kind.startsWith('buyer')?'Next: sellers who say yes are introduced to them.':(i.kind.startsWith('intro')&&!ask(i))||i.role?'Next: send the invoice when the deal closes, then press Fee paid.':''):s.status==='sent'?(s.away_until?`Away until ${s.away_until}. The follow-up waits until then.`:ask(i)?'Next: wait for their answer.':'Next: one follow-up a week after sending, if they stay quiet.'):'';
 const folds={},words={};
 // The prepared answer. It is cleared in the database before sending, so a second press or screen can't send it twice.
 async function sendAnswer(i,body){
@@ -221,8 +222,8 @@ function movingCard(i){const c=el('article',null,'item'),s=state[i.id],a=el('div
   if(['sending','check','opened'].includes(s.status)){a.append(btn('It was sent',move(i,'sent')));
     if(s.status!=='sending'||Date.now()-(s.at||0)>3e5)a.append(btn('It was not sent',move(i,'ready')));else a.append(el('span','Still in progress. You can reset it in 5 minutes.','soft'))}
   else{if(s.status==='sent')a.append(btn('They replied',move(i,'replied')));
-    if(['sent','replied'].includes(s.status))a.append(btn(buyer?'Terms confirmed in writing':i.kind.startsWith('intro')?'Buyer credited me':i.role==='source'?'They said yes':'Seller said yes',move(i,'agreed')));
-    if(s.status==='agreed'&&(i.kind.startsWith('intro')||i.role))a.append(btn('Fee paid',move(i,'won')));
+    if(['sent','replied'].includes(s.status)&&!ask(i))a.append(btn(buyer?'Terms confirmed in writing':i.kind.startsWith('intro')?'Buyer credited me':i.role==='source'?'They said yes':'Seller said yes',move(i,'agreed')));
+    if(s.status==='agreed'&&!ask(i)&&(i.kind.startsWith('intro')||i.role))a.append(btn('Fee paid',move(i,'won')));
     if(s.status!=='won')a.append(btn('They said no thanks',move(i,'opted_out')))}
   c.append(a);return c}
 
