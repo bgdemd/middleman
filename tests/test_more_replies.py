@@ -66,3 +66,17 @@ def test_partners_keep_their_own_patterns():
 
 def test_please_stop_is_an_opt_out():
     assert sort_reply("a@b.com", "x", "Is this legit? Please stop.") == "no" and sort_reply("a@b.com", "x", "The line will stop in May. We have presses.") == "person"
+
+
+def test_machine_lists_without_machine_words_and_sentences_that_are_not_lists():
+    from dealflow.answers import facts
+    assert facts("Engel Victory 330/90, 2008\nHaas | VF4 | 2016\nMake | Model | Year")["equipment"] == "- Engel Victory 330/90, 2008\n- Haas | VF4 | 2016"
+    for text in ("Our plant has been in business since 1964 and we pack food for retailers.", "The packaging line was moved in 2019. Nothing else.", "We are out by April 30, 2027", "Jan 15, 2027 works", "Suite 200, Dayton 2027"):
+        assert not facts(text), text
+
+
+def test_terms_stated_in_words():
+    from dealflow.answers import stated_terms
+    for text in ("We'd do 5 points on anything that closes.", "Fee is a third of what we clear.", "We pay once we've been paid by the end customer."):
+        assert stated_terms(text) == text
+    assert not stated_terms("That is a good point. Thanks for the half day.")

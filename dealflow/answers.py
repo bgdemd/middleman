@@ -87,13 +87,14 @@ PHONE = re.compile(r"(?<![\d-])(?:\+?1[ .-]?)?\(?\d{3}\)?[ .-]\d{3}[ .-]\d{4}(?!
 ROW = re.compile(r"^\s*(?:[-*\u2022]|\d{1,2}[.)]|\(?\d{1,3}\)?\s*x?\s(?=[A-Za-z]))\s*\S|\b(?:19[5-9]\d|20[0-4]\d)\b.*[A-Za-z]{3}|[A-Za-z]{3}.*\b(?:19[5-9]\d|20[0-4]\d)\b")
 YEAR = re.compile(r"\b(?:19[5-9]\d|20[0-4]\d)\b")
 MACHINE = re.compile(r"press|lathe|mill|laser|brake|saw|grind|robot|convey|mixer|oven|fill|pack|wrap|palletiz|extru|mold|compress|boiler|chiller|tank|pump|weld|shear|punch|router|cnc|edm|crane|forklift|line\b|machine|cutter|dryer|furnace|generator|kiln|sealer|labeler|slicer|freezer|tool", re.I)
+MODEL = re.compile(r"\b(?!(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec|Suite|Box|Room|Building|Route|Hwy|By|On|In|Q)[a-z]*[ -]?\d)[A-Z][A-Za-z]{0,9}[ -]?\d{1,5}[A-Z]{0,3}\b(?<!\b(?:19|20)\d\d)|\b\d{2,4}/\d{2,4}\b|\b\d{2,4}[A-Z]{1,3}\b")
 
 
 def facts(said, to=""):
     """What a seller's reply already tells a buyer: lines that list machines, and the contact they gave. Only what was found."""
     lines = [y for x in said.splitlines() for y in (re.split(r"(?<=[a-z\d][.!?])\s+(?=[A-Z])", x) if len(re.findall(r"[.!?]\s+[A-Z]", x)) else [x])]
-    rows = [re.sub(r"^\s*(?:[-*\u2022]|\d{1,2}[.)])\s*", "", x).strip() for x in lines if ROW.search(x) and MACHINE.search(x) and len(x) < 200
-            and "?" not in x and not re.search(r"\bclos(?:e|es|ed|ing)\b|\bmust be out\b", x, re.I)]
+    rows = [re.sub(r"^\s*(?:[-*\u2022]|\d{1,2}[.)])\s*", "", x).strip() for x in lines if ROW.search(x) and (MACHINE.search(x) or YEAR.search(x) and MODEL.search(x) and len(x.split()) < 12) and len(x) < 200
+            and "?" not in x and not re.search(r"\bclos(?:e|es|ed|ing)\b|\bmust be out\b|\b(?:has|have|had) been\b|\b(?:was|were)\b|\bsince (?:19|20)\d\d|\bin business\b", x, re.I)]
     contact = [x for x in EMAIL.findall(said) if x.lower() != to.lower()] + PHONE.findall(said)
     out = {}
     if rows:
@@ -121,7 +122,7 @@ LISTING = [  # listing agents. Nothing here is an offer.
      "I'm not ready to name a price yet. Could you send recent photos, what you know about the repairs, and the nearby sales you'd look at? "
      "I'll use them to find out what a cash buyer would pay. I won't make an offer or sign anything until I know that, and I'll tell you either way."),
 ]
-RATE = re.compile(r"\d(?:\.\d+)?\s?%|\bpercent\b|\$\s?\d|\b(?:within|net|after) \d+ days\b|\bnet[- ]?\d+\b|\b(?:flat fee|commission|finder'?s fee|referral fee)\b", re.I)
+RATE = re.compile(r"\d(?:\.\d+)?\s?%|\bpercent\b|\$\s?\d|\b(?:within|net|after) \d+ days\b|\bnet[- ]?\d+\b|\bpoints\b|\ba (?:third|quarter|half|fifth|tenth) of\b|\bhalf of (?:the|our|what)\b|\b(?:once|when|after) (?:we|they)(?:'ve| have|'re| are)? (?:been |get )?paid\b|\b\d+ days\b|\b(?:flat fee|commission|finder'?s fee|referral fee)\b", re.I)
 
 
 def stated_terms(said):
