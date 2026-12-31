@@ -6,7 +6,7 @@ Keeping the item means a changed contact or a removed lead can't restart or hide
 """
 import datetime as dt
 import re
-from collections import defaultdict
+from collections import Counter, defaultdict
 from urllib.parse import urlparse
 
 from . import drafts, fees, money, seller as sellers, value, wanted, wants
@@ -26,6 +26,8 @@ FOLLOW_UP_DAYS = 7       # one follow-up, then stop
 UNCONFIRMED = 3          # leads a buyer may leave unanswered before it gets no more
 CHECK_IN_DAYS = 5        # between two questions to one buyer or seller about how a lead is going
 NAMES_MAX = 4            # buyers a seller is asked to consider at once. More would read as a mailing list
+SILENT_DAYS = 14         # after an introduction with no answer, the next buyer may be named too
+LEADS_A_DAY = 2          # new leads one buyer gets in a day, so each is read
 NAMES_ROUNDS = 3         # times a seller is asked to approve buyers, at least a week apart
 NAMES_DAYS = 3           # a seller who agreed is waited on for less time, because buyers can't be told until it answers
 COUNTED = {"buyer_terms", "plant_email", "follow_up", "lane_email"}
@@ -101,6 +103,12 @@ class Blocklist:
 def locked(item, state):
     """True while the item waits for another one to be agreed. The page unlocks it by the same rule."""
     return bool(item.get("after")) and state.get(item["after"], {}).get("status") not in ("agreed", "won")
+
+
+def _dropped(intro, today):
+    """Is this introduction going nowhere? The buyer passed, said no, never got it, or stayed silent."""
+    sent = day(intro.get("sent_on"))
+    return intro.get("outcome") == "passed" or intro.get("status") in ("opted_out", "bounced") or intro.get("status") == "sent" and bool(sent) and (today - sent).days >= SILENT_DAYS
 
 
 def due(s, today, wait=FOLLOW_UP_DAYS):
@@ -268,7 +276,7 @@ def build(plants, payers, state, suppressed, today, lane_items=()):
                 started = {p["id"] for p in open_to if intro(p) in acted or f"register-{p['id']}-{key}" in acted}
                 new = [p for p in open_to if p["id"] not in started and not any(p["id"] in v["item"].get("buyers", []) for v in asked)]
                 named = {b for v in asked for b in v["item"].get("buyers", [])} | started
-                live = {b for b in named if choice.get(b) != "no" and acted.get(f"lead-{b}-{key}", {}).get("outcome") != "passed"}
+                live = {b for b in named if choice.get(b) != "no" and not _dropped(acted.get(f"lead-{b}-{key}", {}), today)}
                 new = value.best_first(new, s.get("equipment") or "", group, {p["id"]: state.get("terms-" + p["id"], {}).get("terms") or "" for p in new})
                 new, later = new[:max(NAMES_MAX - len(live), 0)], new[max(NAMES_MAX - len(live), 0):]
                 held += [{"id": intro(p), "title": f"Introduce {item['title']} to {p['name']}", "reason": f"{NAMES_MAX} better placed buyers go first. It takes the place of one that drops out"} for p in later]
@@ -399,6 +407,14 @@ def build(plants, payers, state, suppressed, today, lane_items=()):
             held.append({"id": i["id"], "title": i["title"], "reason": "one check-in at a time: another goes to this address first" if asked_on[to] == today else f"one check-in at a time: another went out on {asked_on[to]}"})
         else:
             asked_on[to] = today
+
+    given = Counter((v.get("item") or {}).get("to", "").lower() for k, v in acted.items() if k.startswith(("lead-", "register-")) and day(v.get("sent_on")) == today)
+    for i in sorted((i for i in items if i["id"].startswith(("lead-", "register-")) and i["to"]), key=lambda i: (-i["score"], i["id"])):
+        if given[i["to"].lower()] >= LEADS_A_DAY:
+            items.remove(i)
+            held.append({"id": i["id"], "title": i["title"], "reason": f"this buyer already gets {LEADS_A_DAY} new leads today, so this one follows tomorrow"})
+        else:
+            given[i["to"].lower()] += 1
 
     # Other lanes arrive as finished drafts. One company is contacted by one lane only.
     known = {i["to"].lower() for i in items if i["to"]} | {v["item"].get("to", "").lower() for v in acted.values() if v.get("item")} - {""}

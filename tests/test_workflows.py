@@ -1011,3 +1011,30 @@ def test_a_seller_hears_of_the_four_best_paying_buyers_first(leads):
     state[ask["id"]] = {"status": "agreed", "sent_on": "2026-01-01", "answered_on": "2026-01-02", "buyer_choices": {"b5": "no"}, "item": ask}
     rows, _ = build(plants, buyers, state, set(), TODAY)
     assert next(i for i in rows if i["id"].startswith("names-2-"))["buyers"] == ["b1"]  # one said no, so one takes its place
+
+
+def test_a_buyer_gets_two_new_leads_a_day_and_a_silent_one_gives_up_its_place(leads):
+    import datetime as dt
+    plants, payers = leads
+    base = next(p for p in payers if p["tier"] == "fee_published" and not p["rules"])
+    buyers = [{**base, "id": f"b{n}", "name": f"Buyer {n}", "email": f"b@buyer{n}.example", "contact_url": f"https://buyer{n}.example", "source_url": f"https://buyer{n}.example", "buys": {"general"}, "rules": {}} for n in range(5)]
+    terms = {"terms-" + b["id"]: {"status": "agreed", "terms": f"We pay {9 - n}% of the purchase price.", "item": {"id": "terms-" + b["id"], "kind": "buyer_terms", "to": b["email"], "title": b["name"], "companies": [b["name"]]}} for n, b in enumerate(buyers)}
+    rows, _ = build(plants, buyers, {}, set(), TODAY)
+    sellers = [i for i in rows if i["kind"] == "plant_email"][:3]
+    assert len(sellers) == 3
+    state = dict(terms)
+    for i in sellers:
+        state[i["id"]] = {"status": "agreed", "sent_on": "2026-01-01", "equipment": "- press", "contact": "Al, al@x.example", "said": "Yes", "item": i}
+        state[f"names-1-{i['id']}"] = {"status": "agreed", "sent_on": "2026-01-02", "answered_on": "2026-01-03", "item": {"id": f"names-1-{i['id']}", "kind": "plant_email", "to": i["to"], "parent": i["id"], "buyers": ["b0"], "companies": i["companies"], "plants": i["plants"]}}
+    rows, held = build(plants, buyers[:1], state, set(), TODAY)
+    assert sum(i["id"].startswith("lead-b0-") for i in rows) == 2
+    assert sum("follows tomorrow" in h["reason"] for h in held) == 1
+
+    key = sellers[0]["id"]
+    state = {**terms, key: state[key], f"names-1-{key}": state[f"names-1-{key}"]}
+    state[f"names-1-{key}"]["item"]["buyers"] = ["b0", "b1", "b2", "b3"]
+    for b in ("b0", "b1", "b2", "b3"):
+        state[f"lead-{b}-{key}"] = {"status": "sent", "sent_on": str(TODAY - dt.timedelta(days=5)), "item": {"id": f"lead-{b}-{key}", "title": "x", "source": "", "phone": "", "kind": "introduction", "to": f"b@buyer{b[1]}.example", "payer": b, "parent": key, "companies": sellers[0]["companies"], "plants": sellers[0]["plants"]}}
+    assert not [i for i in build(plants, buyers, state, set(), TODAY)[0] if i["id"].startswith("names-")]
+    state[f"lead-b2-{key}"]["sent_on"] = str(TODAY - dt.timedelta(days=15))
+    assert [i["buyers"] for i in build(plants, buyers, state, set(), TODAY)[0] if i["id"].startswith("names-2-")] == [["b4"]]
