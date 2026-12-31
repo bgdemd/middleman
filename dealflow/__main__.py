@@ -121,6 +121,11 @@ def send_list(a):
         # A company that answered an hour ago must not get "I wrote last week and heard nothing".
         items = [i for i in items if i["kind"] != "follow_up"]
         print("Follow-ups are left out: replies haven't been read in the last 2 hours. Run inbox first")
+    log = ROOT / "data" / "auction_checks.json"
+    wait = auctions.unchecked(items, json.loads(log.read_text()) if log.exists() else {}, a.today)
+    if wait:
+        items = [i for i in items if i["id"] not in wait]
+        print(f"{len(wait)} factory emails wait for an auction check. Run auctions, and look at what it finds")
     board = json.loads((out / "board.json").read_text())
     if board["built_on"] != str(a.today):
         sys.exit("The queue wasn't built today. Run import-state and run first.")
