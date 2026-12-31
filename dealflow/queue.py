@@ -182,7 +182,9 @@ def build(plants, payers, state, suppressed, today, lane_items=()):
         place = {"state": item["state"]} if item.get("state") else {}
         if s["status"] == "sent" and item["kind"] == "plant_email" and s.get("sent_on"):
             sent = dt.date.fromisoformat(s["sent_on"])
-            if due(s, today):
+            rows = [index[p] for p in item["plants"] if p in index]
+            over = rows and all(x.get("hold") for x in rows)  # sold or auctioned since we wrote
+            if due(s, today) and not over:
                 subject, body = drafts.follow_up(item["subject"], f"{sent:%B} {sent.day}")
                 add("follow_up", "followup-" + key, f"Follow up: {item['title']}", item["to"], item["phone"], item["score"] + 5,
                     [f"No reply logged since {sent}", "Last message to this company"], subject, body, item["source"], **common, **place)
