@@ -42,7 +42,9 @@ Top unfinished item first. One finished item per hourly run.
 - [x] A seller who already sent a list is asked only for what is missing
 - [x] `deals`: open deals that are stuck, and why
 - [x] Show `deals` warnings on Finder desk
-- [ ] Send a new lead first to buyers whose earlier reasons for passing don't apply
+- [x] A buyer who passed on similar machinery comes after the others, with its reason shown
+- [x] One first email per email domain, across plants, brands and lanes
+- [x] `duplicates` and `sources`
 - [x] Contact finder and lead finder; found links stay listed until dealt with
 - [x] Tests on GitHub after every push
 - [x] Read replies, bounces and unclear sends in one step (`inbox`), always before follow-ups

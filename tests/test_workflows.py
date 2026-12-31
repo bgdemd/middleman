@@ -3,6 +3,7 @@ import datetime as dt
 
 import pytest
 
+from dealflow.data import usable_email
 from dealflow.outbox import outbox
 from dealflow.queue import build
 from test_dealflow import TODAY, ids, leads  # noqa: F401  (leads is a fixture)
@@ -178,3 +179,42 @@ def test_board_carries_the_warnings(tmp_path):
     assert r.returncode == 0, r.stderr
     title, lines = json.loads((tmp_path / "out" / "board.json").read_text())["warnings"][0]
     assert title == "Plant X" and "nobody has answered" in lines[0]
+
+
+def test_one_first_email_per_domain(leads):
+    plants, payers = leads
+    a, b = [p for p in plants if p["email"] and p["verified"] == "page_read" and usable_email(p)][:2]
+    a, b = {**a, "email": "one@owner.example"}, {**b, "email": "two@owner.example"}
+    live, held = build([a, b], payers, {}, [], TODAY)
+    mails = [i for i in live if i["kind"] == "plant_email"]
+    assert len(mails) == 1 and any("owner.example" in h["reason"] for h in held)
+    state = {mails[0]["id"]: {"status": "sent", "sent_on": str(TODAY), "item": mails[0]}}
+    assert not [i for i in build([a, b], payers, state, [], TODAY)[0] if i["kind"] == "plant_email"]
+    state[mails[0]["id"]]["status"] = "bounced"  # a dead address doesn't block a working one
+    assert [i for i in build([a, b], payers, state, [], TODAY)[0] if i["kind"] == "plant_email"]
+
+
+def test_duplicates_and_sources(leads):
+    from dealflow import quality
+    p = {**leads[0][0], "company": "Acme Foods Inc", "city": "Troy", "state": "OH", "email": "a@acme.example", "employees": 120}
+    twin, brand, site = {**p, "id": "b", "company": "ACME Foods"}, {**p, "id": "c", "company": "Zeta Snacks", "city": "Erie"}, {**p, "id": "d", "city": "Akron"}
+    found = {(x, y) for x, y, _ in quality.duplicates([p, twin, brand, site])}
+    assert (p["id"], "b") in found and (p["id"], "c") in found and (p["id"], "d") not in found
+    state = {"k": {"status": "agreed", "sent_on": "2026-12-01", "item": {"kind": "plant_email", "plants": ["b"]}}}
+    r = quality.breakdown([p, twin], state, quality.size)["100 to 249 jobs"]
+    assert (r["leads"], r["written to"], r["agreed"]) == (2, 1, 1)
+
+
+def test_buyer_that_passed_on_similar_machinery_comes_last(leads):
+    from dealflow.match import buyers_for
+    plants, payers = leads
+    plant = next(p for p in plants if len([b for b in buyers_for(p, payers) if not b["rules"].get("exclusive")]) > 1)
+    a, b = [x for x in buyers_for(plant, payers) if not x["rules"].get("exclusive")][:2]
+    seller = {"id": "plant-x", "kind": "plant_email", "title": "X", "to": "a@x.example", "phone": "", "source": "https://x.example", "score": 1, "plants": [plant["id"]], "companies": [plant["company"]], "subject": "S"}
+    old = {"kind": "introduction", "title": "Old", "to": a["email"], "phone": "", "source": "https://x.example", "plants": ["old"], "companies": ["Old Co"], "payer": a["id"], "machinery": sorted(plant["machinery"])}
+    state = {"plant-x": {"status": "agreed", "sent_on": "2026-12-01", "equipment": "- 2015 Haas VF-2SS", "item": seller},
+             **{"terms-" + x["id"]: {"status": "agreed", "item": {"kind": "buyer_terms", "to": x["email"], "companies": [x["name"]], "title": x["name"]}} for x in (a, b)},
+             "status-1-lead-old": {"status": "replied", "sent_on": "2026-12-01", "outcome": "passed", "outcome_words": "Too old for us.", "item": old}}
+    offers = {i["payer"]: i for i in build(plants, payers, state, [], TODAY)[0] if i["kind"].startswith("introduction")}
+    assert any("Too old for us." in w for w in offers[a["id"]]["why"]) and not any("Too old" in w for w in offers[b["id"]]["why"])
+    assert offers[a["id"]]["score"] <= offers[b["id"]]["score"]

@@ -8,13 +8,13 @@ from email.utils import parseaddr
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from . import answers, attachments, auctions, contacts, fees, health, inbox, leads, listings, money, names, paperwork, reader, spam, terms, warnlists
+from . import answers, attachments, auctions, contacts, fees, health, inbox, leads, listings, money, names, paperwork, quality, reader, spam, terms, warnlists
 from .data import load
 from .history import history
 from .lanes import load_lanes
 from .match import usable
 from .outbox import outbox
-from .queue import build
+from .queue import SHARED_MAIL, build, host
 from .replies import back_on, report, results, sort_reply
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -389,6 +389,9 @@ def main():
     wl.add_argument("--limit", type=int, default=200)
     kn = sub.add_parser("known", help="is this company already in the system under another spelling?")
     kn.add_argument("names", nargs="+")
+    sub.add_parser("duplicates", help="leads that look like the same company twice")
+    so = sub.add_parser("sources", help="which sources and kinds of plant give leads that can be reached, answer and agree")
+    so.add_argument("--state", default=ROOT / "data" / "state.json")
     de = sub.add_parser("deals", help="open deals that are stuck, and why")
     de.add_argument("--state", default=ROOT / "data" / "state.json")
     mo = sub.add_parser("money", help="fees owed, overdue and paid, and each buyer's record")
@@ -446,6 +449,24 @@ def main():
         for n in a.names:
             near = names.maybe(n, have)
             print(f"{n}: {'; '.join(names.known(n, have)) or ('check, it may be ' + '; '.join(near) if near else 'new')}")
+        return 0
+    if a.cmd == "duplicates":
+        found = quality.duplicates(load(ROOT / "data")[0], SHARED_MAIL)
+        print("\n".join(f"{x} and {y}: {why}" for x, y, why in found) or "No likely duplicates")
+        return 0
+    if a.cmd == "sources":
+        plants = load(ROOT / "data")[0]
+        state = json.loads(Path(a.state).read_text()) if Path(a.state).exists() else {}
+        for title, group in (("By source", lambda p: host(p["source_url"])), ("By event", lambda p: p["event"]), ("By size", quality.size)):
+            print(title)
+            rows = quality.breakdown(plants, state, group)
+            single = [n for n, r in rows.items() if r["leads"] == 1 and not r["answered"]] if title == "By source" else []
+            for name, r in rows.items():
+                if name in single:
+                    continue
+                print(f"  {name}: " + ", ".join(f"{v} {k}" for k, v in r.items() if v))
+            if single:
+                print(f"  {len(single)} more sources gave one lead each and no answer yet")
         return 0
     if a.cmd == "deals":
         if not Path(a.state).exists():

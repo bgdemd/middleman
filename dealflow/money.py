@@ -73,6 +73,12 @@ def summary(state, today):
     return "\n".join(out)
 
 
+def passes(state, payer):
+    """[(machinery, their reason)] for the leads this buyer passed on."""
+    return [(set(s["item"].get("machinery") or []), s["outcome_words"]) for s in state.values()
+            if (s.get("item") or {}).get("payer") == payer and s.get("outcome") == "passed" and s.get("outcome_words")]
+
+
 def record(state, payer):
     """How fast a buyer answers, and what it said about leads it passed on, in its own words."""
     mine = {k: s for k, s in state.items() if (s.get("item") or {}).get("payer") == payer}
