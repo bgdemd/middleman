@@ -44,6 +44,8 @@ def test_referral_gets_its_own_first_email(leads):
         assert "referred" not in draft_answer(text, first, f"bob@{domain}")
     for text in (f"I do not handle this, please reach out to Ann at ann@{domain}.", f"ann@{domain} handles this now"):
         assert draft_answer(text, first, f"bob@{domain}")["referred"] == f"ann@{domain}"
+    passed_on = draft_answer(f"I have forwarded this to our plant manager, ann@{domain}.", first, f"bob@{domain}")
+    assert passed_on["topics"] == ["forwarded"] and "referred" not in passed_on  # Ann will answer, so nobody writes to her
     state = {first["id"]: {"status": "replied", "sent_on": "2026-12-21", "referred": a["referred"], "item": first}}
     items = ids(build(*leads, state, [], TODAY)[0])
     ref = items["ref-" + first["id"]]

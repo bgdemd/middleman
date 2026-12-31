@@ -805,3 +805,30 @@ def test_short_company_names_are_pointed_out():
     from dealflow import names
     have = {"Milgard Windows and Doors", "Acme Press Inc", "General Mills"}
     assert names.maybe("Milgard", have) == ["Milgard Windows and Doors"] and not names.maybe("General Motors", have) and not names.maybe("Acme Press", have)
+
+
+def test_old_property_listings_are_checked_again():
+    items = [i for i in load_lanes(LIVE / "lanes")[0] if i.get("seen_on") and not i.get("hold")]
+    assert items
+    day = dt.date.fromisoformat(items[0]["seen_on"])
+    held = lambda later: [h for h in build([], [], {}, [], day + dt.timedelta(later), items)[1] if "listing last seen" in h["reason"]]
+    assert not held(10) and len(held(11)) == len(items)
+
+
+def test_listing_status_needs_a_clear_line():
+    from dealflow.listings import status
+    assert status("Status\nACTIVE\nNice home. Sold as-is.") == "live" and status("Home\nStatus: Sold\n") == "gone"
+    assert status("Being sold as is, active neighborhood") == "unclear" and status("Active\nSimilar homes\nPending") == "unclear"
+
+
+def test_inbox_check_remembers_what_it_confirmed(tmp_path, monkeypatch, capsys):
+    from argparse import Namespace
+    from dealflow import __main__ as cli
+    (tmp_path / "data").mkdir()
+    monkeypatch.setattr(cli, "ROOT", tmp_path)
+    monkeypatch.setattr(cli, "load", lambda d: ([{"company": c, "email": f"info@{c}.com", "contact_url": f"https://{c}.com"} for c in ("a", "b")], [], []))
+    read = []
+    monkeypatch.setattr(cli.reader, "read", lambda u: read.append(u) or "Write to Info@A.com")
+    assert cli.check_inboxes(Namespace(today=TODAY, limit=9)) == 1 and "LOOK b" in capsys.readouterr().out
+    cli.check_inboxes(Namespace(today=TODAY, limit=9))
+    assert read == ["https://a.com", "https://b.com", "https://b.com"]

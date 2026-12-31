@@ -1,7 +1,7 @@
 """Warnings on open deals, like Gong's deal monitor: what is stuck, and the one thing that would move it."""
 import datetime as dt
 
-from .answers import missing
+from .answers import CLOSED, missing
 from .data import day
 
 UNANSWERED, STALLED, CLOSING_SOON, ONE_BUYER = 2, 14, 21, 14
@@ -30,6 +30,8 @@ def warnings(state, plants, today):
         quiet = _since(s, today, "moved_on", "answered_on", "sent_on")
         if day(s.get("later_until")) and day(s["later_until"]) > today:
             continue  # they asked for time
+        if s.get("answered_on") and CLOSED & set(s.get("topics") or []):
+            continue  # finished, or with a colleague who will answer
         if status == "replied" and not s.get("answered_on") and (quiet or 0) >= UNANSWERED:
             found.append(f"They wrote {quiet} days ago and nobody has answered. " + ("The prepared answer is on Finder desk." if s.get("answer") else "It needs an answer written by hand."))
         elif quiet is not None and quiet >= STALLED and not (key.startswith("lead-") or key.startswith("terms-") and status == "agreed"):

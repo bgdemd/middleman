@@ -94,3 +94,25 @@ def test_turn_never_skips_a_step(tmp_path, capsys):
     assert "apply the changes" in ask()
     inbox.mark(state, now)
     assert "to send" in ask()
+
+
+def test_help_desk_replies_are_not_answers():
+    for body in ("This inbox is not monitored. Do not reply.", "Thanks. Your ticket #123 has been created.", "We received your message and will respond within 2 business days."):
+        assert sort_reply("info@acme.com", "Re: Equipment", body) == "auto", body
+        assert go(row(), msg(body))[0] == {"p": {"seen": ["m1"]}}
+    for body in ("Thank you for contacting us. We would like to sell two presses.", "We received your message. Are you a buyer? We will respond within 2 days"):
+        assert sort_reply("info@acme.com", "Re: Equipment", body) == "person", body
+
+
+def test_common_questions_have_an_answer():
+    def topics(body, kind="plant_email"):
+        s = row()
+        s["item"]["kind"] = kind
+        got = go(s, msg(body))[0]["p"]
+        return got["topics"], got["answer"]
+    assert topics("Is this a scam?")[0] == ["who"] and "independent finder" in topics("Who are you?")[1]
+    assert topics("Can you come see it next week?")[0] == ["visit"] and topics("What companies do you work with?")[0] == ["buyers"]
+    assert "yes" in topics("We would like to sell two presses.")[0]
+    for body, kind in (("The equipment is moving to our Ohio plant.", "plant_email"), ("I forwarded this to our plant manager.", "plant_email"), ("We don't pay finder's fees.", "buyer_terms")):
+        assert "could you send me" not in topics(body, kind)[1] and topics(body, kind)[1]
+    assert topics("We would want $200k for the lot, can you do that?")[1] == ""

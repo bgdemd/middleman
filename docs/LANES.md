@@ -35,6 +35,7 @@ Save to `/mnt/project-files/<your folder>/lane.json`, then message the equipment
 - `payout` what one deal could pay the user and what that needs, in plain words. If the pay isn't published, start with "Unknown". Label estimates and assumptions.
 - `low` true if one deal can't plausibly reach $5,000. It then sits in a closed section at the bottom and is never sent unless ticked.
 - `hold` (optional) a reason to keep the item off the page.
+- `seen_on` (optional, for listings) the day the listing was last open. After 10 days it is held until someone opens it again and updates this.
 - `role` `payer` if they would pay Brock, `source` if they have the lead, goods or customer.
 - `score` 0 to 100. `topic` finishes the sentence "I wrote on January 5 about ...".
 - `after` (optional) the `key` of another item in your file. This item stays locked on the page until that one is marked agreed, then unlocks at once.
