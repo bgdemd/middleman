@@ -876,3 +876,36 @@ def test_asking_to_send_the_email_elsewhere_is_no_opt_out():
     for said in ("Please send your email to purchasing@king.example", "Please resend your email to our plant manager"):
         assert sort_reply("a@king.example", "Re: x", said) == "person"
     assert sort_reply("a@king.example", "Re: x", "Please end your emails") == "no"
+
+
+INTRO = {"id": "lead-k-plant-x", "kind": "introduction", "to": "jo@king.example", "title": "Introduce Acme to King", "companies": ["Acme"], "payer": "k"}
+OTHER = {"id": "b2b-x", "kind": "lane_email", "lane": "B2B sales", "to": "jo@king.example", "title": "P", "companies": ["P"], "source": "https://x.example"}
+
+
+@pytest.mark.parametrize("item,said,topic,words", [
+    (INTRO, "Confirmed, this lead is new to us and credited to you.", "credited", "Thank you for confirming"),
+    (INTRO, "Got it, thanks. We'll reach out to them today.", "received", "confirm in one line"),
+    (INTRO, "We were already in talks with Acme since November.", "known", "the date you first had contact"),
+    (INTRO, "We don't owe a fee on this one, we found it ourselves.", "disputed", ""),
+    (INTRO, "Can you send serial numbers and photos?", "ask the seller", "ask them directly"),
+    (INTRO, "They aren't answering our emails.", "no contact", "write to the seller"),
+    (INTRO, "We made them an offer of $80,000.", "in talks", "When it closes"),
+    (INTRO, "The deal fell through.", "passed", "better leads"),
+    ({**OTHER, "role": "payer"}, "Do you have an audience or website?", "audience", "one at a time"),
+    ({**OTHER, "role": "payer"}, "Our program is closed at the moment.", "closed", "leave it there"),
+    ({**OTHER, "role": "payer"}, "We pay 10% of the first year contract.", "fee terms", "When you pay it"),
+    ({**OTHER, "role": "source"}, "Yes, we'd be open to an introduction.", "yes", "name and work email"),
+    ({**OTHER, "role": "source"}, "How much does it cost?", "cost", "You pay me nothing"),
+    ({**OTHER, "role": "source"}, "We already have someone for that.", "handled", "leave it there"),
+])
+def test_introductions_and_other_lanes_get_answers(item, said, topic, words):
+    from dealflow.answers import draft_answer
+    got = draft_answer(said, item, "jo@king.example", TODAY)
+    assert topic in got["topics"] and (words in got["answer"] if words else not got["answer"]), got
+
+
+def test_a_buyer_asked_to_register_a_lead_is_not_sent_to_an_unnamed_seller():
+    from dealflow.answers import draft_answer, nudges
+    assert not draft_answer("Can you send photos?", {**INTRO, "id": "register-k-plant-x"}, "jo@king.example", TODAY)["answer"]
+    quiet = nudges({"lead-k-plant-x": {"status": "replied", "answered_on": "2026-12-20", "topics": ["received"], "item": INTRO}}, dt.date(2026, 12, 31))
+    assert "credited to me" in quiet["lead-k-plant-x"]["answer"]

@@ -82,6 +82,7 @@ Top unfinished item first. One finished item per hourly run.
 - [x] Dealers a seller already talks to are left out, and what it said about leases, loans and photos reaches the buyer
 - [x] The seller is asked how an introduction went too, and a sale the buyer didn't report prepares a claim for the fee
 - [x] Prepared answers for everyday replies: of 79 test replies written for the purpose, 53 had no answer before and 3 have none now (a few more get a note that says why the person should answer). Real replies will differ, so add each one that has no answer to `SELLER_REPLIES` or `BUYER_REPLIES` in tests/test_workflows.py
+- [x] Prepared answers for buyers who react to an introduction (credit, "we know them", offers, questions for the seller) and for the other lanes
 - [x] `export`: everyone written to, as a CSV for another CRM
 - [x] Contact finder and lead finder; found links stay listed until dealt with
 - [x] Contact finder also covers plants with only a web form: four companies moved from by-hand to automatic

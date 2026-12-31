@@ -753,7 +753,7 @@ def test_buyer_terms_are_kept_in_their_words(leads):
     partner = {"kind": "lane_email", "role": "payer", "lane": "Equipment financing"}
     assert draft_answer("Sounds good. Do you have any clients in mind?", partner)["topics"] == ["leads"]
     assert not draft_answer("Can we set up a call?", {**partner, "lane": "Real estate wholesaling"})["answer"]
-    assert not draft_answer("Can we set up a call?", {**partner, "role": "source"})["answer"]
+    assert "questions in my first email" not in draft_answer("Can we set up a call?", {**partner, "role": "source"})["answer"]  # the other side has its own answers
 
 
 def test_molding_machines_use_the_low_published_price():

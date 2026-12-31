@@ -112,7 +112,7 @@ SELLER = [  # (topic, what to look for, paragraph)
     ("call", r"\bcall (?:me|us|you|our office|the office|my (?:cell|office))\b|give (?:me|us) a (?:call|ring)|phone call|\bzoom\b|\bteams meeting\b|(?:hop|jump|get) on a|(?:schedule|set up) a (?:call|meeting)|available to (?:talk|speak)|your (?:phone )?number",
      "I keep everything in email, so we both have a clear written record. Send whatever is easiest and I'll answer here."),
 ]
-CLOSED = {"handled", "forwarded", "no fee", "not closing", "phone only", "no fit"}
+CLOSED = {"handled", "forwarded", "no fee", "not closing", "phone only", "no fit", "closed", "companies only"}
 WRONG = re.compile(r"(?:not|n't) (?:be )?(?:the )?(?:right|correct|best) (?:person|contact|department)|wrong (?:person|department|address)|don't handle", re.I)
 YES = re.compile(r"(?<!not )\binterested\b|(?<!not )(?<!make )(?<!n't )\bsure\b|\b(?:yes|sounds good|please (?:do(?! not|n't)|send|share|go ahead)|tell me more|more info|we (?:do |will |may |might )?(?:have(?! (?:\w+ )?(?:sold|nothing|no\b|a buyer|an? (?:auction|liquidat|broker|dealer)))|be selling|sell)|(?:like|want|looking|need|planning) to sell|(?:would|'d|might|could) consider|i(?:'m| am) the (?:right )?(?:person|contact)|i handle|i can help|i own the (?:company|business|shop|plant)|(?:everything|it all|all of it) (?:has|needs) to go|go ahead|what (?:info\w* )?do you need)\b", re.I)
 
@@ -239,9 +239,39 @@ def _pattern(table, topic):
     return next(pattern for name, pattern, _ in table if name == topic)
 
 
+BY_SELLER = "The seller agreed to hear from you and knows the machines best, so please ask them directly, at the contact in my introduction. If they don't answer within a few days, tell me and I'll write to them."
+DEAL = [  # a buyer's reaction to an introduction. The first that fits decides
+    ("disputed", r"(?:don't|do not|won't|will not|not going to) (?:owe|pay)\b[^.\n]{0,40}|\bfound (?:it|them|this) (?:ourselves|on our own)|\bnot (?:be )?(?:paying|owed|credited|eligible)\b", ""),
+    ("known", r"already (?:know|knew|aware|had|have|in (?:touch|talks|contact|discussions?)|spoke|talking|working with)|\b(?:knew|know) (?:about )?(?:them|this|it) (?:already|before)|in (?:touch|talks|contact) with (?:them|\w+) (?:since|before)",
+     "Thanks for telling me. So we both have a clear record, could you send the date you first had contact with them about this equipment? If you were already in talks, I'll drop my claim on this one."),
+    ("credited", r"(?<!not )(?<!n't )\b(?:credit(?:ed)? (?:to|goes to) you|you(?:'re| are| will be|'ll be| have been)? (?:\w+ )?credit(?:ed)?|lead is (?:new|yours|registered|accepted)|(?:is |it's )?new to us|registered (?:it|this|the lead|to you|under your)|we (?:accept|confirm) (?:the|this|your) lead)\b|^\W*confirmed\b",
+     "Thank you for confirming. I'll check in with you in a few weeks. If you buy before then, please send me the date and the amount the fee is based on."),
+    ("no contact", r"(?:not|n't|no|never)\b[^.\n]{0,30}\b(?:answer\w*|respon\w*|repl\w+|call\w* back|returned|reach(?:ed)?|heard (?:back|from))\b[^.\n]{0,40}|\bno (?:answer|response|reply)\b",
+     "Thank you for telling me. I'll write to the seller and ask them to get in touch with you."),
+    ("relay", r"\b(?:ask|tell|see if) (?:them|the seller|him|her)\b[^.\n]{0,30}\b(?:if|whether|take|accept|that)\b", "I leave price and terms to the two of you, so please put that to the seller directly. If they don't answer within a few days, tell me and I'll write to them."),
+    ("in talks", r"\b(?:made|sent|submitted|gave)\b[^.\n]{0,20}\b(?:offer|bid|quote|proposal)\b|\bnegotiat\w+|\b(?:visited|inspected|toured|site visit|inspection)\b|\bstill (?:in talks|talking|working on|waiting|discussing)\b|\bin (?:talks|discussions)\b",
+     "Thank you for the update. When it closes, please send me the date and the amount the fee is based on, and I'll send the invoice."),
+    ("ask the seller", r"\b(?:serials?|photos?|pictures?|asking price|specs?|hours|condition|under power|when (?:does|do|must|can|could)|still available|how much (?:do|are|does) they|what do they want|videos?|dimensions|voltage|tonnage|model numbers?)\b", BY_SELLER),
+    ("received", r"\b(?:got it|received|thanks|thank you|will (?:reach out|contact|call|be in touch)|(?:we|i)'ll (?:reach out|contact|call|get in touch))\b",
+     "Thank you. Could you also confirm in one line that this lead is new to you and is credited to me? Then we both have it in writing."),
+]
+SOURCE = [  # companies in the other lanes that we offer to introduce to a partner
+    ("handled", _pattern(SELLER, "handled") + r"|\b(?:happy|satisfied|locked in|under contract) (?:with|until|through)\b", "Thank you for letting me know. I'll leave it there. If that ever changes, you're welcome to reply to this email."),
+    ("forwarded", _pattern(SELLER, "forwarded"), "Thank you for passing it on. I'll wait to hear from them, and they can answer me here."),
+    ("cost", _pattern(SELLER, "cost") + r"|how much (?:does|is|would) (?:it|this|that)", "You pay me nothing. If you sign up with the company I introduce, it may pay me a fee. You can compare it with others and say no at any point."),
+    ("source", r"(?:how|where) did you (?:hear|get|find|know|learn)|who told you", "I found your company through public information: {source}"),
+    ("who", _pattern(SELLER, "who"), "I'm an independent finder, working on my own. I introduce companies to each other by email, and only after both say yes. I don't work for the company in my first email."),
+    ("private", _pattern(SELLER, "private"), "I share nothing until you say yes. After that I pass on only the name and work email you give me."),
+    ("call", SELLER[-1][1], "I keep everything in email, so we both have a clear written record. Send whatever is easiest and I'll answer here."),
+]
 PARTNER = [  # other lanes: companies that pay for introductions. Only what is true of every one of them.
     ("no fee", _pattern(BUYER, "no fee"), "Thank you for the clear answer. I only make introductions where a fee is agreed in writing first, so I'll leave it there. If that ever changes, just reply here."),
-    ("leads", _pattern(BUYER, "leads") + r"|do you have (?:someone|anyone|(?:a|any) (?:\w+ )?(?:clients?|leads?|sellers?|deals?|customers?|referrals?|companies|company|one)\b)|(?:client|deal|seller|customer)s? (?:in mind|ready|now|right now|today)|how many",
+    ("closed", r"\b(?:program|page|offer|it)\b[^.\n]{0,30}\b(?:closed|ended|discontinued|outdated|paused|retired)\b|no longer (?:offer|run|have|accept)\w*", "Thank you for telling me. I'll leave it there. If you open it again, just reply here."),
+    ("companies only", r"\bonly (?:work|partner|deal|accept|take)\b[^.\n]{0,30}\b(?:companies|businesses|agencies|registered|llcs?|corporations|customers|clients)\b", "Thank you for being clear about that. I'm an individual, so I'll leave it there. If that changes, just reply here."),
+    ("audience", r"\b(?:audience|website|following|followers|newsletter|social media|traffic|email list|client base|network)\b[^.\n]{0,30}\?", "I don't have an audience or a list. I look for companies that seem to need what you offer and write to them one at a time. Does that fit your program?"),
+    ("industry", r"\b(?:what|which) (?:kinds?|types?|sorts?|industr\w+|sectors?|verticals?)\b[^.\n]{0,50}\?", "I don't have contacts waiting. I'd look for the kind of company you want most, so could you tell me which ones those are, and which you can't take?"),
+    ("volume", r"how many (?:referrals|leads|clients|customers|introductions)\b[^.\n]{0,40}\?", "I can't promise a number. I'd rather send you a few that have agreed to talk than a list of names."),
+    ("leads", _pattern(BUYER, "leads") + r"|who (?:do|did|are) you (?:have in mind|thinking)|do you have (?:someone|anyone|(?:a|any) (?:\w+ )?(?:clients?|leads?|sellers?|deals?|customers?|referrals?|companies|company|one)\b)|(?:client|deal|seller|customer)s? (?:in mind|ready|now|right now|today)",
      "I don't have anyone ready to introduce today. I wanted your terms in writing first, so I can tell people accurately who you are and that you may pay me. "
      "I'll only introduce someone after they say yes."),
     ("call", SELLER[-1][1], "I keep everything in email, so we both have a clear written record. Could you answer the questions in my first email here?"),
@@ -302,7 +332,7 @@ def ask_for_rest(said, to=""):
 
 
 SOLD = re.compile(r"\bwe (?:have |'ve )?(?:bought|purchased|acquired|closed)\b|\b(?:deal|purchase|sale) (?:has |is |was )?(?:closed|done|completed?|gone through)\b", re.I)
-PASSED = re.compile(r"\bpass(?:ed|ing)?\b|\b(?:too (?:old|far|small|big|expensive|high)|not a (?:good )?fit|couldn't agree|could not agree|didn't work out|did not work out|decided against|sold (?:it )?(?:to|elsewhere))\b", re.I)
+PASSED = re.compile(r"\bpass(?:ed|ing)?\b|\b(?:fell through|too (?:old|far|small|big|expensive|high)|not a (?:good )?fit|couldn't agree|could not agree|didn't work out|did not work out|decided against|sold (?:it )?(?:to|elsewhere))\b", re.I)
 
 
 def outcome(said):
@@ -421,6 +451,7 @@ def draft_answer(body, item, sender="", today=None, earlier=""):
         if found and "?" not in text and not HAND.search(text):
             out.update(topics=["sold"], answer=f"Hello,\n\nThank you for telling me, and I'm glad it moved. If anything else comes up for sale, you're welcome to reply here.\n\n{NAME}\n{ADDRESS}")
         return out
+    delivered = "for confirming your terms" in (item.get("body") or "")  # a list of leads sent to a partner that agreed
     if kind.startswith("introduction"):
         how, words = outcome(text)
         if how:
@@ -432,7 +463,8 @@ def draft_answer(body, item, sender="", today=None, earlier=""):
             out["note"] = "They passed on this one. Their reason is kept, so later leads can fit them better."
             out["answer"] = f"Hello,\n\nThank you for telling me. That helps me send you better leads. I'll be in touch when I have one that fits.\n\n{NAME}\n{ADDRESS}"
             return out
-    asks = re.sub(r"[^.!\n]+", lambda m: " " if HARMLESS.search(m[0]) else m[0], text) if seller else text
+    lane_source = kind.startswith("lane") and item.get("role") == "source" and item.get("lane") != "Real estate wholesaling"
+    asks = re.sub(r"[^.!\n]+", lambda m: " " if HARMLESS.search(m[0]) else m[0], text) if seller else re.sub(r"\b(?:of|on) (?:the |each |any |their )?(?:[\w'-]+ ){0,3}contract\b", " ", text, flags=re.I)  # "10% of the first year contract" is a rate
     if re.search(r"\bis (?:this|that|it) (?:an? )?(?:ai|bot|chatgpt|automated)\b|\bare you (?:an? )?(?:ai|bot|robot|chatgpt|real|human)\b|\breal (?:person|human)\b[^.\n]{0,15}\?", text, re.I):
         out["note"] = "They ask whether a person or a program wrote this. Answer it yourself, truthfully."
         return out
@@ -442,12 +474,52 @@ def draft_answer(body, item, sender="", today=None, earlier=""):
     if not re.search(r"\?", text) and re.search(r"\b(?:run|bring|take|discuss|check|talk) (?:this |it |that )?(?:by|up with|to|with|over with) (?:our|my|the)\b(?! (?:auction|dealer|list))|\b(?:need|get|await\w*|pending|wait\w* (?:for|on))\b[^.\n]{0,25}\bapproval\b|\b(?:he|she|they|owner|manager)(?:'s|'re| is| are) (?:out|away|off|traveling|on vacation)\b", text, re.I) and not HAND.search(asks) and not offers(text):
         out["note"] = "They are asking someone inside the company, so nothing needs answering yet."
         return out
+    registering = (item.get("id") or "").startswith("register-")  # the seller isn't named to them yet
+    if (kind.startswith("introduction") or delivered) and not registering and not re.search(r"\bw-?9\b|\bnda\b|\bsign", text, re.I):
+        if re.search(r"\bhow (?:do|should|would|can) (?:you|we|i)\b[^.\n]{0,20}\bpa(?:y|id)\b|\b(?:bank|ach|wire|routing|check payable|remit)\b|\binvoice\b|(?:will|'ll|going to) pay (?:you\b|your|the fee)", text, re.I):
+            out["note"] = "They want to pay, or ask how. Send the invoice from Finder desk, and give payment details only to an address on the buyer's own site."
+            return out
+        for topic, pattern, words in DEAL:
+            if re.search(pattern, text, re.I):
+                out["topics"] = [topic]
+                out["note"] = {"disputed": "They say no fee is due. Run `proof` with the company's name for the dated record, then answer it yourself.",
+                               "known": "They say they knew the seller already. Run `proof` with the company's name before you give up the claim.",
+                               "credited": "They seem to credit you with this lead. Check, then press Buyer credited me.",
+                               "no contact": "The seller isn't answering them. Write to the seller in your thread with them."}.get(topic, "")
+                if words:
+                    out["answer"] = "Hello,\n\n" + ("" if words.startswith("Thank") else "Thank you for getting back to me.\n\n") + words + f"\n\n{NAME}\n{ADDRESS}"
+                return out
+        out["note"] = "Nothing prepared fits what they wrote."
+        return out
     if HAND.search(asks) and not (seller and re.search(SELLER[0][1], text, re.I) and not papers(re.sub(r"\bbank\b", " ", said, flags=re.I))):
         asked = papers(said)
         out["note"] = ("They ask for " + " and ".join(asked) + ", so this one is yours to answer. " + " ".join(f"For {n}: {how}." for n, _, how in PAPERS if n in asked) if asked
                        else "They mention paperwork, a signature, or tax or bank details, so this one is yours to answer.")
         return out
     partner = kind.startswith("lane") and item.get("role") == "payer" and item.get("lane") != "Real estate wholesaling"
+    if lane_source:
+        for topic, pattern, words in SOURCE:
+            if re.search(pattern, text, re.I) and ("{source}" not in words or item.get("source")):
+                out["topics"].append(topic)
+                parts = [words.replace("{source}", item.get("source") or "")]
+                if topic in CLOSED:
+                    out["topics"] = [topic]
+                    out["answer"] = f"Hello,\n\n{parts[0]}\n\n{NAME}\n{ADDRESS}"
+                    return out
+                out["answer"] += ("\n\n" if out["answer"] else "") + parts[0]
+        when = later_on(body, today or dt.date.today()) if WAIT.search(text) else None
+        if when:
+            out["topics"].append("later")
+            out["later_until"] = str(when)
+            out["answer"] += ("\n\n" if out["answer"] else "") + f"That's fine, there is no rush on my side. I'll check back with you around {when:%B} {when.day}."
+        elif YES.search(SOFT.sub(" ", text)) or re.search(r"\bopen to\b|\bhappy to\b", text, re.I) and not mixed(text):
+            out["topics"].append("yes")
+            out["answer"] += ("\n\n" if out["answer"] else "") + "To introduce you, I need the name and work email of the right person, and your OK to share them. Please also answer any question in my first email. I'll share only that, and only with the company I named there."
+        if out["answer"]:
+            out["answer"] = f"Hello,\n\nThank you for getting back to me.\n\n{out['answer']}\n\n{NAME}\n{ADDRESS}"
+        else:
+            out["note"] = "Nothing prepared fits what they wrote."
+        return out
     if not seller and not kind.startswith("buyer") and not partner:
         if item.get("lane") == "Real estate wholesaling" and item.get("role") == "source":
             found = [(t, words) for t, pattern, words in LISTING if re.search(pattern, text, re.I)]
@@ -565,6 +637,8 @@ def draft_answer(body, item, sender="", today=None, earlier=""):
             out["note"] = "They want leads nobody else gets. That is your decision: it means one buyer per seller."
         if not out["note"] and re.search(r"(?:fill|complete|submit)\w*\b[^.?\n]{0,30}\b(?:form|application)\b", text, re.I):
             out["note"] = "They ask you to fill in a form, so this one is yours."
+        if not out["note"] and partner and re.search(r"\b(?:sign up|register|apply|enrol\w*|join)\b", text, re.I):
+            out["note"] = "They ask you to sign up. Read the fee, the payment date and how long a referral stays yours first, then do it yourself."
         if not out["note"] and re.search(r"\bi(?:'ll| will) (?:get back|respond|reply|check|be in touch|let you know)|let me check", text, re.I):
             out["note"] = "They will come back to you, so nothing needs answering yet."
         out["note"] = out["note"] or "Nothing prepared fits what they wrote."
@@ -594,6 +668,10 @@ def nudges(state, today):
             continue
         ask = ("Is an introduction to used-machinery buyers still useful to you? If so, a rough equipment list and the right contact are all I need."
                if kind.startswith("plant") else "Is this still something you'd like to do? If so, a short answer to my last message is enough to go ahead.")
+        if kind.startswith("introduction"):
+            out[key] = {"nudged": True, "answered_on": "", "note": f"They have been quiet for {quiet} days. This is the only reminder.",
+                        "answer": f"Hello,\n\nCould you tell me where the lead I introduced stands, and confirm that it is credited to me? One line is enough.\n\n{NAME}\n{ADDRESS}"}
+            continue
         out[key] = {"nudged": True, "answered_on": "", "note": f"They have been quiet for {quiet} days. This is the only reminder.",
                     "answer": f"Hello,\n\n{ask} If not, no reply is needed and I'll close this on my side.\n\n{NAME}\n{ADDRESS}"}
     return out
