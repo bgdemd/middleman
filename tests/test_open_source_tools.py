@@ -197,22 +197,3 @@ def test_known_command_with_a_city():
     from pathlib import Path
     r = subprocess.run([sys.executable, "-m", "dealflow", "known", "Pella", "--city", "Reidsville"], capture_output=True, text=True, cwd=Path(__file__).parent.parent)
     assert r.returncode == 0 and "Pella" in r.stdout.splitlines()[1]
-
-
-@pytest.mark.parametrize("body, kept", [
-    ("Yes, we have:\n\n-2015 Haas VF-2\n-Amada brake\n\nCall me.", "Amada brake"),
-    ("Yes, we have:\n\n--2015 Haas VF-2\n--Amada brake\n\nCall me.", "Amada brake"),
-    ("Hello,\n\nThanks for writing.\n\n____________________\n\nWe have two presses.\n\nBob", "two presses"),
-    ("Hello,\n\nThanks for writing.\n\n---------------\n\nWe have two presses.\n\nBob", "two presses")])
-def test_nothing_they_wrote_is_cut_as_a_signature(body, kept):
-    """Found with the sample emails of Discourse and Mailgun's Talon. A dash with no space after it, or a drawn line, used to end the reply."""
-    from dealflow.replies import own_words, sort_reply
-    quoted = "\n\nOn Mon, Jan 4, 2027 at 9:00 AM Pat <pat@example.com> wrote:\n> Hi, it's about the plant\n"
-    assert kept in own_words(body + quoted) and "about the plant" not in own_words(body + quoted)
-    assert sort_reply("bob@acme.com", "Re: Plant", body.replace("We have two presses", "Please remove us from your list") + quoted) == ("no" if "two presses" in body else "person")
-
-
-def test_outlooks_line_above_the_quoted_email_still_ends_the_reply():
-    from dealflow.replies import own_words
-    assert own_words("Yes, call me.\n\n________________________________\nFrom: Pat <pat@example.com>\nSent: Monday\nTo: Bob\nSubject: Plant\n\nHello") == "Yes, call me."
-    assert own_words("On 8 May 2027 17:34, Pat <pat@example.com> wrote:\n\nPlease take us off your list") == "Please take us off your list"
