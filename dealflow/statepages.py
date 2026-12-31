@@ -12,7 +12,7 @@ PAGE = "https://supplychain911.com/closures/{}"
 CODES = ("OH IN MI IL PA WI NC TX CA TN GA KY SC NY AL MO MN IA VA MA NJ CT WA AR MS KS OR FL MD NE LA OK CO AZ NH ME WV UT NV ID").split()
 ROW = re.compile(r"State filing Filed (\w{3} \d{1,2}, \d{4})/ (.*?)/ Plant closing(?:/ effective (\w{3} \d{1,2}, \d{4}))?")
 OTHER = re.compile(r"\b(?:logistics|distribut\w*|warehous\w*|transit|transport\w*|deliver\w*|freight|trucking|airlines?|air ?ways|ambul\w*|health\w*|hospital|medical center|clinic|care|mercy|nursing|"
-                   r"senior|retirement|hotel|resort|inn|casino|restaurants?|ale house|grill|chick-fil-a|cafe|kitchens? llc|staffing|housekeeping|janitorial|security|bank|acceptance|insurance|financial|"
+                   r"senior|retirement|hotel|resort|inn|casino|restaurants?|ale house|grill|taverna|oyster bar|chick-fil-a|cafe|kitchens? llc|food kitchen|air conditioning and heating|staffing|housekeeping|janitorial|security|bank|acceptance|insurance|financial|"
                    r"credit|school|university|college|children|stores?|markets?|t\.? ?j\.? ?maxx|tjx|old navy|dillard'?s|macy'?s|retail|outlet|tree service|event|consult\w*|"
                    r"software|solutions, inc|laborator\w*|rnd?c|republic national|l\.?l\.?p\.?)\b", re.I)
 
@@ -58,15 +58,16 @@ def find(day, companies, seen, plants=(), read=reader.read, states=None, least=4
             continue
         for name, town, jobs, filed, ends in rows(text):
             link = PAGE.format(code) + "#" + re.sub(r"[^a-z0-9]+", "-", f"{name} {town}".lower()).strip("-")
-            near = here.get(town.lower(), [])
+            at = lambda p: town.lower() in (f"{p['city']}, {p['state']}".lower(), p["state"].lower())  # some notices give only the state
+            near = [p for p in plants if at(p)] if "," not in town else here.get(town.lower(), [])
             if any(p["employees"] and p["employees"] == jobs for p in near) or link in had or OTHER.search(name) or 0 < jobs < least or (day - filed).days > age:
                 continue
             sure = set(names.known(name, companies))
             same = sure or set(names.maybe(name, companies))
             ours = [p for p in plants if p["company"] in same]
-            if same and (len({p["company"] for p in ours}) < len(same) or any(f"{p['city']}, {p['state']}".lower() == town.lower() for p in ours)):
+            if same and (len({p["company"] for p in ours}) < len(same) or any(map(at, ours))):
                 continue
             had.add(link)
             new.append(((f"{AGAIN}{ours[0]['company']}{'' if sure else ', or just a similar name'} ({ours[0]['city']}, {ours[0]['state']}): " if ours else "") + f"{name}, {town}: plant closing" + (f", {jobs} jobs" if jobs else "") + (f", {ends}" if ends else "")
-                        + (f" (already on file there: {'; '.join(p['company'] for p in near)})" if near else ""), link))
+                        + (f" (already on file there: {'; '.join(p['company'] for p in near)})" if near and "," in town else ""), link))
     return new, failed
