@@ -245,7 +245,7 @@ def test_auction_firms_wait_for_a_legal_check(leads):
 
 
 def test_past_closing_is_worded_as_past(leads):
-    live = ids(build(*leads, {}, [], TODAY)[0])
+    live = ids(build(*leads, {}, [], TODAY + dt.timedelta(days=14))[0])
     assert "were due to end in December" in live["plant-info-fromthegroundupsnacks-com"]["body"]
     assert "Pendleton, OR facilities" in live["plant-info-keystonerv-com"]["body"]
 
@@ -797,7 +797,7 @@ def test_lead_finder_drops_known_seen_and_old():
 
     def down(q, n):
         raise ValueError("limit")
-    assert len(ld.find(TODAY, set(), set(), search=down)[1]) == 7
+    assert len(ld.find(TODAY, set(), set(), search=down)[1]) == 8
 
 
 def test_lead_links_stay_until_done(tmp_path, monkeypatch, capsys):
@@ -858,3 +858,11 @@ def test_a_dealers_list_without_the_city_still_counts_as_a_sale():
     assert hits("Gunlocke (HNI Corp.)", "Wayland", page)
     assert not hits("Marks Lumber", "Clancy", page)
     assert not hits("American Wood Column Corp.", "Brooklyn", page.replace("Gunlocke", "American Seating"))
+
+
+def test_wording_does_not_change_on_the_closing_day(leads):
+    plant = next(p for p in leads[0] if p["event"] == "closure" and p["closing_date"] and not p.get("news_text"))
+    from dealflow.drafts import plant_intro
+    day = plant["closing_date"]
+    assert "about the closing" in str(plant_intro([plant], day))
+    assert "were due to end" in str(plant_intro([plant], day + dt.timedelta(days=14)))

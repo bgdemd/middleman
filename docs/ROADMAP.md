@@ -69,6 +69,7 @@ Top unfinished item first. One finished item per hourly run.
 
 - [x] New kind of deal: closing hospitals and surgery centers. One buyer publishes 10% of what it pays, with no cap, and contacts the center itself
 - [x] Specialist buyers for textile, woodworking and powder metal plants
+- [x] Specialist buyers that pay finders for mining, aviation, generator, lab and computer equipment (asked first; leads are gathered once one says yes)
 - [x] Sellers choose which buyers they meet, shown on Finder desk
 
 ## For the daily lead run
