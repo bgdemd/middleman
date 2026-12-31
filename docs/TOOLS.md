@@ -24,6 +24,18 @@ Star counts are from public trackers read on 2026-12-30.
 | [listmonk](https://github.com/knadh/listmonk) | Newsletter sender | 24.9k stars | AGPL-3.0 | Not added. Needs its own server and mail account, and is built for lists that signed up. |
 | [Mautic](https://github.com/mautic/mautic) | Marketing automation | 11.3k stars | GPL | Not added. Same reason. |
 | [OpenOutreach](https://github.com/eracle/OpenOutreach) | Finds and emails people | not recorded | Apache-2.0 | Workflow only. Its lead data is paid. |
+| [warn-transformer](https://github.com/biglocalnews/warn-transformer) and its [published data](https://github.com/biglocalnews/warn-github-flow) | Closing notices from about 40 states in one clean file | 6 stars, but Stanford's Big Local News runs it and updates it daily to weekly | Apache-2.0 | Added. `notices` reads the published file, so nothing is installed. It misses recent notices from a few states (Michigan, North Dakota, New Mexico), so keep checking those by hand. |
+| [dateparser](https://github.com/scrapinghub/dateparser) | Reads dates in ordinary words | well known, by Zyte, star count not read | BSD-3-Clause | Added. Out-of-office replies saying "Monday" or "5 January" now hold the follow-up. Our own pattern missed both. |
+| [tldextract](https://github.com/john-kurkowski/tldextract) | Finds the real domain in a web address | well known, star count not read | BSD-3-Clause | Added. `emails` uses it to keep only addresses on the company's own domain. |
+| [gitleaks](https://github.com/gitleaks/gitleaks) | Finds passwords and keys in a repository | well known, star count not read | MIT | Added to the check that runs on every push. The program is pinned by checksum. |
+| [pip-audit](https://github.com/pypa/pip-audit) | Known security holes in installed packages | by the Python Packaging Authority | Apache-2.0 | Run by hand before versions change. On 2026-12-31 it found one: Pillow 13.0.0, CVE-2026-137940, no fix out yet. It needs Pillow's ImageMath, which nothing here calls. |
+| [edgartools](https://github.com/dgunning/edgartools) | Company filings, including plant closing costs (8-K item 2.05) | well known, star count not read | MIT | Not added yet. sec.gov isn't reachable from here. |
+| [trafilatura](https://github.com/adbar/trafilatura), [extruct](https://github.com/scrapinghub/extruct) | Pull text and contact data out of raw web pages | well known, star count not read | Apache-2.0, BSD | Not added. Pages already arrive as clean text through Exa. |
+| [phonenumbers](https://github.com/daviddrysdale/python-phonenumbers) | Phone number parsing | well known, star count not read | Apache-2.0 | Not added. The system never phones anyone. |
+| [extract-emails](https://github.com/dmitriiweb/extract-emails) | Crawls sites for addresses | not read | not checked | Not added. It crawls sites directly, which this network doesn't allow. `emails` does the job from search results. |
+
+## Updating versions
+Change the version in `requirements.txt`, install into a fresh environment, run the tests, then `pip-audit -r requirements.txt`. Read the package's release notes for anything the live run uses.
 
 # Products studied
 

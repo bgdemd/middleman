@@ -6,7 +6,7 @@ from email.utils import parseaddr
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from . import answers, attachments, auctions, fees, names, paperwork, reader, spam, terms, warnlists
+from . import answers, attachments, auctions, contacts, fees, names, notices, paperwork, reader, spam, terms, warnlists
 from .data import load
 from .lanes import load_lanes
 from .match import usable
@@ -194,6 +194,30 @@ def warn_lists(a):
     return 1 if failed else 0
 
 
+def notice_list(a):
+    today = dt.datetime.now(ZoneInfo("America/New_York")).date()
+    try:
+        rows, skipped, newest = notices.new(notices.download(), today - dt.timedelta(days=a.days), today, a.jobs)
+    except (OSError, ValueError) as e:
+        sys.exit(f"NOT READ: {e}")
+    have = companies()
+    fresh = [r for r in rows if not names.known(r["company"], have)]
+    print(f"{len(fresh)} to look up, {len(rows) - len(fresh)} already in the system, {skipped} clearly not factories. Newest notice loaded {newest}.")
+    if today - newest > dt.timedelta(days=14):
+        print("STALE: nothing new in this file for two weeks. Use `warn` and the states' own pages.")
+    for r in fresh[:a.limit]:
+        print(json.dumps(r))
+    if len(fresh) > a.limit:
+        print(f"... {len(fresh) - a.limit} more not shown. Raise --limit.")
+    return 0
+
+
+def companies():
+    """Every company already in the system, in any role."""
+    plants, payers, _ = load(ROOT / "data")
+    return {p["company"] for p in plants} | {p["name"] for p in payers} | {c for i in load_lanes(ROOT / "data" / "lanes")[0] for c in i["companies"]}
+
+
 def main():
     ap = argparse.ArgumentParser(prog="dealflow")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -228,6 +252,13 @@ def main():
     wl = sub.add_parser("warn", help="new rows on state closing-notice lists (needs warn-scraper)")
     wl.add_argument("states", nargs="+")
     wl.add_argument("--limit", type=int, default=200)
+    nl = sub.add_parser("notices", help="new closing notices from about 40 states in one go, factories first")
+    nl.add_argument("--days", type=int, default=7, help="published in the last this many days")
+    nl.add_argument("--jobs", type=int, default=40, help="leave out smaller layoffs; unknown sizes stay in")
+    nl.add_argument("--limit", type=int, default=100)
+    em = sub.add_parser("emails", help="addresses a company published itself, each with the page it was on")
+    em.add_argument("company")
+    em.add_argument("place", nargs="?", default="", help="city and state")
     kn = sub.add_parser("known", help="is this company already in the system under another spelling?")
     kn.add_argument("names", nargs="+")
     sub.add_parser("sort-reply", help="sort one reply: JSON on stdin with sender, subject and body")
@@ -264,13 +295,21 @@ def main():
     if a.cmd == "auctions":
         return auction_check(a)
     if a.cmd == "known":
-        plants, payers, _ = load(ROOT / "data")
-        have = {p["company"] for p in plants} | {p["name"] for p in payers} | {c for i in load_lanes(ROOT / "data" / "lanes")[0] for c in i["companies"]}
+        have = companies()
         for n in a.names:
             print(f"{n}: {'; '.join(names.known(n, have)) or 'new'}")
         return 0
     if a.cmd == "warn":
         return warn_lists(a)
+    if a.cmd == "notices":
+        return notice_list(a)
+    if a.cmd == "emails":
+        try:
+            found = contacts.find(a.company, a.place)
+        except (OSError, ValueError) as e:
+            sys.exit(f"NOT SEARCHED: {e}")
+        print("\n".join(f"{address}  {page}" + ("" if own else "  (another site: confirm it on the company's own)") for address, page, own in found) or "No published address found. Look for a contact form.")
+        return 0
     if a.cmd == "sort-reply":
         m = json.load(sys.stdin)
         kind = sort_reply(m["sender"], m["subject"], m["body"])

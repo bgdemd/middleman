@@ -10,6 +10,11 @@ try:
 except ImportError:
     EmailReplyParser = None
 
+try:
+    from dateparser.search import search_dates  # reads "Monday", "5 January", "the 8th of January", "next week"
+except ImportError:
+    search_dates = None
+
 OURS = re.compile(r"this is a business solicitation.*?(?:won't write again\.?|$)", re.I | re.S)
 QUOTED = re.compile(r"^(on .{5,200}wrote:|-+ ?original message ?-+|from: .+|_{10,}|>.*)$", re.I | re.M)
 BOUNCE_FROM = re.compile(r"^(mailer-daemon|postmaster)@", re.I)
@@ -45,20 +50,27 @@ MONTHS = {m: n for n, m in enumerate("jan feb mar apr may jun jul aug sep oct no
 BACK = re.compile(r"(?:return(?:ing)?|back|until|through|resume)\b[^.\n]{0,40}?(?:(\d{1,2})/(\d{1,2})(?:/\d{2,4})?|\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.? (\d{1,2}))", re.I)
 
 
+PHRASE = re.compile(r"\b(?:return(?:ing)?|back|until|till|through|resume)\b([^.\n]{3,60})", re.I)
+DAYLIKE = re.compile(r"\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b|\b(?:mon|tues|wednes|thurs|fri|satur|sun)day\b|\d{4}-\d\d-\d\d|\btomorrow\b|\bnext week\b", re.I)
+
+
 def back_on(text, today):
     """The day an out-of-office reply says they return, if it names one in the next 120 days."""
-    m = BACK.search(own_words(text))
-    if not m:
-        return None
-    month, day = (int(m[1]), int(m[2])) if m[1] else (MONTHS[m[3].lower()], int(m[4]))
-    for year in (today.year, today.year + 1):
-        try:
-            d = dt.date(year, month, day)
-        except ValueError:
-            return None
-        if today <= d <= today + dt.timedelta(days=120):
-            return d
-    return None
+    words, days = own_words(text), []
+    m = BACK.search(words)
+    if m:
+        month, day = (int(m[1]), int(m[2])) if m[1] else (MONTHS[m[3].lower()], int(m[4]))
+        for year in (today.year, today.year + 1):
+            try:
+                days.append(dt.date(year, month, day))
+            except ValueError:
+                pass
+    elif search_dates:
+        now = dt.datetime.combine(today, dt.time())
+        for phrase in PHRASE.findall(words):
+            if DAYLIKE.search(phrase):
+                days += [d.date() for _, d in search_dates(phrase, languages=["en"], settings={"RELATIVE_BASE": now, "PREFER_DATES_FROM": "future"}) or []][:1]
+    return next((d for d in days if today <= d <= today + dt.timedelta(days=120)), None)
 
 
 def results(state):
