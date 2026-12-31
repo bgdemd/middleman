@@ -23,6 +23,9 @@ ASK_SELLER_DAYS = (28, 80)  # after the first introduction, when the seller is a
 STATUS_DAYS = (21, 45, 90)  # after an introduction, when the buyer is asked how it went
 LISTING_DAYS = 10        # a property listing read longer ago than this is checked again before anyone is emailed
 FOLLOW_UP_DAYS = 7       # one follow-up, then stop
+UNCONFIRMED = 3          # leads a buyer may leave unanswered before it gets no more
+CHECK_IN_DAYS = 5        # between two questions to one buyer or seller about how a lead is going
+NAMES_ROUNDS = 3         # times a seller is asked to approve buyers, at least a week apart
 NAMES_DAYS = 3           # a seller who agreed is waited on for less time, because buyers can't be told until it answers
 COUNTED = {"buyer_terms", "plant_email", "follow_up", "lane_email"}
 FIRST_CONTACT = {"plant_email", "plant_form"}
@@ -263,15 +266,25 @@ def build(plants, payers, state, suppressed, today, lane_items=()):
                 approved = {b for v in asked if v["status"] == "agreed" for b in v["item"].get("buyers", []) if choice.get(b, "yes") == "yes"}
                 started = {p["id"] for p in open_to if intro(p) in acted or f"register-{p['id']}-{key}" in acted}
                 new = [p for p in open_to if p["id"] not in started and not any(p["id"] in v["item"].get("buyers", []) for v in asked)]
-                if new:
+                rounds = [v for k, v in acted.items() if k.startswith("names-") and k.endswith("-" + key)]
+                tries, last = len(rounds) + 1, max((day(v.get("sent_on")) or dt.date.min for v in rounds), default=None)
+                waiting = any(v["status"] in ("sent", "sending", "check") or v["status"] == "replied" and not v.get("answered_on") for v in rounds)
+                if new and rounds and (waiting or tries > NAMES_ROUNDS or last and (today - last).days < FOLLOW_UP_DAYS):
+                    # Buyers agree one by one. The seller hears about them together, not in an email each.
+                    why = "it hasn't answered about the buyers already named" if waiting else f"it was asked {NAMES_ROUNDS} times already" if tries > NAMES_ROUNDS else "it was asked less than a week ago"
+                    held.append({"id": f"names-{tries}-{key}", "title": f"Name {', '.join(p['name'] for p in new)} to {item['title']}", "reason": why})
+                elif new:
                     subject, body = drafts.name_buyers(group, new)
-                    tries = sum(k.startswith("names-") and k.endswith("-" + key) for k in acted) + 1
                     add("plant_email", f"names-{tries}-{key}", f"Name the buyers to {item['title']}", seller, "", 299, ["Seller agreed", "They were promised the buyers' names before anything is shared", "Introductions unlock once they say yes"],
                         subject, body, item["source"], buyers=[p["id"] for p in new], buyer_names={p["id"]: p["name"] for p in new}, **common, **place)
                 held += [{"id": intro(p), "title": f"Introduce {item['title']} to {p['name']}", "reason": "their answer about this buyer isn't clear. Read it, then set the buyer to yes or no"}
                          for p in open_to if choice.get(p["id"]) == "unclear" and p["id"] not in started]
                 open_to = [p for p in open_to if p["id"] in approved | started and (choice.get(p["id"], "yes") == "yes" or intro(p) in acted)]
             for p in open_to:
+                silent = [k for k, v in acted.items() if k.startswith("lead-") and (v.get("item") or {}).get("payer") == p["id"] and v["status"] == "sent" and day(v.get("sent_on")) and (today - day(v["sent_on"])).days >= CREDIT_DAYS]
+                if len(silent) >= UNCONFIRMED and intro(p) not in acted:
+                    held.append({"id": intro(p), "title": f"Introduce {item['title']} to {p['name']}", "reason": f"it hasn't answered about the last {len(silent)} leads, so your credit for them isn't in writing. Get that first"})
+                    continue
                 share = [x for x in group if fits(x, p)] or group  # one inbox can cover plants this buyer doesn't take
                 email = usable_email(p)
                 guess, worth = value.note(p, s.get("equipment") or "")
@@ -365,6 +378,21 @@ def build(plants, payers, state, suppressed, today, lane_items=()):
             add(item["kind"], f"overdue-{n}-{row['id']}", f"Fee overdue: {row['title']}", item["to"], item["phone"], 290,
                 [f"${row['fee']:,.2f} was due on {row['due']}", "Check your bank account before sending", *([] if row["stated"] else ["The buyer stated no payment date, so this assumes 30 days. Check the agreement"])],
                 subject, body, item["source"], item["plants"], item["companies"], payer=row["payer"])
+
+    # A buyer with many leads would get a check-in for each. One at a time, the most important first, with some days between.
+    checks = ("credit-", "status-", "overdue-", "claim-", "asked-")
+    asked_on = {}
+    for k, v in acted.items():
+        if k.startswith(checks) and (to := (v.get("item") or {}).get("to", "").lower()) and day(v.get("sent_on")):
+            asked_on[to] = max(asked_on.get(to, dt.date.min), day(v["sent_on"]))
+    for i in sorted((i for i in items if i["id"].startswith(checks) and i["to"]), key=lambda i: (-i["score"], i["id"])):
+        to = i["to"].lower()
+        wait = 1 if i["id"].startswith(("overdue-", "claim-")) else CHECK_IN_DAYS  # money that is due doesn't wait for politeness
+        if to in asked_on and (today - asked_on[to]).days < wait:
+            items.remove(i)
+            held.append({"id": i["id"], "title": i["title"], "reason": "one check-in at a time: another goes to this address first" if asked_on[to] == today else f"one check-in at a time: another went out on {asked_on[to]}"})
+        else:
+            asked_on[to] = today
 
     # Other lanes arrive as finished drafts. One company is contacted by one lane only.
     known = {i["to"].lower() for i in items if i["to"]} | {v["item"].get("to", "").lower() for v in acted.values() if v.get("item")} - {""}
