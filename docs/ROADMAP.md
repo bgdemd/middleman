@@ -17,7 +17,7 @@ Top unfinished item first. One finished item per hourly run.
 - [x] Deal board on Finder desk: each company's stage and the next step, like a CRM pipeline
 - [x] Weekly report: what was sent, what worked, what changes next week
 - [x] Spam score for every email (SpamAssassin)
-- [x] Watch buyers' fee pages for changed terms
+- [x] Watch buyers' fee pages for changed terms (all kinds of deal, 59 pages)
 - [x] Fill in the buyer introduction automatically once a seller agrees: take the equipment list and contact from their reply
 - [x] Warn when a buyer's rules exclude a deal (EZ Systems: publicly listed equipment; King Surplus: register before naming the company)
 - [x] Deal value estimate from an equipment list (KD Machinery's published medians, 30 models), used only to put the likely best-paying buyer first

@@ -309,6 +309,8 @@ def coverage(a):
 def watch_terms(a):
     log = ROOT / "data" / "fee_pages.json"
     payers = [p for p in load(ROOT / "data")[1] if p["tier"] == "fee_published"]
+    # The other kinds of deal rest on published terms too: a referral page that changed makes our email wrong.
+    payers += [{"id": i["id"], "name": f"{i['title']} ({i['lane']})", "source_url": i["source"]} for i in load_lanes(ROOT / "data" / "lanes")[0] if i["role"] == "payer" and not i.get("hold")]
     changes, failed, now = terms.watch(payers, json.loads(log.read_text()) if log.exists() else {})
     log.write_text(json.dumps(now, indent=1, sort_keys=True, ensure_ascii=False) + "\n")
     print(f"{len(payers)} fee pages, {len(changes)} changed, {len(failed)} not read")

@@ -107,18 +107,18 @@
     },
     {
       "key": "all-energy-solar-program",
-      "channel": "form",
+      "channel": "email",
       "role": "payer",
       "title": "All Energy Solar (commercial)",
       "company": "All Energy Solar",
-      "to": "",
+      "to": "referrals@allenergysolar.com",
       "phone": "",
       "subject": "Commercial referral rewards",
       "body": "Hello,\n\nI'm an independent finder, not a customer. I'm writing about your commercial referral rewards of $1,000 to $5,000 (https://www.allenergysolar.com/resources/commercial-referral-program-2026/).\n\nCould you tell me by email:\n1. Whether someone like me can take part\n2. Whether you install commercial systems in Massachusetts\n3. Whether the 2026 rates continue in 2027, and when they are paid\n\n{{NAME}}\nIndependent business finder\n{{ADDRESS}}\n\nThis is a business solicitation. If you would rather not hear from me, reply \"no thanks\" and I won't write again.",
-      "source": "https://www.allenergysolar.com/company/contact-us/",
+      "source": "https://www.allenergysolar.com/resources/commercial-referral-program-2026/",
       "why": [
         "Pays $1,000, $2,500 or $5,000 by system size",
-        "Slow: a partner page says the check comes about a month after installation",
+        "The check comes about a month after installation",
         "2027 rates not confirmed"
       ],
       "score": 68,
