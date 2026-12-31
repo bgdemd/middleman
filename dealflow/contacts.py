@@ -23,7 +23,7 @@ QUERIES = ("{company} {city} {state} contact us email", "{company} official webs
 def words(company):
     """The words that make this company's name its own."""
     found = [w.lower() for w in re.findall(r"[A-Za-z0-9]+", re.sub(r"\(.*?\)", "", company))]
-    return [w for w in found if len(w) > 2 and w not in GENERIC] or found[:1]
+    return [w for w in found if len(w) > 2 and w not in GENERIC] or found
 
 
 def own_domain(host, company):
@@ -36,6 +36,8 @@ def own_domain(host, company):
     for short in re.findall(r"\(([A-Z]{3,6})\b", company):  # International Automotive Components (IAC) is iacgroup.com
         if re.fullmatch(short.lower() + r"(group|corp|inc|usa|na|global)?", name):
             return True
+    if w[0] in GENERIC:  # "Packaging Corporation of America": packagingcorp.com is theirs, acmepackaging.com isn't
+        return name.startswith("".join(w[:2])) or name in {w[0] + end for end in ("", "corp", "co", "inc", "usa")}
     return w[0] in name or len(w) > 1 and "".join(w[:2]) in name
 
 
