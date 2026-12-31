@@ -88,6 +88,22 @@ def plant_intro(plants, today):
     return f"Equipment at your {where} {noun}" if len(places) == 1 else f"Equipment at your {len(places)} facilities", body + SIGN + OPT_OUT
 
 
+def referred(plants, today, first_to):
+    """First email to the person a colleague named. Same facts and offer as the first one."""
+    subject, body = plant_intro(plants, today)
+    ask, rest = body.split("\n\n", 2)[1:]
+    site = ask.removeprefix("Could you pass this to whoever is handling equipment at your ").rstrip("?")
+    return subject, f"Hello,\n\nI wrote to {first_to} about the equipment at your {site}, and they gave me your address.\n\n{rest}"
+
+
+def status_check(company, introduced):
+    """Asks a buyer how an introduction went. Without it, a sale can close and the finder never hears."""
+    return f"Status of the lead I introduced on {introduced}", ("Hello,\n\n"
+            f"On {introduced} I introduced {company} to you under our finder's fee terms. Could you tell me where it stands?\n\n"
+            "1. Still in talks, bought, or passed\n2. If you bought: the date, what the fee is calculated on, and the amount\n3. If you passed: a word on why, so I can bring you better leads\n\n"
+            "If a purchase has closed, I'll send the invoice.") + SIGN + OPT_OUT
+
+
 def follow_up(subject, first_sent, topic="surplus equipment"):
     body = (f"Hello,\n\nI wrote on {first_sent} about {topic}. If someone else handles this, I'd be grateful "
             "for a pointer to them. If it's already arranged, no reply is needed and I won't write again.")

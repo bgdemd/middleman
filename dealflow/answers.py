@@ -6,7 +6,7 @@ import datetime as dt
 import re
 
 from .drafts import ADDRESS, NAME
-from .replies import own_words
+from .replies import later_on, own_words
 
 HAND = re.compile(r"\bw-?9\b|\b(?:tax id|ein|ssn|social security)\b|\bbank\b|\bwire\b|routing number|sign(?:ed|ature|ing)?\b(?! up)|\bNDA\b|\bcontract\b|\binvoice\b|lawyer|attorney|legal", re.I)
 EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
@@ -82,7 +82,31 @@ def stated_terms(said):
     return "\n".join(dict.fromkeys(x for x in parts if RATE.search(x) and not x.endswith("?")))[:800]
 
 
-def draft_answer(body, item):
+POINTER = re.compile(r"\b(?:contact|reach(?: out)?|e-?mail|write|speak|talk|get in touch|connect|forward\w*|cc'?(?:ed|ing)?|copy(?:ing)?|copied|handle[sd]?|handling|in charge|responsible|right person|best person|oversees?)\b", re.I)
+
+
+def referral(said, item, sender=""):
+    """The colleague they told us to write to instead, or "". Their own address in a signature doesn't count."""
+    own = {item.get("to", "").lower(), sender.lower()}
+    for m in EMAIL.finditer(said):
+        if m[0].lower() in own:
+            continue
+        before = re.split(r"[?\n]", said[max(0, m.start() - 110):m.start()])[-1]
+        words = list(POINTER.finditer(before))
+        if words:
+            last = words[-1]
+            if not re.search(r"\b(?:me|myself|us)\b", before[last.end():], re.I) and not re.search(r"\b(?:not|never)\b|n't\b", before[max(0, last.start() - 18):last.start()], re.I):
+                return m[0]
+        elif re.match(r"[^\n?]{0,40}\b(?:handles|is in charge|is responsible|oversees)\b", said[m.end():], re.I):
+            return m[0]
+    return ""
+
+
+WAIT = re.compile(r"not (?:yet|ready|now|right now|at this (?:time|point)|decided|sure yet|until|for)|(?:n't|not) (?:be |have |know |decide|made)|too (?:early|soon)|check back|circle back|follow up|touch base|try (?:me|us|again)|(?:contact|reach out|get back|get in touch|write|email)[^.\n]{0,25}(?:again|later|in|after|next)\b|"
+                  r"still (?:deciding|running|operating|working)|will (?:know|decide|have)|later", re.I)
+
+
+def draft_answer(body, item, sender="", today=None):
     """Return {"said", "topics", "answer", "note"}. An empty answer means the person writes it."""
     said = own_words(body)
     text = said.replace("\u2019", "'")
@@ -98,6 +122,11 @@ def draft_answer(body, item):
         return out
     others = [e for e in EMAIL.findall(text) if e.lower() != item.get("to", "").lower()]
     parts = []
+    if seller and not YES.search(text) and (them := referral(text, item, sender)):
+        # The queue writes to the colleague; this only thanks the person who pointed there.
+        out.update(topics=["referral"], referred=them, note=f"They pointed to {them}. A first email to that person comes with the next daily run, for you to send.",
+                   answer=f"Hello,\n\nThank you for pointing me to the right person. I'll write to them directly.\n\n{NAME}\n{ADDRESS}")
+        return out
     if WRONG.search(text) and not others:
         out["topics"] = ["wrong person"]
         out["answer"] = f"Hello,\n\nThank you for telling me. Could you point me to the person or department that handles this? If you'd rather not, that's fine too.\n\n{NAME}\n{ADDRESS}"
@@ -112,7 +141,12 @@ def draft_answer(body, item):
             parts.append(words)
             if topic == "handled":
                 break  # they're done; asking for a list after this would be pushy
-    if seller and "handled" not in out["topics"] and (parts or YES.search(text)):
+    when = later_on(body, today or dt.date.today()) if "handled" not in out["topics"] and WAIT.search(text) else None
+    if when:
+        out["topics"].append("later")
+        out["later_until"] = str(when)
+        parts.append(f"That's fine, there is no rush on my side. I'll check back with you around {when:%B} {when.day}. If anything changes before then, just reply here.")
+    if seller and not when and "handled" not in out["topics"] and (parts or YES.search(text)):
         if YES.search(text):
             out["topics"].append("yes")
         parts.append(LIST)
@@ -138,6 +172,11 @@ def nudges(state, today):
         if s.get("status") != "replied" or not s.get("answered_on") or s.get("nudged") or "handled" in (s.get("topics") or []):
             continue
         quiet = (today - dt.date.fromisoformat(s["answered_on"])).days
+        if later := s.get("later_until") or "":
+            if str(today) >= later:  # they named this time themselves
+                out[key] = {"nudged": True, "answered_on": "", "later_until": "", "note": "They asked to be written to around now. This is the only reminder.",
+                            "answer": f"Hello,\n\nYou suggested I check back around now. Is this a better time? If so, a short answer here is enough to go ahead. If not, no reply is needed and I'll close this on my side.\n\n{NAME}\n{ADDRESS}"}
+            continue
         kind = (s.get("item") or {}).get("kind", "")
         if quiet < QUIET_DAYS or str(today) <= (s.get("away_until") or ""):
             continue

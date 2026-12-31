@@ -16,6 +16,8 @@ from .match import buyers_for, fits, score, usable
 DAILY_NEW = 20           # first-contact and follow-up emails offered per lane per day
 DAILY_TOTAL = 25         # across all lanes, so a personal Gmail account is not flagged
 DAILY_FORMS = 5          # closing plants reachable only by web form; each takes a minute by hand
+STALE_DAYS = 45          # a source page read longer ago than this is read again before anyone is emailed
+STATUS_DAYS = (21, 45, 90)  # after an introduction, when the buyer is asked how it went
 FOLLOW_UP_DAYS = 7       # one follow-up, then stop
 COUNTED = {"buyer_terms", "plant_email", "follow_up", "lane_email"}
 FIRST_CONTACT = {"plant_email", "plant_form"}
@@ -148,6 +150,8 @@ def build(plants, payers, state, suppressed, today, lane_items=()):
             held.append({"id": x["id"], "title": name, "reason": "no fee-paying buyer fits"})
         elif x["verified"] != "page_read":
             held.append({"id": x["id"], "title": name, "reason": "closing seen only in a headline, source page not read yet", "score": x["score"], "source": x["source_url"]})
+        elif x.get("checked_at") and (today - dt.date.fromisoformat(x["checked_at"])).days > STALE_DAYS:
+            held.append({"id": x["id"], "title": name, "reason": f"source last read on {x['checked_at']}, so read it again and update checked_at", "score": x["score"], "source": x["source_url"]})
         elif email:
             by_email[email.lower()].append(x)
         elif x.get("form_url"):
@@ -185,7 +189,14 @@ def build(plants, payers, state, suppressed, today, lane_items=()):
                 subject, body = drafts.follow_up(item["subject"], f"{sent:%B} {sent.day}")
                 add("follow_up", "followup-" + key, f"Follow up: {item['title']}", item["to"], item["phone"], item["score"] + 5,
                     [f"No reply logged since {sent}", "Last message to this company"], subject, body, item["source"], **common, **place)
-        if s["status"] == "agreed":
+        if s["status"] == "replied" and s.get("referred") and not key.startswith("ref-"):
+            group = [index[p] for p in item["plants"] if p in index]
+            if group and not block.hits(s["referred"], companies=item["companies"], plant_ids=item["plants"]):
+                subject, body = drafts.referred(group, today, item["to"] or "your company")
+                add("plant_email", "ref-" + key, f"{item['title']}: the person they named", s["referred"], "", item["score"] + 10,
+                    [f"{item['to'] or 'Their reply'} pointed to this address", "They answered, so this is not a cold email"], subject, body, item["source"],
+                    item["plants"], item["companies"], **place)
+        if s["status"] == "agreed" and not (key.startswith("ref-") and state.get(key[4:], {}).get("status") == "agreed"):
             group = [index[p] for p in item["plants"] if p in index]
             takers = [p for p in agreed if any(p in buyers_for(x, payers) for x in group)]
             intro = lambda p: f"lead-{p['id']}-{key}"
@@ -212,6 +223,19 @@ def build(plants, payers, state, suppressed, today, lane_items=()):
                 subject, body = drafts.buyer_lead(p, group, item["to"] or item["source"], s.get("equipment") or "", s.get("contact") or "")
                 add("introduction" if email else "introduction_form", intro(p), f"Introduce {item['title']} to {p['name']}", email, p["phone"], rank,
                     ["Seller agreed", f"{p['name']} confirmed terms", "Check that the seller agreed to this buyer by name", *warn], subject, body, p["contact_url"] or p["source_url"], payer=p["id"], **common)
+
+    # A finder is paid only if the buyer reports the sale, so ask. Introductions are the person's to send, and so are these.
+    for key, s in acted.items():
+        item = s.get("item", {})
+        if not key.startswith("lead-") or s["status"] != "agreed" or not s.get("sent_on") or block.blocks(item):
+            continue
+        sent = dt.date.fromisoformat(s["sent_on"])
+        n = sum((today - sent).days >= d for d in STATUS_DAYS)
+        if n:
+            subject, body = drafts.status_check(" and ".join(item["companies"]), f"{sent:%B} {sent.day}")
+            add(item["kind"], f"status-{n}-{key}", f"Ask how it went: {item['title']}", item["to"], item["phone"], 190,
+                [f"Introduced {(today - sent).days} days ago and no fee recorded", "Buyers don't always report a sale"], subject, body, item["source"],
+                item["plants"], item["companies"], payer=item.get("payer", ""))
 
     # Other lanes arrive as finished drafts. One company is contacted by one lane only.
     known = {i["to"].lower() for i in items if i["to"]} | {v["item"].get("to", "").lower() for v in acted.values() if v.get("item")} - {""}

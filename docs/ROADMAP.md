@@ -32,6 +32,13 @@ Top unfinished item first. One finished item per hourly run.
 - [x] Full dress rehearsal: one made-up deal from first email to invoice, run as a single test
 - [x] No kind of machinery depends on one buyer (`coverage`)
 - [x] New lead type: plants replacing machinery
+- [x] "Not yet" replies: remember the date they name and prepare one check-in then
+- [x] Referrals: a first email to the colleague they name
+- [x] `history`: everything on file about one company
+- [x] Hold plants whose source hasn't been read for 45 days
+- [x] Ask buyers how each introduction went, so a closed sale is never missed
+- [ ] Money: fee owed, due date from the buyer's own terms, overdue reminder, total expected (Pipedrive's forecast, commission trackers)
+- [ ] Buyer scorecard: answer time, leads taken, leads passed on and why (Axial)
 
 ## For the daily lead run
 

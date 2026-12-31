@@ -1,0 +1,82 @@
+"""Features rebuilt from outreach, CRM and deal products. Kept apart from test_dealflow.py so parallel work rarely conflicts."""
+import datetime as dt
+
+import pytest
+
+from dealflow.outbox import outbox
+from dealflow.queue import build
+from test_dealflow import TODAY, ids, leads  # noqa: F401  (leads is a fixture)
+
+
+@pytest.mark.parametrize("text,day", [
+    ("We haven't decided yet, check back in March.", "2027-03-01"),
+    ("Not ready. Try us again in two weeks", "2027-01-11"),
+    ("Too early. Reach out after the first of the year.", "2027-01-04"),
+    ("Please contact us next month", "2027-01-01"),
+    ("We won't know more until February 15", "2027-02-15"),
+    ("We may sell it", None),
+    ("We closed in March and sold everything", None),
+])
+def test_not_yet_names_a_day(text, day):
+    from dealflow.replies import later_on
+    got = later_on(text, TODAY)
+    assert (str(got) if got else None) == day
+
+
+def test_later_reply_is_picked_up_again_on_that_day():
+    from dealflow.answers import draft_answer, nudges
+    item = {"kind": "plant_email", "to": "info@plant.example", "source": "https://x.example"}
+    a = draft_answer("We haven't decided yet. Check back in March.", item, today=TODAY)
+    assert a["topics"] == ["later"] and a["later_until"] == "2027-03-01" and "around March 1" in a["answer"] and "rough list" not in a["answer"].lower()
+    s = {"k": {"status": "replied", "answered_on": "2026-12-28", "topics": ["later"], "later_until": a["later_until"], "item": item}}
+    assert not nudges(s, dt.date(2027, 2, 20))
+    assert "check back around now" in nudges(s, dt.date(2027, 3, 1))["k"]["answer"]
+
+
+def test_referral_gets_its_own_first_email(leads):
+    from dealflow.answers import draft_answer
+    live, _ = build(*leads, {}, [], TODAY)
+    first = next(i for i in live if i["kind"] == "plant_email")
+    domain = first["to"].split("@")[1]
+    a = draft_answer(f"I don't handle this. Please contact Jim Smith at jim@{domain}\n\nBob\nbob@{domain}", first, f"bob@{domain}")
+    assert a["referred"] == f"jim@{domain}" and a["topics"] == ["referral"]
+    for text in (f"You can reach me at sue@{domain}", f"Please do not contact jim@{domain}", f"Best,\nBob\nbob@{domain}"):
+        assert "referred" not in draft_answer(text, first, f"bob@{domain}")
+    for text in (f"I do not handle this, please reach out to Ann at ann@{domain}.", f"ann@{domain} handles this now"):
+        assert draft_answer(text, first, f"bob@{domain}")["referred"] == f"ann@{domain}"
+    state = {first["id"]: {"status": "replied", "sent_on": "2026-12-21", "referred": a["referred"], "item": first}}
+    items = ids(build(*leads, state, [], TODAY)[0])
+    ref = items["ref-" + first["id"]]
+    assert ref["to"] == f"jim@{domain}" and "they gave me your address" in ref["body"] and "Could you pass this" not in ref["body"]
+    me, on = {"name": "Pat Example", "address": "1 Main St, Town, PA 10000"}, {"on": True}
+    assert ref["id"] not in {m["id"] for m in outbox(list(items.values()), state, me, on, [], dt.date(2026, 12, 29))[0]}  # the person sends it
+    assert "ref-" + first["id"] not in ids(build(*leads, state, [a["referred"]], TODAY)[0])
+
+
+def test_old_sources_are_read_again_before_emailing(leads):
+    later = TODAY + dt.timedelta(days=60)
+    live, held = build(*leads, {}, [], later)
+    assert not [i for i in live if i["kind"] in ("plant_email", "plant_form")]
+    assert any("read it again" in h["reason"] for h in held)
+
+
+def test_buyer_is_asked_how_an_introduction_went(leads):
+    item = {"id": "lead-king-surplus-plant-x", "kind": "introduction", "title": "Introduce X to King Surplus", "to": "a@king.example", "phone": "", "source": "https://x.example",
+            "plants": ["x"], "companies": ["X Foods"], "payer": "king-surplus"}
+    state = {item["id"]: {"status": "agreed", "sent_on": "2026-12-01", "item": item}}
+    find = lambda day: [i["id"] for i in build(*leads, state, [], day)[0] if i["id"].startswith("status-")]
+    assert find(dt.date(2026, 12, 15)) == []
+    assert find(TODAY) == ["status-1-" + item["id"]]
+    state["status-1-" + item["id"]] = {"status": "sent", "sent_on": str(TODAY), "item": {**item, "id": "status-1-" + item["id"]}}
+    assert find(dt.date(2027, 1, 5)) == [] and find(dt.date(2027, 1, 20)) == ["status-2-" + item["id"]]
+    state[item["id"]]["status"] = "won"
+    assert find(dt.date(2027, 1, 20)) == []
+
+
+def test_history_lists_every_contact(leads):
+    from dealflow.history import history
+    p = leads[0][0]
+    state = {"k": {"status": "replied", "sent_on": "2026-12-20", "said": "Not yet", "later_until": "2027-03-01", "item": {"title": "T", "companies": [p["company"]]}}}
+    lines = history(p["company"], *leads, [], state)
+    assert lines[0].startswith("plant") and any("write again 2027-03-01" in x for x in lines) and any("Not yet" in x for x in lines)
+    assert history("Nobody At All Ltd", *leads, [], state) == []

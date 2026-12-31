@@ -61,6 +61,45 @@ def back_on(text, today):
     return None
 
 
+LATER = re.compile(
+    r"(?:check|circle|reach|get|come|write|try|touch|contact|email|follow|talk|connect|revisit|decid\w*|decision|know more|ready|sell\w*|available|wait)\b[^.\n?]{0,60}?"
+    r"\b(?:(?P<after>after|in|until|till|around|by|early|late|mid|before|next|this)[ -]+(?:the )?(?:end of |first of |beginning of |middle of |early |late |mid-?)?(?:the )?)"
+    r"(?:(?P<month>january|february|march|april|may|june|july|august|september|october|november|december)\b(?: (?P<day>\d{1,2})\b(?!\d))?"
+    r"|(?P<n>\d{1,2}|a|an|one|two|three|four|five|six|few|couple of|a few|a couple of) (?P<unit>day|week|month)s?\b"
+    r"|(?P<next>week|month|quarter|year)\b|q(?P<q>[1-4])\b)", re.I)
+COUNT = {"a": 1, "an": 1, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "few": 3, "a few": 3, "couple of": 2, "a couple of": 2}
+
+
+def later_on(text, today):
+    """The day to write again when someone says "not yet, try us in March". None unless they name a time within a year."""
+    m = LATER.search(own_words(text))
+    if not m:
+        return None
+    first = lambda month: dt.date(today.year + (month <= today.month), month, 1)
+    if m["month"]:
+        month = "january february march april may june july august september october november december".split().index(m["month"].lower()) + 1
+        try:
+            d = first(month).replace(day=int(m["day"] or 1))
+        except ValueError:
+            return None
+        if month == today.month:  # "later in March", said in March
+            this = d.replace(year=today.year)
+            d = this if m["day"] and this > today else today + dt.timedelta(days=14)
+    elif m["n"]:
+        n = COUNT.get(m["n"].lower()) or int(m["n"])
+        d = today + dt.timedelta(days=n * {"day": 1, "week": 7, "month": 30}[m["unit"].lower()])
+    elif m["q"]:
+        d = first(int(m["q"]) * 3 - 2)
+    else:
+        if m["after"].lower() not in ("next", "after"):
+            return None
+        d = {"week": today + dt.timedelta(days=7), "month": first(today.month % 12 + 1),
+             "quarter": first(((today.month - 1) // 3 + 1) % 4 * 3 + 1), "year": dt.date(today.year + 1, 1, 4)}[m["next"].lower()]
+    while d.weekday() > 4:
+        d += dt.timedelta(days=1)
+    return d if today < d <= today + dt.timedelta(days=366) else None
+
+
 def results(state):
     """Emails sent, answered, agreed and bounced for each lane."""
     out = {}

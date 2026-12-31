@@ -8,6 +8,7 @@ from zoneinfo import ZoneInfo
 
 from . import answers, attachments, auctions, contacts, fees, leads, names, paperwork, reader, spam, terms, warnlists
 from .data import load
+from .history import history
 from .lanes import load_lanes
 from .match import usable
 from .outbox import outbox
@@ -280,6 +281,9 @@ def main():
     wl.add_argument("--limit", type=int, default=200)
     kn = sub.add_parser("known", help="is this company already in the system under another spelling?")
     kn.add_argument("names", nargs="+")
+    hi = sub.add_parser("history", help="everything on file about a company: leads, emails, replies")
+    hi.add_argument("name")
+    hi.add_argument("--state", default=ROOT / "data" / "state.json")
     sub.add_parser("sort-reply", help="sort one reply: JSON on stdin with sender, subject and body")
     wr = sub.add_parser("report", help="the last 7 days in a few lines")
     wr.add_argument("--state", default=ROOT / "data" / "state.json")
@@ -319,6 +323,14 @@ def main():
         for n in a.names:
             print(f"{n}: {'; '.join(names.known(n, have)) or 'new'}")
         return 0
+    if a.cmd == "history":
+        plants, payers, _ = load(ROOT / "data")
+        known_state = Path(a.state).exists()
+        lines = history(a.name, plants, payers, load_lanes(ROOT / "data" / "lanes")[0], json.loads(Path(a.state).read_text()) if known_state else {})
+        print("\n".join(lines) or "Not on file")
+        if not known_state:
+            print("Contact history not shown: run import-state first")
+        return 0
     if a.cmd == "warn":
         return warn_lists(a)
     if a.cmd == "sort-reply":
@@ -352,9 +364,9 @@ def main():
         return 0
     if a.cmd == "draft-answer":
         m = json.load(sys.stdin)
-        d = answers.draft_answer(m["body"], m["item"])
         to = parseaddr(m.get("sender", ""))[1]
-        print(json.dumps({"status": "replied", "reply_to": to, "said": d["said"], "answer": d["answer"], "note": d["note"], "topics": d["topics"], "nudged": False, "answered_on": "",
+        d = answers.draft_answer(m["body"], m["item"], to, dt.datetime.now(ZoneInfo("America/New_York")).date())
+        print(json.dumps({"status": "replied", "reply_to": to, "said": d["said"], "answer": d["answer"], "note": d["note"], "topics": d["topics"], "nudged": False, "answered_on": "", "later_until": d.get("later_until", ""), "referred": d.get("referred", ""),
                           **(answers.facts(d["said"], m["item"].get("to", "")) if m["item"].get("kind", "").startswith("plant") else {}),
                           **({"terms": t} if (t := answers.stated_terms(d["said"])) and not m["item"].get("kind", "").startswith("plant") else {})}))
         return 0
