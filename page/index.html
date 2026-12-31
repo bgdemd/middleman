@@ -157,8 +157,10 @@ function manualCard(i){const c=el('article',null,'item'),a=el('div',null,'acts')
   a.append(copy(i),link('Open their form',i.source),btn('Submitted',move(i,'sent',{sent_on:today()})));
   a.append(btn('Skip',move(i,'skipped')));c.append(a);return c}
 const SAY={bounced:'The address did not work',opened:'Opened in Gmail. Did you send it?',sent:'Waiting for a reply',sending:'Send interrupted: look in your Sent folder',check:'Unclear: look in your Sent folder',replied:'They replied',agreed:'Agreed',won:'Fee earned'};
-const STAGES=[['Needs you',['replied','check','sending','opened']],['Agreed',['agreed']],['Waiting for a reply',['sent']],['Fee earned',['won']],['Address did not work',['bounced']]];
-const next=(i,s)=>s.status==='replied'?(s.answered_on&&s.later_until?`They asked to wait. A check-in is prepared on ${s.later_until}.`:s.answered_on?'You answered on '+s.answered_on+'. Next: wait for them.':s.answer?'Next: check the answer below and press Send answer.':'Next: read it in Gmail, then press what they said.'):s.status==='agreed'?(i.kind.startsWith('plant')?'Next: buyers with confirmed terms get introduced after the next daily run.':i.kind.startsWith('buyer')?'Next: sellers who say yes are introduced to them.':i.kind.startsWith('intro')||i.role?'Next: send the invoice when the deal closes, then press Fee paid.':''):s.status==='sent'?(s.away_until?`Away until ${s.away_until}. The follow-up waits until then.`:'Next: one follow-up a week after sending, if they stay quiet.'):'';
+const STAGES=[['Needs you',['replied','check','sending','opened']],['Agreed',['agreed']],['Waiting for a reply',['sent']],['Fee earned',['won']],['Finished, no deal',[]],['Address did not work',['bounced']]];
+// They said it's settled, and that was acknowledged. Nothing is left to do unless they write again.
+const over=s=>s.status==='replied'&&s.answered_on&&(s.topics||[]).some(t=>['handled','no fee','not closing'].includes(t));
+const next=(i,s)=>s.status==='replied'?(over(s)?'Nothing left to do. You thanked them on '+s.answered_on+'.':s.answered_on&&s.later_until?`They asked to wait. A check-in is prepared on ${s.later_until}.`:s.answered_on?'You answered on '+s.answered_on+'. Next: wait for them.':s.answer?'Next: check the answer below and press Send answer.':'Next: read it in Gmail, then press what they said.'):s.status==='agreed'?(i.kind.startsWith('plant')?'Next: buyers with confirmed terms get introduced after the next daily run.':i.kind.startsWith('buyer')?'Next: sellers who say yes are introduced to them.':i.kind.startsWith('intro')||i.role?'Next: send the invoice when the deal closes, then press Fee paid.':''):s.status==='sent'?(s.away_until?`Away until ${s.away_until}. The follow-up waits until then.`:'Next: one follow-up a week after sending, if they stay quiet.'):'';
 const folds={},words={};
 // The prepared answer. It is cleared in the database before sending, so a second press or screen can't send it twice.
 async function sendAnswer(i,body){
@@ -176,8 +178,8 @@ async function sendAnswer(i,body){
   catch(e){if(NEVER.includes(e.code)){await put(i,{answer:had,answered_on:''});draw();throw new Error('Gmail refused, so nothing was sent')}
     await put(i,{answer:had,answered_on:'',note:`Gmail gave no clear answer when this was sent on ${today()}. Look in your Sent folder before you send it again.`});draw();throw new Error('Gmail gave no clear answer. Look in your Sent folder before answering again')}
   delete words[i.id];$('note').textContent='';draw()}
-function board2(p){const out=[];for(const [name,keys] of STAGES){const g=p.filter(i=>keys.includes(state[i.id].status)&&!(name==='Needs you'&&state[i.id].answered_on)||name==='Waiting for a reply'&&state[i.id].status==='replied'&&state[i.id].answered_on);if(!g.length)continue;
-  if(name==='Needs you'){out.push(el('h3',`${name} (${g.length})`,'stage'),...g.map(movingCard))}else{const d=el('details');d.open=folds[name]??(name==='Agreed'||g.length<4);d.ontoggle=()=>folds[name]=d.open;d.append(el('summary',`${name} (${g.length})`),...g.map(movingCard));out.push(d)}}
+function board2(p){const out=[];for(const [name,keys] of STAGES){const g=p.filter(i=>keys.includes(state[i.id].status)&&!(name==='Needs you'&&state[i.id].answered_on)||name==='Waiting for a reply'&&state[i.id].status==='replied'&&state[i.id].answered_on&&!over(state[i.id])||name==='Finished, no deal'&&over(state[i.id]));if(!g.length)continue;
+  if(name==='Needs you'){out.push(el('h3',`${name} (${g.length})`,'stage'),...g.map(movingCard))}else{const d=el('details');d.open=folds[name]??(name==='Agreed'||g.length<4&&name!=='Finished, no deal');d.ontoggle=()=>folds[name]=d.open;d.append(el('summary',`${name} (${g.length})`),...g.map(movingCard));out.push(d)}}
   return out}
 // What the introduction to a buyer needs. Read from their reply, editable here, used the next time the queue is built.
 function dealFacts(i,s){const d=el('details'),e=el('textarea'),p=el('input'),k=i.id+'/facts',v=words[k]||={}; // only what was typed here, so saving never undoes what the daily run found
@@ -202,7 +204,7 @@ const invoice=(i,s)=>{const money='$'+Number(s.fee).toLocaleString('en-US',{mini
 function invoiceLink(i,s){const v=invoice(i,s),a=link('Open invoice in Gmail','https://mail.google.com/mail/?view=cm&fs=1&to='+encodeURIComponent(s.reply_to||i.to)+'&su='+encodeURIComponent(v.subject)+'&body='+encodeURIComponent(v.body));
   a.onclick=e=>{if(!okMe()){e.preventDefault();$('note').textContent='Enter your name and postal address first.'}};return a}
 // Days since the last step, for deals that are talking. Not for first emails, which have their own follow-up.
-const quiet=s=>{const d=s.answered_on||s.moved_on;return ['replied','agreed'].includes(s.status)&&d?Math.round((Date.parse(today())-Date.parse(d))/864e5):0};
+const quiet=s=>{if(over(s))return 0;const d=s.answered_on||s.moved_on;return ['replied','agreed'].includes(s.status)&&d?Math.round((Date.parse(today())-Date.parse(d))/864e5):0};
 function movingCard(i){const c=el('article',null,'item'),s=state[i.id],a=el('div',null,'acts'),buyer=i.kind.startsWith('buyer')||i.role==='payer';
   c.append(head(i),el('p',SAY[s.status]+(s.sent_on?' · sent '+s.sent_on:'')));if(next(i,s))c.append(el('p',next(i,s),'soft'));
   const q=quiet(s);const stuck=(board.warnings||[]).find(w=>w[0]===i.title)?.[1]||[];
