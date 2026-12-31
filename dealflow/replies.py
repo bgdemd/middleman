@@ -22,7 +22,7 @@ MISSING = re.compile(r"\b5\.1\.\d+\b|(?:address|user|mailbox|recipient|account|d
 # Company mail filters report bounces from addresses of their own. The wording is checked against the real bounces collected by flufl.bounce.
 UNDELIVERED = re.compile(r"\b(?:e-?mail|message)\b(?:[^.?]|\.(?!\s+(?-i:[A-Z]))){0,90}\b(?:(?:could not|cannot|can't|couldn't) be delivered|was (?:not delivered|automatically rejected)|has been postponed)|could not deliver (?:your )?message|unable to deliver (?:your )?(?:e-?mail|message)|"
                          r"permanent fatal delivery|non-delivery report|delivery of e-?mail to this address|no such user here|following mail could not be delivered|mail cannot be delivered to the following", re.I)
-AWAY = re.compile(r"out of (?:the )?office|automatic reply|auto-?reply|on (?:vacation|leave|pto)\b|away from (?:my|the) (?:desk|office)|(?:offices? (?:is|are|will be)|we are|we're|we will be) closed (?:for|until|through|from)\b[^\n]{0,80}(?:holiday|new year|christmas|re-?open|return)", re.I)
+AWAY = re.compile(r"happy (?:new year|holidays|thanksgiving)[^\n]{0,40}\bclosed (?:for|until|through|from)\b|out of (?:the )?office|automatic reply|auto-?reply|on (?:vacation|leave|pto)\b|away from (?:my|the) (?:desk|office)|(?:offices? (?:is|are|will be)|we are|we're|we will be) closed (?:for|until|through|from)\b[^\n]{0,80}(?:holiday|new year|christmas|re-?open|return)", re.I)
 NO = re.compile(r"\bunsub\w+|\bun-subscribe|no need to (?:reach|follow|contact|write|e-?mail)|(?:\bf\w{0,3}|piss|bug|buzz) off\b|take a hike|leave our (?:\w+ ){0,2}alone|"
                 r"(?:delete|remove) (?:all (?:of )?)?(?:my|our|this)\b[^.\n]{0,20}\b(?:data|info\w*|e-?mail|address)\b|remove\b[^.\n]{0,40}\b(?:mailings?|distribution)\b|\bremove from (?:your |the )?list|did not consent|\bblock me\b|\bdesist\b|lose my contact|"
                 r"no interest here|(?:have|going|need) to pass\b(?! (?:this (?!time)|the\b|it\b|that\b|your\b|on (?!this)))|(?:we|i)(?: a|')(?:re|m) declining|^\W*spam\W*$|reported to the|not being contacted|^\W*(?:please )?cease\W*$|(?:not|n't) (?:bother (?:me|us)|reply again|ask again)|"
@@ -32,7 +32,7 @@ NO = re.compile(r"\bunsub\w+|\bun-subscribe|no need to (?:reach|follow|contact|w
                 r"\bopt(?:ing)?(?: (?:me|us))?[ -]?out\b|\bopt (?:me|us|our \w+) out|(?:quit|cease|refrain from) (?:e-?mail|contact|send|messag)\w*|(?:not|n't|never) (?:\w+ )?(?:send|want|wish)\b[^.\n]{0,30}\b(?:e-?mails?|messages?|contacted)\b(?! (?:to|until))|(?:^|[.!?\n]\s*)(?:please |just )?stop (?:these|the|all|your|this) (?:e-?mails?|messages?|nonsense)|"
                 r"(?:stop|quit) (?:spamming|writing|e-?mailing|mailing|bothering|harassing)|\bnever (?:contact|e-?mail|write)\b|(?:not|n't) (?:hear from you|call or e-?mail|e-?mail or call)|(?:delete|remove|take) (?:me|us)\b[^.\n]{0,20}\b(?:list|database|mailings?)|^\W*(?:no interest|no thx|pass|get lost)\b\W*(?:\n|$)|\bnot int[a-z]{4,8}ed\b|"
                 r"cease and desist|(?:take|get) (?:\w+ )?(?:our|my|this) (?:company|business|firm|name|e-?mail|address|office|team)\b[^.\n]{0,15} off\b|"
-                r"(?:not|n't|never) (?:solicit|send (?:unsolicited|unwanted|junk))|(?:discontinue|end|halt) (?:these|this|all|your|any|sending|further)\b[^.\n]{0,20}(?:e-?mails?|messages?|contact|communications?|solicitations?)|\bunsu[bs]?[a-z]{0,2}cribe|"
+                r"(?:not|n't|never) (?:solicit|send (?:unsolicited|unwanted|junk))|\b(?:discontinue|end|halt) (?:these|this|all|your|any|sending|further)\b[^.\n]{0,20}(?:e-?mails?|messages?|contact|communications?|solicitations?)|\bunsu[bs]?[a-z]{0,2}cribe|"
                 r"(?:rather|prefer) (?:you )?(?:not|didn't|don't) (?:to )?(?:hear|receive|get|be contacted)|"
                 r"(?:^|[.!?\n]\s*)(?:pls|plz|please|kindly)? ?remove\W*(?:\n|$)|^\W*(?:nope|hard pass|go away|no gracias|not for us)\b(?!,? but)|cease and desist|(?:^|[.!?\n]\s*)(?:please )?stop(?: (?:this|it|now))?\W*(?:\n|$)|"
                 r"(?:not|n't|never) (?:ever )?(?:e-?mail|contact|message|write(?: to)?) (?:me|us)|(?:not|n't|never) send (?:me |us )?(?:any ?(?:more|thing|further)|more|these|this|further)|"
@@ -187,7 +187,7 @@ def back_on(text, today):
 
 
 LATER = re.compile(
-    r"(?:check|circle|reach|get|come|write|try|touch|contact|email|follow|talk|connect|revisit|decid\w*|decision|know more|ready|sell\w*|available|wait)\b[^.\n?]{0,60}?"
+    r"(?:check|circle|reach|get|come|write|try|touch|contact|email|follow|talk|connect|revisit|decid\w*|decision|know more|ready|sell\w*|buy\w*|available|wait)\b[^.\n?]{0,60}?"
     r"\b(?:(?P<after>after|in|until|till|around|by|early|late|mid|before|next|this)[ -]+(?:the )?(?:end of |first of |beginning of |middle of |early |late |mid-?)?(?:the )?)"
     r"(?:(?P<month>january|february|march|april|may|june|july|august|september|october|november|december)\b(?: (?P<day>\d{1,2})\b(?!\d))?"
     r"|(?P<n>\d{1,2}|a|an|one|two|three|four|five|six|few|couple of|a few|a couple of) (?P<unit>day|week|month)s?\b"
@@ -195,9 +195,13 @@ LATER = re.compile(
 COUNT = {"a": 1, "an": 1, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "few": 3, "a few": 3, "couple of": 2, "a couple of": 2}
 
 
+SEASONS = {"spring": "April", "summer": "July", "fall": "October", "autumn": "October"}
+
+
 def later_on(text, today):
     """The day to write again when someone says "not yet, try us in March". None unless they name a time within a year."""
-    m = LATER.search(own_words(text))
+    words = re.sub(r"(?<=[ -])(?:the )?(spring|summer|fall|autumn)\b", lambda s: SEASONS[s[1].lower()], own_words(text), flags=re.I)
+    m = LATER.search(words)
     if not m:
         return None
     first = lambda month: dt.date(today.year + (month <= today.month), month, 1)

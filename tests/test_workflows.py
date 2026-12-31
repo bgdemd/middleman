@@ -819,3 +819,60 @@ def test_a_no_to_the_check_in_is_the_sellers_no():
     from dealflow.queue import Blocklist
     row = lambda key: {key: {"status": "opted_out", "item": {"id": key, "kind": "introduction", "to": "a@x.example", "companies": ["Acme Foods"], "plants": ["acme"]}}}
     assert Blocklist([], row("asked-1-plant-a")).hits(companies=["Acme Foods"]) and not Blocklist([], row("lead-king-plant-a")).hits(companies=["Acme Foods"])
+
+
+SELLER_REPLIES = {  # what a seller might write: (topics that must be there, words the answer must or must not have)
+    "We already have two offers but would like to compare.": ({"yes"}, "rough list"),
+    "We're keeping the first shift running until March and selling the rest.": ({"yes"}, "rough list"),
+    "Some of it is moving to our Ohio plant, the rest will be sold.": ({"yes"}, "rough list"),
+    "Our corporate office in Chicago makes these decisions.": ({"hq"}, "!rough list"),
+    "We have a bankruptcy trustee handling the assets.": ({"in charge"}, "!rough list"),
+    "We only sell to employees first, then outside.": ({"first pick"}, "!rough list"),
+    "Not sure what we're doing yet with the equipment.": ({"undecided"}, "!rough list"),
+    "Not sure on the years, but there are 3 Haas mills and a lathe.": ({"yes"}, "Thank you for the list"),
+    "Sure. Attached is our asset list.": ({"yes"}, "Thank you for the list"),
+    "How do the buyers pay? Wire?": ({"payment"}, "never hold money"),
+    "Who pays for the rigging?": ({"removal"}, "agreed between you and the buyer"),
+    "The equipment is under a lien, can it still be sold?": ({"liens"}, "can't give legal advice"),
+    "What happens after I send you the list?": ({"next step"}, "say yes or no to each"),
+    "Everything is being shipped to Mexico.": ({"handled"}, "leave it there"),
+    "We've got a guy for that.": ({"handled"}, "leave it there"),
+    "Can you make an offer?": ({"offer"}, "not the buyer"),
+    "Please send your request to procurement@acme.example": ({"referral"}, "write to them directly"),
+}
+BUYER_REPLIES = {
+    "Our terms are on the website.": ({"site terms"}, "How long a lead stays credited"),
+    "We'd need to know who the seller is first.": ({"seller first"}, "fee terms in writing"),
+    "We only pay for leads we don't already know about.": ({"only new"}, "drop my claim"),
+    "We already get all WARN notices ourselves.": ({"public"}, "Would a lead like that count"),
+    "We'd split the profit 50/50 on a brokered deal.": ({"fee terms"}, "When you pay it"),
+    "Yes, we pay a finders fee. Depends on the size.": ({"pays"}, "usual rate"),
+    "Sounds good.": ({"leads"}, "numbered questions"),
+    "We don't work with third parties.": ({"no fee"}, "leave it there"),
+    "We are slow right now, not buying until spring.": ({"later"}, "around April 1"),
+}
+
+
+@pytest.mark.parametrize("said,want,kind", [(k, v, kind) for rows, kind in ((SELLER_REPLIES, "plant_email"), (BUYER_REPLIES, "buyer_terms")) for k, v in rows.items()])
+def test_everyday_replies_get_a_fitting_answer(said, want, kind):
+    from dealflow.answers import draft_answer
+    from dealflow.replies import sort_reply
+    assert sort_reply("Jo <jo@acme.example>", "Re: x", said) == "person"
+    got = draft_answer(said, {"kind": kind, "to": "jo@acme.example", "source": "https://x.example"}, "jo@acme.example", TODAY)
+    topics, words = want
+    assert topics <= set(got["topics"]), got
+    assert (words[1:] not in got["answer"]) if words[0] == "!" else (words in got["answer"]), got["answer"]
+
+
+@pytest.mark.parametrize("said", ["Is this AI?", "Are you a real person?", "Do you have references?", "Are you insured?", "I'll need to run this by our CFO, will be in touch."])
+def test_some_questions_are_left_to_the_person(said):
+    from dealflow.answers import draft_answer
+    got = draft_answer(said, {"kind": "plant_email", "to": "jo@acme.example", "source": "https://x.example"}, "jo@acme.example", TODAY)
+    assert not got["answer"] and got["note"] != "Nothing prepared fits what they wrote."
+
+
+def test_asking_to_send_the_email_elsewhere_is_no_opt_out():
+    from dealflow.replies import sort_reply
+    for said in ("Please send your email to purchasing@king.example", "Please resend your email to our plant manager"):
+        assert sort_reply("a@king.example", "Re: x", said) == "person"
+    assert sort_reply("a@king.example", "Re: x", "Please end your emails") == "no"
