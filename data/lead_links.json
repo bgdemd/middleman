@@ -1,5 +1,11 @@
 {
+ "https://amsterdamtimes.com/rotterdam-municipal-party-urges-industrial-retention-plan-after-mitsubishi-chemical-plant-closure": {
+  "done": true,
+  "found": "2026-12-31",
+  "title": "Rotterdam Municipal Party Urges Industrial Retention Plan After Mitsubishi Chemical Plant Closure - Amsterdam Times"
+ },
  "https://approjects-warn-act-notices.static.hf.space/industry/manufacturing.html": {
+  "done": true,
   "found": "2026-12-30",
   "title": "US Factory & Plant Closings \u2014 manufacturing layoffs from the WARN Act filings, rebuilt daily"
  },
@@ -18,6 +24,10 @@
   "found": "2026-12-30",
   "title": "Denver"
  },
+ "https://employment.fyi/layoff/company/andrson-regional-manufacturing": {
+  "found": "2026-12-31",
+  "title": "Andrson Regional Manufacturing layoffs: WARN notice"
+ },
  "https://fox4kc.com/news/conagra-to-close-missouri-plant-cut-more-than-400-jobs/": {
   "found": "2026-12-30",
   "title": "Conagra to close Macon MO plant, 442 jobs, Jan 15 2027 (contact form only: conagrabrands.com/contact-us)"
@@ -26,6 +36,10 @@
   "done": true,
   "found": "2026-12-30",
   "title": "https://huggingface.co/datasets/ailayoffs/us-plant-and-store-closings-list"
+ },
+ "https://newsforce247.com/bellevue-plastics-plant-begins-phased-closure-friday-affecting-78-workers/": {
+  "found": "2026-12-31",
+  "title": "Bellevue Plastics Plant Begins Phased Closure Friday, Affecting 78 Workers \u2013 NewsForce247"
  },
  "https://particle.news/story/voit-to-close-st-ingbert-plant-and-end-stamping-production-by-mid2027": {
   "done": true,
@@ -37,6 +51,10 @@
   "found": "2026-12-30",
   "title": "https://particle.news/story/voit-to-close-st-ingbert-plant-with-wind-down-set-for-mid-2027"
  },
+ "https://repleader.net/layoffs/company/andrson-regional-manufacturing-inc/": {
+  "found": "2026-12-31",
+  "title": "Andrson Regional Manufacturing, Inc layoff notices | Repleader"
+ },
  "https://rv-times.com/2026/07/01/surgery-center-closes-its-doors-in-medford-after-three-decades/": {
   "done": true,
   "found": "2026-12-30",
@@ -47,10 +65,23 @@
   "found": "2026-12-30",
   "title": "https://southernbusiness.com/second-largest-manufacturer-in-memphis-area-closing/"
  },
+ "https://supplychain911.com/closures/IA": {
+  "found": "2026-12-31",
+  "title": "Iowa plant closures and mass layoffs | SupplyChain911"
+ },
  "https://tctranscontinental.com/en-ca/company-overview/news-room/press-releases/optimization-of-tc-transcontinentals-printing-network": {
   "done": true,
   "found": "2026-12-30",
   "title": "https://tctranscontinental.com/en-ca/company-overview/news-room/press-releases/optimization-of-tc-transcontinentals-printing-network"
+ },
+ "https://warnindex.com/notices/577b628c04fefa584a97ec8efd7eab91": {
+  "found": "2026-12-31",
+  "title": "Andrson Regional Manufacturing, Inc Layoffs: 53 Workers in Dubuque, IA (Dec 2026) \u2014 WARN Index"
+ },
+ "https://wbj.pl/business/manufacturing-plant-in-bydgoszcz-closes-due-to-chinese-imports-1034767": {
+  "done": true,
+  "found": "2026-12-31",
+  "title": "Manufacturing plant in Bydgoszcz closes due to Chinese imports"
  },
  "https://whatnow.com/detroit/local-news/a-major-automotive-supplier-is-closing-its-detroit-facility-affecting-more-than-100-employees/": {
   "done": true,
@@ -107,6 +138,10 @@
   "found": "2026-12-30",
   "title": "https://www.ctvnews.ca/london/article/owen-sound-printing-facility-to-close-in-2027-affecting-360-workers/"
  },
+ "https://www.fox9.com/news/3m-fairmont-plant-layoffs-company-cuts-62-jobs-2026": {
+  "found": "2026-12-31",
+  "title": "3M Fairmont plant layoffs start Dec. 18, company to cut 62 jobs | FOX 9 Minneapolis-St. Paul"
+ },
  "https://www.gadsdentimes.com/story/news/local/alabama/2026/11/19/layoffs-montgomery-manufacturing-plants-closing-december-2026/92705054007/": {
   "found": "2026-12-30",
   "title": "Acme Brick and The Andersons closing Montgomery AL plants, 117 jobs"
@@ -157,6 +192,10 @@
   "done": true,
   "found": "2026-12-30",
   "title": "https://www.snapediting.com/daily-news/2026-12-08-detroit-stamping-plant-serving-ford-gm-and-tesla-to-close-136-jobs/"
+ },
+ "https://www.theadvocate.com/acadiana/news/business/our-lady-of-lourdes-closes-outpatient-surgery-center/article_2a77c2c2-3151-4dff-938e-b5c661c331a7.html": {
+  "found": "2026-12-31",
+  "title": "Medical: Our Lady of Lourdes closes outpatient surgery center | Business | theadvocate.com"
  },
  "https://www.wsfa.com/2026/11/11/nexpoint-materials-close-burkville-manufacturing-site-2027-move-production-indiana/": {
   "found": "2026-12-30",

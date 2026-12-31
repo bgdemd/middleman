@@ -92,7 +92,7 @@ def worth_writing(old, new):
     count = re.compile(r"^Fits \d+ of \d+ plants$")
     same = lambda d: {**d, "why": [w for w in d.get("why", []) if not count.match(str(w))]}
     a, b = same(old), same(new)
-    if new.get("kind") == "buyer_terms" and abs((old.get("score") or 0) - (new.get("score") or 0)) <= 5:
+    if new.get("kind") == "buyer_terms" and abs((old.get("score") or 0) - (new.get("score") or 0)) <= 25:
         a.pop("score", None), b.pop("score", None)
     return a != b
 
