@@ -113,7 +113,7 @@ def unnamed(equipment, plants):
     out = re.sub(r"\b(?:at|in|from|near|see|ask for \w+|contact \w+|call \w+)(?=(?: (?:at|in|or|and|our))*\s*(?:[,.;]|$))", "", out, flags=re.I | re.M)
     out = re.sub(r"\b(?:at|in|or|and|our)\s*(?=[,.;]|$)", "", out, flags=re.I | re.M)
     out = re.sub(r",?\s*\b(?:ask for|contact|call|see)\b(?: [A-Z]\w+){0,3}(?: (?:at|on))?\s*$", "", out, flags=re.M)
-    out = re.sub(r"[ \t]+(?=[,.;])", "", out)
+    out = re.sub(r"[ \t]+(?=[,.;]|$)", "", out, flags=re.M)
     return "\n".join(re.sub(r"(?:\s*,\s*)+$", "", re.sub(r"(?:\s*,){2,}", ",", re.sub(r"[ \t]{2,}", " ", x))) for x in out.splitlines())
 
 
