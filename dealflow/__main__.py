@@ -9,7 +9,7 @@ from email.utils import parseaddr
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from . import answers, attachments, auctions, contacts, fees, inbox, leads, listings, names, paperwork, reader, spam, terms, warnlists
+from . import answers, attachments, auctions, contacts, fees, inbox, leads, listings, names, paperwork, reader, spam, statepages, terms, warnlists
 from .data import load
 from .lanes import load_lanes
 from .match import usable
@@ -229,9 +229,12 @@ def find_leads(a):
         seen[url]["done"] = True
     if not a.done:
         items = load_lanes(ROOT / "data" / "lanes")[0]
-        companies = {p["company"] for p in load(ROOT / "data")[0]} | {c for i in items for c in i["companies"]}
+        plants = load(ROOT / "data")[0]
+        companies = {p["company"] for p in plants} | {c for i in items for c in i["companies"]}
         if not a.list:
             new, failed = leads.find(a.today, companies, seen)
+            more, bad = statepages.find(a.today, companies, seen, plants)
+            new, failed = new + more, failed + bad
             seen |= {url: {"title": title[:130], "found": str(a.today)} for title, url in new}
         todo = [(u, r) for u, r in seen.items() if not r.get("done") and not leads.is_known(r["title"], companies)]
         for url, r in todo:
