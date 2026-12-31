@@ -232,11 +232,11 @@ def find_leads(a):
         plants = load(ROOT / "data")[0]
         companies = {p["company"] for p in plants} | {c for i in items for c in i["companies"]}
         if not a.list:
-            new, failed = leads.find(a.today, companies, seen)
+            new, failed = leads.find(a.today, companies, seen, plants=plants)
             more, bad = statepages.find(a.today, companies, seen, plants)
             new, failed = new + more, failed + bad
             seen |= {url: {"title": title[:130], "found": str(a.today)} for title, url in new}
-        todo = [(u, r) for u, r in seen.items() if not r.get("done") and (r["title"].startswith(statepages.AGAIN) or not leads.is_known(r["title"], companies))]
+        todo = [(u, r) for u, r in seen.items() if not r.get("done") and (r["title"].startswith(statepages.AGAIN) or not leads.is_known(r["title"], companies, plants))]
         for url, r in todo:
             print(f"{r['found']}  {r['title']}\n     {url}")
         print(f"{len(todo)} links to read")

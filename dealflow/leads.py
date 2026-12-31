@@ -12,6 +12,7 @@ from .contacts import words
 
 STATES = ("Ohio", "Indiana", "Michigan", "Illinois", "Pennsylvania", "Wisconsin", "North Carolina", "Texas", "California", "Tennessee", "Georgia", "Kentucky", "South Carolina",
           "New York", "Alabama", "Missouri", "Minnesota", "Iowa", "Virginia", "Massachusetts", "New Jersey", "Connecticut", "Washington", "Arkansas", "Mississippi", "Kansas", "Oregon", "Florida")
+ABBR = dict(zip(STATES, "OH IN MI IL PA WI NC TX CA TN GA KY SC NY AL MO MN IA VA MA NJ CT WA AR MS KS OR FL".split()))
 TOPICS = ("manufacturer closing plant {year} food processing packaging", "plastics injection molding plant closing {year}", "machine shop owner retiring closing after decades {year}",
           "manufacturer moving production consolidating plants {year}", "plant replaces packaging line with new line {year} investment", "stamping OR fabrication plant to close {year}",
           "printing plant closing {year}", "company to install new press line replacing old equipment {year}")
@@ -40,13 +41,21 @@ def results(text):
             yield title[1].strip(), url[1]
 
 
-def is_known(title, companies):
-    """Does the headline name a company we already have? Its first two distinctive words must both appear."""
+def is_known(title, companies, plants=()):
+    """Does the headline name a company we already have? Its first two distinctive words must both appear.
+
+    Not when it names a state where none of that company's plants on file are: that is another plant.
+    """
     text = set(re.findall(r"[a-z0-9]+", title.lower()))
-    return any(w and all(x in text for x in w[:2]) for w in map(words, companies))
+    hits = {c for c in companies if (w := words(c)) and all(x in text for x in w[:2])}
+    if not hits:
+        return False
+    named = {ABBR[s] for s in STATES if re.search(rf"\b{s}\b", title)}
+    filed = [p for p in plants if p["company"] in hits]
+    return not named or {p["company"] for p in filed} != hits or bool(named & {p["state"] for p in filed})
 
 
-def find(day, companies, seen, search=reader.search, limit=None):
+def find(day, companies, seen, search=reader.search, limit=None, plants=()):
     """Return ([(title, url)], [failed searches]). `seen` is a set of links already shown."""
     new, failed, had = [], [], set(seen)
     for q in queries(day)[:limit]:
@@ -57,7 +66,7 @@ def find(day, companies, seen, search=reader.search, limit=None):
             continue
         for title, url in results(text):
             medical = bool(MEDICAL.search(title)) and not PARTIAL.search(title)
-            if url in had or not SIGNAL.search(title) or not (medical or MAKES.search(title)) or SOLD.search(title) or OLD.search(title) or ABROAD.search(urlsplit(url).hostname or "") or is_known(title, companies):
+            if url in had or not SIGNAL.search(title) or not (medical or MAKES.search(title)) or SOLD.search(title) or OLD.search(title) or ABROAD.search(urlsplit(url).hostname or "") or is_known(title, companies, plants):
                 continue
             had.add(url)
             new.append(("Medical: " * medical + title, url))

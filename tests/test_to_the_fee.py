@@ -33,6 +33,9 @@ def test_a_company_named_only_with_common_words():
     pca = "Packaging Corporation of America"
     assert not leads.is_known("Sonoco to close packaging plant in Ohio, 210 jobs lost", [pca])
     assert leads.is_known("Packaging Corporation of America closes Ohio plant", [pca])
+    ohio = [{"company": pca, "state": "OH"}]
+    assert leads.is_known("Packaging Corporation of America closes Ohio plant", [pca], ohio) and leads.is_known("Packaging Corporation of America closes plant", [pca], ohio)
+    assert not leads.is_known("Packaging Corporation of America closes Indiana plant", [pca], ohio)  # another plant
     assert contacts.own_domain("www.packagingcorp.com", pca) and not contacts.own_domain("acmepackaging.com", pca)
 
 
