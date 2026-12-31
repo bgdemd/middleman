@@ -819,3 +819,16 @@ def test_listing_status_needs_a_clear_line():
     from dealflow.listings import status
     assert status("Status\nACTIVE\nNice home. Sold as-is.") == "live" and status("Home\nStatus: Sold\n") == "gone"
     assert status("Being sold as is, active neighborhood") == "unclear" and status("Active\nSimilar homes\nPending") == "unclear"
+
+
+def test_inbox_check_remembers_what_it_confirmed(tmp_path, monkeypatch, capsys):
+    from argparse import Namespace
+    from dealflow import __main__ as cli
+    (tmp_path / "data").mkdir()
+    monkeypatch.setattr(cli, "ROOT", tmp_path)
+    monkeypatch.setattr(cli, "load", lambda d: ([{"company": c, "email": f"info@{c}.com", "contact_url": f"https://{c}.com"} for c in ("a", "b")], [], []))
+    read = []
+    monkeypatch.setattr(cli.reader, "read", lambda u: read.append(u) or "Write to Info@A.com")
+    assert cli.check_inboxes(Namespace(today=TODAY, limit=9)) == 1 and "LOOK b" in capsys.readouterr().out
+    cli.check_inboxes(Namespace(today=TODAY, limit=9))
+    assert read == ["https://a.com", "https://b.com", "https://b.com"]

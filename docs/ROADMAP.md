@@ -40,6 +40,7 @@ Top unfinished item first. One finished item per hourly run.
 - [x] `turn` command: the hourly sending steps in order, refusing to skip one
 - [x] Finder desk with 300 companies in progress: opens in under a tenth of a second, nothing cut off
 - [x] Property listings are opened again before anyone is emailed (`listings`); it caught one already pending
+- [x] Every address is confirmed on the page it came from, monthly (`inboxes`): 48 of 50 confirmed on 2026-12-31
 
 ## For the daily lead run
 

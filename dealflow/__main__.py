@@ -261,6 +261,31 @@ def find_contacts(a):
     return 1 if failed else 0
 
 
+def check_inboxes(a):
+    """Is each address we would write to still on the page it came from? A dead address bounces and hurts the sending account."""
+    plants, payers, _ = load(ROOT / "data")
+    rows = [(p["company"], p["email"], p["contact_url"]) for p in plants if p["email"] and not p.get("hold")] + [(p["name"], p["email"], p["contact_url"]) for p in payers if p["email"] and usable(p)]
+    log = ROOT / "data" / "inbox_checks.json"
+    seen = json.loads(log.read_text()) if log.exists() else {}
+    old = str(a.today - dt.timedelta(days=30))
+    look = 0
+    for name, email, url in [r for r in rows if seen.get(r[1].lower(), "") <= old][:a.limit]:
+        try:
+            if url and email.lower() in reader.read(url).lower():
+                seen[email.lower()] = str(a.today)
+                continue
+            why = "address not on its page"
+        except (OSError, ValueError) as e:
+            why = f"page not read: {str(e)[:90]}"
+        look += 1
+        print(f"LOOK {name}  {email}: {why}\n     {url}")
+        if "rate limit" in why:
+            break
+    log.write_text(json.dumps(seen, indent=1, sort_keys=True) + "\n")
+    print(f"{sum(seen.get(r[1].lower(), '') > old for r in rows)} of {len(rows)} addresses confirmed in the last 30 days")
+    return 1 if look else 0
+
+
 def coverage(a):
     """Which buyers could pay for each queued kind of machinery. One buyer's no must never end a deal."""
     plants, payers, _ = load(ROOT / "data")
@@ -343,6 +368,9 @@ def main():
     ld.add_argument("--list", action="store_true", help="only show what is still to read, without searching")
     ld.add_argument("--done", nargs="+", default=[], metavar="URL", help="links dealt with")
     ld.add_argument("--today", type=dt.date.fromisoformat, default=dt.datetime.now(ZoneInfo("America/New_York")).date())
+    ic = sub.add_parser("inboxes", help="is every address we'd write to still on the page it came from?")
+    ic.add_argument("--limit", type=int, default=40)
+    ic.add_argument("--today", type=dt.date.fromisoformat, default=dt.datetime.now(ZoneInfo("America/New_York")).date())
     li = sub.add_parser("listings", help="are the property listings we'd write about still for sale?")
     li.add_argument("--today", type=dt.date.fromisoformat, default=dt.datetime.now(ZoneInfo("America/New_York")).date())
     fc = sub.add_parser("contacts", help="look for a published inbox or contact page for plants that have none")
@@ -416,6 +444,8 @@ def main():
         return spam_check(a)
     if a.cmd == "leads":
         return find_leads(a)
+    if a.cmd == "inboxes":
+        return check_inboxes(a)
     if a.cmd == "listings":
         return check_listings(a)
     if a.cmd == "contacts":
