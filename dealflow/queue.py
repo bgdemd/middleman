@@ -129,7 +129,7 @@ def build(plants, payers, state, suppressed, today, lane_items=()):
             why.append("Wants leads nobody else has seen, so use it only for a lead you give to no one else")
         email = usable_email(p)
         subject, body = drafts.buyer_ask(p) if asking else drafts.buyer_terms(p)
-        rank = 70 + min(fit, 20) if asking else 100 + fit + (50 if p["rules"].get("schedule") or p["rules"].get("profit_share") else 0) - (110 if p["rules"].get("exclusive") else 0)
+        rank = 70 + min(fit, 20) if asking else 100 + round(90 * fit / len(plants)) + (50 if p["rules"].get("schedule") or p["rules"].get("profit_share") else 0) - (110 if p["rules"].get("exclusive") else 0)
         add("buyer_terms" if email else "buyer_form", item_id, p["name"], email, p["phone"], rank, why, subject, body,
             p["contact_url"] or p["source_url"], companies=[p["name"]], payer=p["id"], payout=fees.payout(p))
 
@@ -182,7 +182,9 @@ def build(plants, payers, state, suppressed, today, lane_items=()):
         place = {"state": item["state"]} if item.get("state") else {}
         if s["status"] == "sent" and item["kind"] == "plant_email" and s.get("sent_on"):
             sent = dt.date.fromisoformat(s["sent_on"])
-            if due(s, today):
+            rows = [index[p] for p in item["plants"] if p in index]
+            over = rows and all(x.get("hold") for x in rows)  # sold or auctioned since we wrote
+            if due(s, today) and not over:
                 subject, body = drafts.follow_up(item["subject"], f"{sent:%B} {sent.day}")
                 add("follow_up", "followup-" + key, f"Follow up: {item['title']}", item["to"], item["phone"], item["score"] + 5,
                     [f"No reply logged since {sent}", "Last message to this company"], subject, body, item["source"], **common, **place)

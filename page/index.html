@@ -41,7 +41,7 @@ table{border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{text-alig
 <section><h2>Next emails</h2><p class="soft">You don't need to press anything here once automatic sending is on. Unticking an email doesn't stop it from going out automatically. Press Skip for that.</p>
 <div class="bar"><button id="all" class="main" disabled>Send</button><button id="cancel" hidden>Cancel</button><span id="note" class="msg" role="status"></span></div>
 <div id="lanes" class="acts" role="group" aria-label="Show one kind of deal"></div><div id="todo"></div></section>
-<section><h2>In progress</h2><div class="acts"><button id="check">Check Gmail for replies</button><span id="checked" class="soft" role="status"></span></div><div id="moving"></div></section>
+<section><h2>In progress</h2><div class="acts"><button id="check">Check Gmail for replies</button><span id="checked" class="soft" role="status"></span></div><div id="coming"></div><div id="moving"></div></section>
 <section id="scores" hidden><h2>Results</h2><p class="soft">Answers include a "no". An agreement is a yes in writing, not money yet.</p><div style="overflow-x:auto"><table><thead><tr><th>Kind of deal</th><th>Sent</th><th>Last 7 days</th><th>Answered</th><th>Agreed</th><th>Bounced</th></tr></thead><tbody id="scorerows"></tbody></table></div></section>
 <details class="fold"><summary id="formsum">Optional: web forms</summary><p class="soft">These companies publish no email. Each one means pasting a message into their form, about a minute.</p><div id="manual"></div></details>
 <details class="fold"><summary id="lowsum">Low payout, under $5,000 a deal</summary><p class="soft">Left out of Send unless you tick them.</p><div id="low"></div></details>
@@ -130,10 +130,10 @@ function head(i,box){const t=el('div',null,'top');if(box){const c=el('input');c.
 function why(i){const u=el('ul',null,'soft');i.why.forEach(w=>u.append(el('li',w)));return u}
 function draft(i){const d=el('details'),s=el('summary','Read or edit the message');d.append(s,el('p',i.subject));
   const t=el('textarea');t.id='body-'+i.id;t.setAttribute('aria-label','Message to '+i.title);t.value=textOf(i);t.disabled=busy;t.oninput=()=>{edits[i.id]=t.value;armed=false;bar()};d.append(t);if(t.value.includes('[ADD'))d.append(el('p','Fill in the [ADD …] parts before this can be sent.','msg'));if(i.id in edits||t.value.includes('[ADD'))d.open=true;return d}
-const scores=()=>{const m=Object.values(state).filter(s=>s.sent_on&&s.item?.to),by={},week=new Date(Date.now()-6048e5).toLocaleDateString('en-CA',{timeZone:'America/New_York'});
+const scores=()=>{const m=Object.values(state).filter(s=>s.sent_on&&s.status!=='ready'&&s.item?.to),by={},week=new Date(Date.now()-6048e5).toLocaleDateString('en-CA',{timeZone:'America/New_York'});
   for(const s of m){const r=by[s.item.lane||'Equipment']??=[0,0,0,0,0];r[0]++;if(s.sent_on>week)r[1]++;if(['replied','agreed','won','opted_out'].includes(s.status))r[2]++;if(['agreed','won'].includes(s.status))r[3]++;if(s.status==='bounced')r[4]++}
   $('scores').hidden=!m.length;$('scorerows').replaceChildren(...Object.entries(by).sort((a,b)=>b[1][0]-a[1][0]).map(([k,v])=>{const t=el('tr');t.append(el('td',k),...v.map(n=>el('td',n)));return t}))};
-const tally=()=>{const m=Object.values(state).filter(s=>s.sent_on&&s.item?.to),n=(...k)=>m.filter(s=>k.includes(s.status)).length;return m.length?` So far: ${m.length} sent, ${n('replied','agreed','won','opted_out')} answered, ${n('agreed','won')} agreed, ${n('bounced')} bounced.`:''};
+const tally=()=>{const m=Object.values(state).filter(s=>s.sent_on&&s.status!=='ready'&&s.item?.to),n=(...k)=>m.filter(s=>k.includes(s.status)).length;return m.length?` So far: ${m.length} sent, ${n('replied','agreed','won','opted_out')} answered, ${n('agreed','won')} agreed, ${n('bounced')} bounced.`:''};
 const copy=i=>btn('Copy message',async b=>{await navigator.clipboard.writeText(textOf(i));b.textContent='Copied';b.disabled=false});
 function emailCard(i){const c=el('article',null,'item'),a=el('div',null,'acts');c.id='card-'+i.id;c.append(head(i,true),why(i),draft(i));
   const o=link('Open in Gmail instead',compose(i));o.onclick=e=>{if(!complete(textOf(i))){e.preventDefault();$('note').textContent=okMe()?'Fill in the [ADD …] parts of the message first.':'Enter your name and postal address first.';return}
@@ -218,9 +218,12 @@ function draw(){chips();
   $('low').replaceChildren(...(low.length?low.map(i=>isMail(i)?emailCard(i):manualCard(i)):[el('p','Nothing here.')]));
   mov.replaceChildren(...(p.length?board2(p):[el('p','Nothing sent yet.')]));
   const name=id=>items.find(x=>x.id===id)?.title||state[id]?.item?.title||'another company',h=[...open.filter(locked).map(i=>({title:i.title,source:i.source,reason:`waits until ${name(i.after)} is marked "Terms confirmed in writing"`})),...(board.held||[])];$('held').replaceChildren(h.length?(()=>{const u=el('ul');h.forEach(x=>{const l=el('li',x.title+': '+x.reason+' ');if(/^https:\/\//.test(x.source||'')){const a=el('a','source');a.href=x.source;a.target='_blank';a.rel='noopener';l.append(a)}u.append(l)});return u})():el('p','Nothing held back.'));
-  scores();$('lead').textContent=ready?`${e.length} email${e.length===1?' is':'s are'} ready${lane?' in '+lane:''}. Last updated ${board.built_on||'never'}.${tally()}`:'Loading your queue…';
+  drawComing();scores();$('lead').textContent=ready?`${e.length} email${e.length===1?' is':'s are'} ready${lane?' in '+lane:''}. Last updated ${board.built_on||'never'}.${tally()}`:'Loading your queue…';
   if(ready&&mcp===null)$('note').textContent='Gmail is not available here, so use "Open in Gmail instead" on each message.';
   drawAuto();bar()}
+// Dates in open deals for the next 14 days, worked out by the daily run.
+function drawComing(){const c=(board.coming||[]).filter(x=>x[0]>=today()),u=el('ul'),say=d=>d===today()?'Today':new Date(d+'T12:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
+  c.forEach(([d,t])=>u.append(el('li',say(d)+': '+t)));$('coming').replaceChildren(...(c.length?[el('h3','Coming up','stage'),u]:[]))}
 function drawAuto(){$('auto').disabled=!ready||busy;$('auto').textContent=auto.on?'Pause automatic sending':'Turn on automatic sending';$('auto').className=auto.on?'':'main';
   $('autostate').textContent=!ready?'Loading…':auto.on?`On since ${auto.since}.`:'Off. Nothing is sent until you turn it on.';
   const p=Object.entries(board.paused||{});if(ready&&p.length)$('autostate').textContent+=' Paused for now: '+p.map(([k,w])=>k+' ('+w+')').join('; ')+'.'}

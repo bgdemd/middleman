@@ -156,7 +156,7 @@ def turn(a):
         print("NEXT: export the page's state and run import-state, then run this again")
         return 1
     if not inbox.fresh(state, now):
-        print("\n".join(["NEXT: run these Gmail searches, then inbox FILES (or inbox --none), then this again", *inbox.queries(json.loads(state.read_text()))]))
+        print("\n".join(["NEXT: run these Gmail searches, then inbox FILES (or inbox --none), then this again", *inbox.queries(json.loads(state.read_text()), inbox.since(state, now))]))
         return 1
     if inbox.unsaved(state):
         print("NEXT: apply the changes inbox printed, export the page's state and run import-state, then run this again")
@@ -569,7 +569,7 @@ def main():
             inbox.mark(Path(a.state), dt.datetime.now())
             return 0
         if not a.files:
-            print("\n".join(inbox.queries(state)) or "Nothing has been sent, so there is nothing to read.")
+            print("\n".join(inbox.queries(state, inbox.since(Path(a.state), dt.datetime.now()))) or "Nothing has been sent, so there is nothing to read.")
             return 0
         threads = []
         for f in a.files:
