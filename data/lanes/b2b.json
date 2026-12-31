@@ -86,11 +86,11 @@
     },
     {
       "key": "sourcepass-program",
-      "channel": "form",
+      "channel": "email",
       "role": "payer",
       "title": "Sourcepass managed IT",
       "company": "Sourcepass",
-      "to": "",
+      "to": "makeitwork@sourcepass.com",
       "phone": "",
       "subject": "Referral reward for someone who isn't a client",
       "body": "Hello,\n\nI'm an independent finder, not a client. Your referral page (https://sourcepass.com/referrals) lists rewards of $1,000 to $5,000.\n\nCould you tell me by email:\n1. Whether someone who isn't a client can earn them\n2. Whether I may write to companies myself, one at a time\n3. How long a referral stays credited to me\n4. When the reward is paid\n\n{{NAME}}\nIndependent business finder\n{{ADDRESS}}\n\nThis is a business solicitation. If you would rather not hear from me, reply \"no thanks\" and I won't write again.",
@@ -98,7 +98,8 @@
       "why": [
         "Pays $1,000 to $5,000 by company size, after the client's first monthly invoice",
         "Lists Massachusetts among its locations",
-        "Doesn't say whether non-clients qualify"
+        "Doesn't say whether non-clients qualify",
+        "The address is from its own 2023 LinkedIn post, so it may bounce"
       ],
       "score": 78,
       "topic": "your referral reward",
