@@ -12,6 +12,9 @@ EMAIL = re.compile(r"^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$")
 # Press inboxes are for journalists; pitching them is misuse and never reaches an asset manager.
 PRESS = re.compile(r"^(media|press|news|pr)\b|media\.|hotline|communications", re.I)
 
+# Reads like a press inbox, but the company's contact page gives it for general or corporate inquiries.
+NOT_PRESS = {"corporate.communications@edgewell.com"}
+
 
 def day(value):
     """A date typed by hand or written by the page, or None if it can't be read. One typo must not stop a run."""
@@ -112,4 +115,4 @@ def _check(r, tags, seen, name):
 
 def usable_email(row):
     e = row["email"]
-    return e if e and not PRESS.search(e.split("@")[0]) else ""
+    return e if e and (e.lower() in NOT_PRESS or not PRESS.search(e.split("@")[0])) else ""

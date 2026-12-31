@@ -11,7 +11,7 @@ from . import reader
 from .data import EMAIL, PRESS
 
 GENERIC = {"the", "and", "inc", "llc", "corp", "corporation", "company", "group", "new", "american", "america", "national", "general", "global", "manufacturing",
-           "products", "industries", "foods", "packaging", "solutions", "usa", "north", "plant", "windows", "doors"}
+           "products", "industries", "food", "foods", "packaging", "solutions", "usa", "north", "plant", "windows", "doors"}
 
 ROLE = re.compile(r"^(info|information|sales|contact|contactus|office|customer\.?(?:service|care|support)|cs|support|help|inquir(?:y|ies)|enquir(?:y|ies)|general|admin|"
                   r"hello|mail|email|reception|frontdesk|facilit(?:y|ies)|purchasing|procurement|operations|service|orders|plant|quotes?|surplus|assets?|realestate|corporate(?!\W*comm))[\w.-]*$", re.I)

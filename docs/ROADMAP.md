@@ -73,8 +73,10 @@ Top unfinished item first. One finished item per hourly run.
 - [x] Specialist buyers for textile, woodworking and powder metal plants
 - [x] Specialist buyers that pay finders for mining, aviation, generator, lab and computer equipment (asked first; leads are gathered once one says yes)
 - [x] Sellers choose which buyers they meet, shown on Finder desk
+- [x] No factory is emailed without an auction check from the last 14 days
+- [x] Closing lists of 40 states, eight a day, inside `leads`. Factories already sold stay on file, so nobody looks twice
 
 ## For the daily lead run
 
-- [ ] Leads: Amy's Kitchen (Santa Rosa), Foster Farms (Fresno), Leprino (Lemoore), Danone (Chatsworth), Sealy (Trinity), Mars Petcare (Henderson), IAC (Cottondale), Insteel (Upper Sandusky), Stanley Black & Decker (Hampstead), Servatron (Spokane Valley), Rugged Liner (Owosso), Mullican (Ronceverte): find a published email or form
+- [ ] Leads: Amy's Kitchen (Santa Rosa), Foster Farms (Fresno), Leprino (Lemoore), Danone (Chatsworth), Sealy (Trinity), Mars Petcare (Henderson), Stanley Black & Decker (Hampstead): find a published email or form. Ruled out: Servatron and Insteel are moving their machines to sister plants; Hood Industries (Wiggins plywood) lists only individual salespeople; Rec Boat Holdings (Cadillac) is being sold as a going business, so look again after January
 - [ ] Leads: the rest of plantclosing.report's free list and the 45-plant early-2027 list at ailayoffs.substack.com
