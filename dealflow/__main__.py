@@ -14,7 +14,7 @@ from .data import load
 from .lanes import load_lanes
 from .match import usable
 from .outbox import outbox
-from .queue import build
+from .queue import LISTING_DAYS, build
 from .replies import back_on, report, results, sort_reply
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -255,6 +255,9 @@ def check_listings(a):
         changed = False
         for i in data["items"]:
             if not i.get("seen_on") or i.get("hold") or i["seen_on"] >= str(a.today):
+                continue
+            # A news page has no sale status to read, so it needs opening only when its date is about to run out.
+            if data["lane"] != "wholesaling" and (a.today - dt.date.fromisoformat(i["seen_on"])).days < LISTING_DAYS:
                 continue
             try:
                 found = listings.status(reader.read(i["source"]))

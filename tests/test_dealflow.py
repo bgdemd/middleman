@@ -828,6 +828,8 @@ def test_old_property_listings_are_checked_again():
 
 def test_listing_status_needs_a_clear_line():
     from dealflow.listings import status
+    assert status("Active Under Contract\n$185,000") == status("Active - Pending\nBuilt 1950") == "gone"
+    assert status("Active\nBuyers under contract elsewhere may write") == "live"
     assert status("Status\nACTIVE\nNice home. Sold as-is.") == "live" and status("Home\nStatus: Sold\n") == "gone"
     assert status("Being sold as is, active neighborhood") == "unclear" and status("Active\nSimilar homes\nPending") == "unclear"
 
