@@ -13,6 +13,14 @@ EMAIL = re.compile(r"^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$")
 PRESS = re.compile(r"^(media|press|news|pr)\b|media\.|hotline|communications", re.I)
 
 
+def day(value):
+    """A date typed by hand or written by the page, or None if it can't be read. One typo must not stop a run."""
+    try:
+        return dt.date.fromisoformat(str(value or "").strip())
+    except ValueError:
+        return None
+
+
 def slug(*parts):
     text = "-".join(p for p in parts if p)
     base = re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")

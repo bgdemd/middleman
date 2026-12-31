@@ -10,7 +10,7 @@ from collections import defaultdict
 from urllib.parse import urlparse
 
 from . import drafts, fees, money, value
-from .data import EMAIL, slug, usable_email
+from .data import EMAIL, day, slug, usable_email
 from .match import buyers_for, fits, score, usable
 
 DAILY_NEW = 20           # first-contact and follow-up emails offered per lane per day
@@ -150,7 +150,7 @@ def build(plants, payers, state, suppressed, today, lane_items=()):
             held.append({"id": x["id"], "title": name, "reason": "no fee-paying buyer fits"})
         elif x["verified"] != "page_read":
             held.append({"id": x["id"], "title": name, "reason": "closing seen only in a headline, source page not read yet", "score": x["score"], "source": x["source_url"]})
-        elif x.get("checked_at") and (today - dt.date.fromisoformat(x["checked_at"])).days > STALE_DAYS:
+        elif x.get("checked_at") and (today - (day(x["checked_at"]) or dt.date.min)).days > STALE_DAYS:
             held.append({"id": x["id"], "title": name, "reason": f"source last read on {x['checked_at']}, so read it again and update checked_at", "score": x["score"], "source": x["source_url"]})
         elif email:
             by_email[email.lower()].append(x)
@@ -227,7 +227,7 @@ def build(plants, payers, state, suppressed, today, lane_items=()):
     # A finder is paid only if the buyer reports the sale, so ask. Introductions are the person's to send, and so are these.
     for key, s in acted.items():
         item = s.get("item", {})
-        if not key.startswith("lead-") or s["status"] != "agreed" or s.get("sold_on") or not s.get("sent_on") or block.blocks(item):
+        if not key.startswith("lead-") or s["status"] != "agreed" or s.get("sold_on") or money.amount(s.get("fee")) or not s.get("sent_on") or block.blocks(item):
             continue
         sent = dt.date.fromisoformat(s["sent_on"])
         n = sum((today - sent).days >= d for d in STATUS_DAYS)

@@ -6,6 +6,8 @@ No chance of winning is made up: open introductions are counted, never turned in
 import datetime as dt
 import re
 
+from .data import day
+
 DEFAULT_DAYS = 30  # our own agreement's term, used when the buyer stated none
 REMIND_AFTER = (3, 14, 30)  # days past due
 PAY_DAYS = re.compile(r"\b(?:within|net|in)[ -]?(\d{1,3})\b(?: ?(?:calendar |business )?days)?", re.I)
@@ -33,10 +35,10 @@ def ledger(state, today):
             continue
         item = s.get("item") or {}
         payer = item.get("payer", "")
-        fee, sold = amount(s.get("fee")), s.get("sold_on") or ""
+        fee, sold = amount(s.get("fee")), day(s.get("sold_on"))
         stated = pay_days((state.get("terms-" + payer) or {}).get("terms"))
-        due = dt.date.fromisoformat(sold) + dt.timedelta(days=stated or DEFAULT_DAYS) if sold else None
-        stage = "paid" if s["status"] == "won" else "open" if not sold else "overdue" if due < today else "owed"
+        due = sold + dt.timedelta(days=stated or DEFAULT_DAYS) if sold else None
+        stage = "paid" if s["status"] == "won" else "needs a date" if not sold and (s.get("sold_on") or fee) else "open" if not sold else "overdue" if due < today else "owed"
         rows.append({"id": key, "title": item.get("title", key), "payer": payer, "fee": fee, "due": due, "stated": stated is not None, "stage": stage})
     return rows
 
@@ -51,18 +53,18 @@ def summary(state, today):
     if not rows:
         return "No introduction has been credited yet, so no fee is owed."
     out = []
-    for stage, label in (("overdue", "Overdue"), ("owed", "Owed, not due yet"), ("paid", "Paid"), ("open", "Introduced, no sale reported")):
+    for stage, label in (("overdue", "Overdue"), ("owed", "Owed, not due yet"), ("needs a date", "Sold, but the sale date is missing or unreadable"), ("paid", "Paid"), ("open", "Introduced, no sale reported")):
         some = [r for r in rows if r["stage"] == stage]
         if not some:
             continue
         total = sum(r["fee"] for r in some)
         out.append(f"{label}: {len(some)}" + (f", ${total:,.2f}" if total else ""))
         for r in sorted(some, key=lambda r: (r["due"] or dt.date.max, r["id"])):
-            note = "" if stage in ("open", "paid") else f", due {r['due']}" + ("" if r["stated"] else f" (assumes {DEFAULT_DAYS} days, the buyer stated none)")
+            note = "" if stage in ("open", "paid", "needs a date") else f", due {r['due']}" + ("" if r["stated"] else f" (assumes {DEFAULT_DAYS} days, the buyer stated none)")
             out.append(f"  {r['title']}: {'$%s' % format(r['fee'], ',.2f') if r['fee'] else 'no sale yet' if stage == 'open' else 'amount not entered'}{note}")
     out.append("By buyer:")
     for payer in sorted({r["payer"] for r in rows}):
         mine = [r for r in rows if r["payer"] == payer]
         count = lambda *stages: sum(r["stage"] in stages for r in mine)
-        out.append(f"  {payer or 'unknown'}: {len(mine)} credited, {count('owed', 'overdue', 'paid')} bought, {count('paid')} paid, {count('overdue')} overdue")
+        out.append(f"  {payer or 'unknown'}: {len(mine)} credited, {count('owed', 'overdue', 'paid', 'needs a date')} bought, {count('paid')} paid, {count('overdue')} overdue")
     return "\n".join(out)

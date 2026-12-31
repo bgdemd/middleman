@@ -99,3 +99,24 @@ def test_fees_owed_overdue_and_reminded(leads):
     state["lead-b-x"]["status"] = "won"
     assert not [i for i in build(*leads, state, [], TODAY)[0] if i["id"].startswith("overdue-")] and "Paid: 1" in money.summary(state, TODAY)
     assert money.summary({}, TODAY).startswith("No introduction")
+
+
+def test_referral_email_is_never_sent_automatically(leads):
+    live, _ = build(*leads, {}, [], TODAY)
+    item = next(i for i in live if i["kind"] == "plant_email")
+    me, on, day = {"name": "Pat Example", "address": "1 Main St, Town, PA 10000"}, {"on": True}, dt.date(2026, 12, 29)
+    assert [m["id"] for m in outbox([item], {}, me, on, [], day)[0]] == [item["id"]]
+    assert outbox([{**item, "id": "ref-" + item["id"]}], {}, me, on, [], day)[0] == []
+
+
+def test_mistyped_dates_do_not_stop_a_run(leads):
+    from dealflow import money
+    item = {"id": "lead-b-x", "kind": "introduction", "title": "Introduce X to B", "to": "a@b.example", "phone": "", "source": "https://x.example",
+            "plants": ["x"], "companies": ["X Foods"], "payer": "b"}
+    for sold in ("12/10/2026", "2026-13-40", ""):
+        state = {"lead-b-x": {"status": "agreed", "sent_on": "2026-11-01", "fee": "5000", "sold_on": sold, "item": item}}
+        assert money.ledger(state, TODAY)[0]["stage"] == "needs a date" and "sale date is missing" in money.summary(state, TODAY)
+        assert not [i for i in build(*leads, state, [], TODAY)[0] if i["id"].startswith(("overdue-", "status-"))]
+    plants, payers = leads
+    _, held = build([{**p, "checked_at": "2026-12-2x"} for p in plants], payers, {}, [], TODAY)
+    assert any("read it again" in h["reason"] for h in held)
