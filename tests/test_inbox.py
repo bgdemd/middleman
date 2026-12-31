@@ -21,7 +21,7 @@ def go(s, *messages, thread="t1"):
 def test_searches_cover_every_open_conversation():
     state = {str(n): row(to=f"info@c{n}.com") for n in range(20)} | {"x": row("check", "a@x.com"), "no": row("opted_out", "n@n.com")}
     q = inbox.queries(state)
-    assert all(any(f"from:info@c{n}.com" in x for x in q) for n in range(20)) and not any("n@n.com" in x for x in q)
+    assert all(any(f"from:c{n}.com" in x for x in q) for n in range(20)) and not any("n.com " in x and "from:n.com" in x for x in q)
     assert any("mailer-daemon" in x for x in q) and "in:sent newer_than:7d to:a@x.com" in q and inbox.queries({}) == []
 
 
@@ -174,7 +174,7 @@ def test_the_hourly_commands_work_together(tmp_path):
     rows["plant-b"]["item"]["companies"] = ["Beta"]
     export.write_text("\n".join(line(k, v) for k, v in rows.items()))
     run("import-state", export, "--state", state)
-    assert "from:info@acme.com" in turn()
+    assert "from:acme.com" in turn()
     mail = tmp_path / "t1.json"
     mail.write_text(json.dumps({"id": "t1", "messages": [msg("Yes, we have two presses.")]}))
     printed = run("inbox", mail, "--state", state)
@@ -194,3 +194,23 @@ def test_a_short_name_in_brackets_counts_as_the_company():
     assert own_domain("ppg.com", "Ozark Materials (PPG)")
     assert not own_domain("cngfuel.com", "Charter Next Generation (CNG)")
     assert not own_domain("clinton.com", "Jabil (Clinton plant)")
+
+
+def test_a_colleague_or_the_parent_company_can_answer(tmp_path):
+    """Whoever info@ passes it to answers from their own address."""
+    state = {"p": row(to="info@acme.com"), "g": row(to="acme.shop@gmail.com")}
+    q = inbox.queries(state)
+    assert "from:acme.com" in q[0] and "from:acme.shop@gmail.com" in q[0] and any("business solicitation" in x for x in q)
+    s = row(to="info@acme.com")
+    s["item"]["subject"] = "Equipment at your Troy, OH facility"
+    note = lambda who, body: {**msg(body), "sender": who, "subject": "RE: Equipment at your Troy, OH facility"}
+    assert go(s, note("Bo <bo@acme.com>", "Yes, we have two presses."), thread="new")[0]["p"]["reply_to"] == "bo@acme.com"
+    assert go(s, note("bo@acme.com", "Please remove us from your list."), thread="new")[0]["p"]["status"] == "opted_out"
+    assert go(s, note("cy@parent.com", "Yes, call Cy.\n\n> This is a business solicitation."), thread="new")[0]["p"]["status"] == "replied"
+    assert go(s, note("cy@other.com", "Buy our ads"), thread="new")[0] == {}
+    file, now = tmp_path / "s.json", dt.datetime(2027, 1, 20, 9)
+    assert inbox.since(file, now) == 60
+    inbox.mark(file, now - dt.timedelta(days=10))
+    assert inbox.since(file, now) == 12
+    inbox.mark(file, now)
+    assert inbox.since(file, now) == 4
