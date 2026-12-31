@@ -79,5 +79,15 @@
   },
   "tauber-arons": {
     "auction": true
+  },
+  "mohawk-machinery": {
+    "warn": [
+      "Mohawk also runs auctions. Agree the fee for an outright purchase only. Its projects start around $150,000"
+    ]
+  },
+  "used-generator-buyers": {
+    "warn": [
+      "It takes only generators and electrical room equipment, so introduce it only if the seller has those"
+    ]
   }
 }

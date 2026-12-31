@@ -75,7 +75,8 @@ Top unfinished item first. One finished item per hourly run.
 - [ ] After 30 days: check the early-first ranking against new `sources` numbers and against real answers
 - [x] `wanted`: machines dealers publicly ask for, matched with sellers' lists
 - [x] A seller's own list decides which specialists are offered the deal
-- [ ] Ask the dealers on the wanted pages that aren't buyers yet whether they pay a finder's fee (Superior Machinery, Universal Press, ME&C, Hariton, Plastic Machinery Exchange): read each site first
+- [x] Nine more buyers, each read on its own site on 2026-12-31. Three publish a fee: Mohawk Machinery, Bright Side Markets and Used Generator Buyers. Six are asked first: S&G Press, Hariton, Plastic Machinery Exchange, CFM Worldwide, Ex-Factory and Superior Machinery
+- [ ] Not added, with the reason: Universal Press (no address found), ME&C (doesn't say it buys plants), Kendell (its site dates from 2012), Carolina Textile (its page carries gambling spam, so it may be hacked), Tri-Logic (3%, but only oilfield equipment), Local Liquidators (pays for referrals, but prefers to list goods in its own sales)
 - [x] One reminder to a buyer who never stated its fee, and to a seller who agreed but never approved the buyers named
 - [x] Two more firms that pay for leads on closing plants: Tauber-Arons and Pacific Asset Sales. Both run auctions, so they wait for the legal check like the others
 - [ ] Not added: Otto Solutions. One page offers finder's fees on plant closures, but its home page sells video clips. Read it again if its site settles
