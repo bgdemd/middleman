@@ -817,7 +817,7 @@ def test_lead_links_stay_until_done(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(cli, "ROOT", tmp_path)
     monkeypatch.setattr(cli, "load", lambda d: ([{"company": "Acme Press Inc"}], []))
     monkeypatch.setattr(cli, "load_lanes", lambda d: ([], []))
-    monkeypatch.setattr(cli.leads, "find", lambda *a: ([("Beta plant closing", "https://n.com/1")], []))
+    monkeypatch.setattr(cli.leads, "find", lambda *a, **k: ([("Beta plant closing", "https://n.com/1")], []))
     monkeypatch.setattr(cli.statepages, "find", lambda *a: ([], []))
     ask = lambda **k: cli.find_leads(Namespace(**{"today": TODAY, "list": False, "done": [], **k}))
     assert ask() == 0 and ask(list=True) == 0
@@ -904,3 +904,11 @@ def test_a_new_plant_does_not_rewrite_every_buyer():
     old = {"kind": "buyer_terms", "score": 199, "why": ["Fits 98 of 99 plants", "10%"], "body": "x"}
     assert not worth_writing(old, {**old, "score": 201, "why": ["Fits 100 of 101 plants", "10%"]})
     assert worth_writing(old, {**old, "body": "y"}) and worth_writing(old, {**old, "why": ["Fits 98 of 99 plants", "5%"]}) and worth_writing(old, {**old, "score": 249})
+
+
+def test_every_command_can_explain_itself():
+    import re, subprocess, sys
+    run = lambda *a: subprocess.run([sys.executable, "-m", "dealflow", *a, "--help"], cwd=HERE.parent, capture_output=True, text=True)
+    commands = re.search(r"\{(.*?)\}", run().stdout)[1].split(",")
+    for c in commands:
+        assert run(c).returncode == 0, c

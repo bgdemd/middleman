@@ -44,6 +44,11 @@
   "found": "2026-12-30",
   "title": "Conagra to close Macon MO plant, 442 jobs, Jan 15 2027 (contact form only: conagrabrands.com/contact-us)"
  },
+ "https://fox8.com/news/nestle-to-close-solon-factory-by-end-of-2027/": {
+  "done": true,
+  "found": "2026-12-31",
+  "title": "Nestl\u00e9 to close Solon Ohio factory by end of 2027"
+ },
  "https://huggingface.co/datasets/ailayoffs/us-plant-and-store-closings-list": {
   "done": true,
   "found": "2026-12-30",
@@ -115,6 +120,7 @@
   "title": "Levi Strauss & Co, KY: plant closing, 303 jobs, 2026-06-30"
  },
  "https://supplychain911.com/closures/MO#gateway-packaging-company-proampac-kansas-city-mo": {
+  "done": true,
   "found": "2026-12-31",
   "title": "Gateway Packaging Company-ProAmpac, Kansas City, MO: plant closing, 62 jobs, 2026-11-30 (already on file there: ProAmpac)"
  },
@@ -228,6 +234,16 @@
   "done": true,
   "found": "2026-12-31",
   "title": "Ardo sets timetable for Gro\u00df-Enzersdorf plant closure - Daily Alpine"
+ },
+ "https://www.foodbev.com/news/arla-to-close-swedish-cheese-packaging-facility": {
+  "done": true,
+  "found": "2026-12-31",
+  "title": "Arla to close Swedish cheese packaging facility | FoodBev Media"
+ },
+ "https://www.foodmanufacturing.com/packaging/news/22977069/nestl-to-shutter-suburban-cleveland-packaging-plant": {
+  "done": true,
+  "found": "2026-12-31",
+  "title": "Nestl\u00e9 to Shutter Suburban Cleveland Packaging Plant | Food Manufacturing"
  },
  "https://www.fox9.com/news/3m-fairmont-plant-layoffs-company-cuts-62-jobs-2026": {
   "done": true,

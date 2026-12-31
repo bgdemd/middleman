@@ -312,7 +312,7 @@ def find_leads(a):
         plants = load(ROOT / "data")[0]
         companies = {p["company"] for p in plants} | {c for i in items for c in i["companies"]}
         if not a.list:
-            new, failed = leads.find(a.today, companies, seen)
+            new, failed = leads.find(a.today, companies, seen, plants=plants)
             more, bad = statepages.find(a.today, companies, seen, plants)
             new, failed = new + more, failed + bad
             seen |= {url: {"title": title[:130], "found": str(a.today)} for title, url in new}
@@ -321,7 +321,7 @@ def find_leads(a):
                 more, bad = similar.find(plants, json.loads(state.read_text()) if state.exists() else {}, a.today, companies, seen)
                 seen |= {url: {"title": title[:130], "found": str(a.today), "why": why} for why, title, url in more}
                 failed = [*failed, *bad]
-        todo = [(u, r) for u, r in seen.items() if not r.get("done") and (r.get("why", "").startswith("Same owner") or not leads.is_known(r["title"], companies))]
+        todo = [(u, r) for u, r in seen.items() if not r.get("done") and (r.get("why", "").startswith("Same owner") or r["title"].startswith(statepages.AGAIN) or not leads.is_known(r["title"], companies, plants))]
         for url, r in todo:
             print(f"{r['found']}  {r['title']}" + (f"  [{r['why']}]" if r.get("why") else "") + f"\n     {url}")
         print(f"{len(todo)} links to read")
@@ -587,7 +587,7 @@ def main():
     g = sub.add_parser("agreement")
     g.add_argument("finder")
     g.add_argument("buyer")
-    g.add_argument("--rate", default="", help="the fee this buyer agreed to in writing, such as '5% of the price it pays the owner'")
+    g.add_argument("--rate", default="", help="the fee this buyer agreed to in writing, such as '5%% of the price it pays the owner'")
     v = sub.add_parser("invoice")
     for name in ("number", "finder", "buyer", "lead"):
         v.add_argument(name)
@@ -611,9 +611,10 @@ def main():
     if a.cmd == "known":
         plants, payers, _ = load(ROOT / "data")
         have = {p["company"] for p in plants} | {p["name"] for p in payers} | {c for i in load_lanes(ROOT / "data" / "lanes")[0] for c in i["companies"]}
+        towns = lambda c: c + (f" (on file: {t}; another town is a new plant)" if (t := "; ".join(f"{p['city']}, {p['state']}" for p in plants if p["company"] == c)) else "")
         for n in a.names:
-            near = names.maybe(n, have)
-            print(f"{n}: {'; '.join(names.known(n, have)) or ('check, it may be ' + '; '.join(near) if near else 'new')}")
+            near = [towns(c) for c in names.maybe(n, have)]
+            print(f"{n}: {'; '.join(towns(c) for c in names.known(n, have)) or ('check, it may be ' + '; '.join(near) if near else 'new')}")
         for c in a.city:
             print(f"{c}: {'; '.join(p['company'] for p in plants if p['city'].lower() == c.lower()) or 'no plant here yet'}")
         return 0

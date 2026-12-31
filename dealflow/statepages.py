@@ -7,6 +7,7 @@ import re
 
 from . import names, reader
 
+AGAIN = "Another plant of "  # opens the title when the company is on file for a different town
 PAGE = "https://supplychain911.com/closures/{}"
 CODES = ("OH IN MI IL PA WI NC TX CA TN GA KY SC NY AL MO MN IA VA MA NJ CT WA AR MS KS OR FL MD NE LA OK CO AZ NH ME WV UT NV ID").split()
 ROW = re.compile(r"State filing Filed (\w{3} \d{1,2}, \d{4})/ (.*?)/ Plant closing(?:/ effective (\w{3} \d{1,2}, \d{4}))?")
@@ -41,7 +42,10 @@ def today(day, count=8):
 
 
 def find(day, companies, seen, plants=(), read=reader.read, states=None, least=40, age=130):
-    """Return ([(title, link)], [failed pages]) for closings of companies not in the system. The same town and job count is the same plant."""
+    """Return ([(title, link)], [failed pages]) for closings of companies not in the system. The same town and job count is the same plant.
+
+    A company on file as a plant, but in other towns, is shown too: one email can cover both plants, which makes the deal bigger.
+    """
     here = {}
     for p in plants:
         here.setdefault(f"{p['city']}, {p['state']}".lower(), []).append(p)
@@ -55,9 +59,14 @@ def find(day, companies, seen, plants=(), read=reader.read, states=None, least=4
         for name, town, jobs, filed, ends in rows(text):
             link = PAGE.format(code) + "#" + re.sub(r"[^a-z0-9]+", "-", f"{name} {town}".lower()).strip("-")
             near = here.get(town.lower(), [])
-            if any(p["employees"] and p["employees"] == jobs for p in near) or link in had or OTHER.search(name) or 0 < jobs < least or (day - filed).days > age or names.known(name, companies) or names.maybe(name, companies):
+            if any(p["employees"] and p["employees"] == jobs for p in near) or link in had or OTHER.search(name) or 0 < jobs < least or (day - filed).days > age:
+                continue
+            sure = set(names.known(name, companies))
+            same = sure or set(names.maybe(name, companies))
+            ours = [p for p in plants if p["company"] in same]
+            if same and (len({p["company"] for p in ours}) < len(same) or any(f"{p['city']}, {p['state']}".lower() == town.lower() for p in ours)):
                 continue
             had.add(link)
-            new.append((f"{name}, {town}: plant closing" + (f", {jobs} jobs" if jobs else "") + (f", {ends}" if ends else "")
+            new.append(((f"{AGAIN}{ours[0]['company']}{'' if sure else ', or just a similar name'} ({ours[0]['city']}, {ours[0]['state']}): " if ours else "") + f"{name}, {town}: plant closing" + (f", {jobs} jobs" if jobs else "") + (f", {ends}" if ends else "")
                         + (f" (already on file there: {'; '.join(p['company'] for p in near)})" if near else ""), link))
     return new, failed
