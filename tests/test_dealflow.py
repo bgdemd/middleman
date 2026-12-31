@@ -821,9 +821,10 @@ def test_short_company_names_are_pointed_out():
 def test_old_property_listings_are_checked_again():
     items = [i for i in load_lanes(LIVE / "lanes")[0] if i.get("seen_on") and not i.get("hold")]
     assert items
-    day = dt.date.fromisoformat(items[0]["seen_on"])
-    held = lambda later: [h for h in build([], [], {}, [], day + dt.timedelta(later), items)[1] if "listing last seen" in h["reason"]]
-    assert not held(10) and len(held(11)) == len(items)
+    for i in items:
+        day = dt.date.fromisoformat(i["seen_on"])
+        held = lambda later: [h for h in build([], [], {}, [], day + dt.timedelta(later), [i])[1] if "listing last seen" in h["reason"]]
+        assert not held(10) and len(held(11)) == 1
 
 
 def test_listing_status_needs_a_clear_line():
