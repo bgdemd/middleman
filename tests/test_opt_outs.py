@@ -65,7 +65,7 @@ def test_bounces_from_exchange_people_who_left_and_spam_filters():
 @pytest.mark.parametrize("kind, subject, body", [
     ("bounced", "Mail could not be delivered", "Message from the mail filter\nReceived >>> 550 5.1.1 unknown user. Unable to deliver message to <info@acme.com>"),
     ("bounced", "Delivery Failure", "Could not deliver message to the following recipient(s):\nFailed Recipient: info@acme.com"),
-    ("bounced", "Automatically rejected mail", "Your message to <info@acme.com> was automatically rejected:\nQuota exceeded"),
+    ("bounced", "Automatically rejected mail", "Your message to <info@acme.com> was automatically rejected:\nUser unknown"),
     ("delayed", "Delivery failure notification", "Your message with Subject: Presses.... could not be delivered to the following recipients:\ninfo@acme.com\nPlease do not resend your original message.\nDelivery attempts will continue to be made for 5 day(s)."),
     ("delayed", "Mail Delivery Warning", "Please do not reply to it. Delivery of email to this address info@acme.com has been postponed due to a full mailbox."),
     ("person", "Re: Presses", "Your email was forwarded to me. The presses could not be delivered last year, so we still have them."),
