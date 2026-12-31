@@ -3,6 +3,8 @@ import datetime as dt
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+import pytest
+
 from dealflow import answers, inbox
 from dealflow.data import load
 from dealflow.lanes import load_lanes
@@ -14,7 +16,8 @@ NY = ZoneInfo("America/New_York")
 ME, AUTO = {"name": "Pat Example", "address": "1 Main St, Town, MA 01000"}, {"on": True, "adult": True}
 
 
-def test_three_weeks():
+@pytest.mark.parametrize("agrees", [False, True])
+def test_three_weeks(agrees):
     plants, payers, _ = load(ROOT / "data")
     lanes = load_lanes(ROOT / "data" / "lanes")[0]
     state, box, n, sent = {}, {}, 0, []
@@ -28,6 +31,10 @@ def test_three_weeks():
                 state[k] = {**state[k], **v}
             for k, v in answers.nudges(state, day).items():
                 state[k] = {**state[k], **v}
+            if agrees:  # the person presses "Seller said yes" and "Terms confirmed in writing"
+                for k, v in state.items():
+                    if v["status"] == "replied" and k.startswith(("plant-", "terms-")):
+                        state[k] = {**v, "status": "agreed", "equipment": "- 2 presses, 2015", "contact": "Jo Lee, jo@x.com"}
             items = build(plants, payers, state, [], day, lanes)[0]
             for m in outbox(items, state, ME, AUTO, [], day, now)[0]:
                 n += 1
@@ -61,7 +68,11 @@ def test_three_weeks():
         assert len(mails) <= 2, (to, mails)
         if len(mails) == 2:
             assert mails[1][1].startswith("followup-") and (mails[1][0] - mails[0][0]).days >= 7
+    assert not any(s["item"]["kind"].startswith("introduction") for s in state.values()), "only the person sends introductions"
+    if agrees:
+        ready = [i for i in items if i["kind"].startswith("introduction")]
+        assert ready and all("2 presses" in i["body"] or "register" in (i["body"] + " ".join(i["why"])).lower() for i in ready)
+        return
     answered = [k for k, s in state.items() if s["status"] == "replied"]
     assert answered and all(state[k]["answer"] if k.startswith("plant") else "10%" in state[k]["terms"] for k in answered)
-    assert not any(s["item"]["kind"].startswith("introduction") for s in state.values())
     assert {'sent', 'replied', 'opted_out', 'bounced'} == {s['status'] for s in state.values()}
