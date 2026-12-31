@@ -866,3 +866,14 @@ def test_wording_does_not_change_on_the_closing_day(leads):
     day = plant["closing_date"]
     assert "about the closing" in str(plant_intro([plant], day))
     assert "were due to end" in str(plant_intro([plant], day + dt.timedelta(days=14)))
+
+
+def test_a_plant_listed_under_its_parent_is_noticed():
+    from dealflow import names
+    from dealflow.data import same_place
+    have = {"Matthew Warren, LLC (MW Components)", "Fluid Routing Solutions (ParkOhio)", "Acme Press"}
+    assert names.maybe("MW Components", have) == ["Matthew Warren, LLC (MW Components)"]
+    assert names.maybe("Park-Ohio", have) == ["Fluid Routing Solutions (ParkOhio)"]
+    row = lambda name, **k: {"company": name, "city": "Logansport", "state": "IN", "email": "", "source_url": "https://a.com/1", "employees": 95, **k}
+    assert len(same_place([row("A"), row("B", source_url="https://b.com/2")])) == 1
+    assert not same_place([row("A"), row("B", source_url="https://b.com/2", employees=40)]) and not same_place([row("A"), row("B", city="Gary")])

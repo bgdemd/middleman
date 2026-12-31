@@ -72,6 +72,7 @@ def load(data_dir):
             payers.append(r)
         except ValueError as e:
             problems.append(f"payers.csv line {n}: {e}")
+    problems += same_place(plants)
     rules = json.loads((data_dir / "payer_rules.json").read_text())
     unknown = set(rules) - {p["id"] for p in payers}
     if unknown:
@@ -79,6 +80,20 @@ def load(data_dir):
     for p in payers:
         p["rules"] = rules.get(p["id"], {})
     return plants, payers, problems
+
+
+def same_place(plants):
+    """Two rows for one plant under different names: same town, and the same inbox or job count. One news page can cover two plants, so sharing it proves nothing."""
+    out, seen = [], {}
+    for p in plants:
+        for f in ("email", "employees"):
+            if p[f]:
+                k = (p["city"], p["state"], f, str(p[f]))
+                if k in seen:
+                    out.append(f"plants.csv: {p['company']} looks like {seen[k]}, already listed in {p['city']}")
+                    break
+                seen[k] = p["company"]
+    return out
 
 
 def _check(r, tags, seen, name):

@@ -373,10 +373,12 @@ def test_similar_companies_skip_what_is_on_file(leads):
     row = lambda title, url, body="", date="2026-12-01": f"Title: {title}\nURL: {url}\nPublished: {date}T00:00:00Z\n{body}"
     pages = "\n".join([row("Bigfood to close Ohio plant", "https://n.example/1"), row("Bigfood to close Reno plant", "https://n.example/2"), row("Bigfood closing second factory", "https://n.example/3", "in Troy"),
                        row("Quality Chips plant closing in Boise", "https://n.example/4"), row("Quality Chips closing, 90 jobs at factory", "https://n.example/5"), row("Snack factory closing", "https://n.example/6", "Acme Snacks of Troy"),
-                       row("Crisp Co closing Ontario plant", "https://n.example/7"), row("Oldies plant closing", "https://n.example/8", date="2025-01-01")])
+                       row("Crisp Co closing Ontario plant", "https://n.example/7"), row("Oldies plant closing", "https://n.example/8", date="2025-01-01"),
+                       row("Erie pressing plant closes, 76 jobs cut", "https://n.example/9")])
     found, failed = similar.find(plants, {}, TODAY, {p["company"] for p in plants}, set(), search=lambda q, n: pages)
     urls = {u for _, _, u in found}
     assert "https://n.example/2" in urls and "https://n.example/4" in urls and not failed
+    assert "check it is not Zeta Tools LLC" in next(why for why, _, u in found if u.endswith("/9"))
     assert not urls & {f"https://n.example/{n}" for n in (1, 3, 5, 6, 7, 8)}
 
     def down(q, n):

@@ -64,6 +64,11 @@ def on_file(text, plants):
     return any(p["city"].lower() in text and (w := words(p["company"])[:2]) and all(x in text for x in w) for p in plants)
 
 
+def same_town(title, plants):
+    """Plants on file in the town the headline names. The article may be about one of them under another name, so the reader is told."""
+    return sorted({p["company"] for p in plants if p["city"] and re.search(rf"\b{re.escape(p['city'])}\b", title)})
+
+
 def blocks(text):
     for block in re.split(r"\n(?=Title: )", text):
         title, url = re.search(r"^Title: (.+)$", block, re.M), re.search(r"^URL: (\S+)", block, re.M)
@@ -100,5 +105,6 @@ def find(plants, state, day, companies, seen, search=reader.search):
             if (kind == "product" or who, event(title)) in told:
                 continue
             told.add((kind == "product" or who, event(title)))
-            new.append((f"Same owner as {who}" if kind == "owner" else f"Also makes {who}", title, url))
+            near = same_town(title, plants)
+            new.append(((f"Same owner as {who}" if kind == "owner" else f"Also makes {who}") + (f"; check it is not {' or '.join(near[:3])}, on file in the same town" if near else ""), title, url))
     return new, [bad for _, _, bad in answers if bad]

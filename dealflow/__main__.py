@@ -432,6 +432,7 @@ def main():
     wl.add_argument("--limit", type=int, default=200)
     kn = sub.add_parser("known", help="is this company already in the system under another spelling?")
     kn.add_argument("names", nargs="+")
+    kn.add_argument("--city", action="append", default=[], help="also list every plant already in this town")
     bu = sub.add_parser("buyers", help="which buyers fit a plant, best first, and why others don't")
     bu.add_argument("company")
     pl = sub.add_parser("plan", help="the emails that would go out in the coming days if automatic sending were on")
@@ -503,6 +504,8 @@ def main():
         for n in a.names:
             near = names.maybe(n, have)
             print(f"{n}: {'; '.join(names.known(n, have)) or ('check, it may be ' + '; '.join(near) if near else 'new')}")
+        for c in a.city:
+            print(f"{c}: {'; '.join(p['company'] for p in plants if p['city'].lower() == c.lower()) or 'no plant here yet'}")
         return 0
     if a.cmd == "duplicates":
         found = quality.duplicates(load(ROOT / "data")[0], SHARED_MAIL)
