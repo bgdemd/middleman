@@ -189,3 +189,11 @@ def test_a_town_in_brackets_does_not_make_two_companies_one():
     from dealflow import names
     assert not names.known("Ford Motor (Lansing)", ["Dakkota Systems (Lansing)"])
     assert not names.maybe("Pacific Foods", ["Pacific Products"]) and not names.maybe("Vonachen Group (at Tire Plant, LLC)", ["Acme (Some, LLC)"])
+
+
+def test_known_command_with_a_city():
+    import subprocess
+    import sys
+    from pathlib import Path
+    r = subprocess.run([sys.executable, "-m", "dealflow", "known", "Pella", "--city", "Reidsville"], capture_output=True, text=True, cwd=Path(__file__).parent.parent)
+    assert r.returncode == 0 and "Pella" in r.stdout.splitlines()[1]

@@ -13,7 +13,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from .answers import MACHINE, YEAR
+from .answers import MACHINE
 
 PHOTOS = {".jpg", ".jpeg", ".png", ".tif", ".tiff", ".heic", ".heif"}
 TYPES = {".xlsx", ".xls", ".csv", ".pdf", ".docx"} | PHOTOS

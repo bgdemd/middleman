@@ -5,7 +5,6 @@ import io
 import json
 import re
 import sys
-from email.utils import parseaddr
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -517,7 +516,7 @@ def main():
     if a.cmd == "auctions":
         return auction_check(a)
     if a.cmd == "known":
-        have = companies()
+        have, plants = companies(), load(ROOT / "data")[0]
         for n in a.names:
             near = names.maybe(n, have)
             print(f"{n}: {'; '.join(names.known(n, have)) or ('check, it may be ' + '; '.join(near) if near else 'new')}")

@@ -19,6 +19,7 @@ jobs:
           cache: pip
       - run: pip install -r requirements.txt
       - run: sudo apt-get update -q && sudo apt-get install -y -q tesseract-ocr
+      - run: ruff check --select E9,F811,F821,F823 dealflow  # names that don't exist, before a command crashes on them
       - run: python -m pytest -q
   secrets:  # this repository is public: look for passwords and keys in every commit
     runs-on: ubuntu-latest
