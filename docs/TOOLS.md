@@ -65,6 +65,9 @@ Star counts are from public trackers read on 2026-12-30.
 | Dead address replaced by a working one | [Apollo](https://www.apollo.io/product/enrichment-job-change-alerts), Clay | `bounce`, `contacts` |
 | Tasks and dates coming up | HubSpot, Pipedrive | `agenda`, weekly report |
 | How long answers take | HubSpot, Smartlead | weekly report, from 10 answers on |
+| Terms checked for gaps before a deal goes on | contract tools such as Ironclad | `fee_gaps` |
+| Full email timeline on each record | HubSpot, Pipedrive | `log`, `history` |
+| Audit trail of a registered deal | Allbound, PartnerStack | `proof` |
 | Results by campaign | all | Finder desk, Results |
 | A/B subject lines | all | Not built. Smartlead advises 200 sends before judging, which is weeks away at 10 to 25 a day. |
 | Open and click tracking | all | Left out on purpose. It needs hidden images or rewritten links, which hurt delivery. |

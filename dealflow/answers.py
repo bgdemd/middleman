@@ -254,7 +254,22 @@ def buyer_choices(text, named):
     return out
 
 
-def draft_answer(body, item, sender="", today=None):
+FEE_GAPS = [  # (short name, what shows it is answered, the question)
+    ("what the fee is based on", r"(?:%|percent)\s*(?:finder'?s? fee |fee |commission )?(?:of|on)\b|based on|calculated (?:on|from)|\bflat\b|\b(?:gross|net) (?:profit|price|sale|margin)|(?:purchase|sale|selling) price", "What the fee is calculated on, for example the price you pay the seller"),
+    ("when it is paid", r"\b(?:within|net|in|after)[ -]?\d{1,3}\b|\b(?:upon|at|on|after|once|when|as soon as)\b[^.?\n]{0,40}\b(?:clos\w+|paid|pays?|payment|purchase|sale|sells?|sold|funds?|fund(?:s|ed)|remov\w+|complet\w+|deliver\w+)\b|\bsame (?:day|week)\b", "When you pay it after a deal closes"),
+    ("how long a lead stays yours", r"\b(?:credit\w*|regist\w*|valid|protect\w*|honou?r\w*|expires?|stays?|yours)\b[^.\n]{0,40}\b(?:\d{1,3}|one|two|three|six|twelve)[ -]?(?:day|month|year)s?\b|\b(?:indefinite\w*|no (?:time limit|expiration|expiry)|for life|always yours|any future (?:deal|purchase|sale)s?)\b", "How long a lead stays credited to me, including later deals with the same seller"),
+    ("that a publicly announced closing counts", r"\bpublic\w*\b|\bqualif\w+|\b(?:that|those|they|it|leads?)(?: like that)? (?:would |do |does |will |still )?count|\bannounced\b", "That a lead counts even though the closing itself was announced publicly"),
+]
+
+
+def fee_gaps(said, questions=False):
+    """What a buyer's fee terms still leave open. Agreeing without these is how a fee gets lost."""
+    text = said.replace("\u2019", "'")
+    parts = [x for x in re.split(r"(?<=[.!?;])\s+|\n+", text) if not x.strip().endswith("?")]
+    return [q if questions else n for n, pattern, q in FEE_GAPS if not any(re.search(pattern, x, re.I) for x in parts)]
+
+
+def draft_answer(body, item, sender="", today=None, earlier=""):
     """Return {"said", "topics", "answer", "note"}. An empty answer means the person writes it."""
     said = own_words(body)
     text = said.replace("\u2019", "'")
@@ -334,6 +349,15 @@ def draft_answer(body, item, sender="", today=None):
         if YES.search(text):
             out["topics"].append("yes")
         parts.append(ask_for_rest(said, item.get("to", "")))
+    elif kind.startswith("buyer") and not closed and not when and re.search(r"\d\s?%|percent|\$\s?\d|flat fee", stated_terms(text), re.I):
+        rest = fee_gaps(earlier + "\n" + text, questions=True)
+        out["topics"].append("fee terms")
+        if rest:
+            out["note"] = "They state a fee but leave open " + ", ".join(fee_gaps(earlier + "\n" + text)) + ". The prepared answer asks for that. Wait for it before you press Terms confirmed in writing."
+            parts.append("Thank you for the terms. So we both have them in writing, could you also confirm:\n\n" + "\n".join(f"{n}. {q}" for n, q in enumerate(rest, 1)))
+        else:
+            out["note"] = "They answered every question about the fee. If the terms suit you, press Terms confirmed in writing."
+            parts.append("That covers everything I asked. I'll write to you when a seller has agreed to be introduced.")
     if others:
         out["note"] = f"They gave another contact: {others[0]}. Check who should get the answer."
     if not parts:

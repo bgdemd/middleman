@@ -61,6 +61,9 @@ Top unfinished item first. One finished item per hourly run.
 - [x] A bounced email no longer ends a plant: it goes to the web form, or to a new address once one is found
 - [x] `agenda`: dates coming up in open deals
 - [x] Weekly report says how long answers take, and whether the follow-up is well timed
+- [x] A buyer who answers only part of the fee questions is asked for the rest
+- [x] Every reply kept with its date, and changed fee terms pointed out
+- [x] `proof`: the dated record of an introduction
 - [x] `export`: everyone written to, as a CSV for another CRM
 - [x] Contact finder and lead finder; found links stay listed until dealt with
 - [x] Contact finder also covers plants with only a web form: four companies moved from by-hand to automatic

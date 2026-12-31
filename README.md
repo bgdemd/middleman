@@ -17,6 +17,7 @@ Finds US factories that are closing, pairs them with machinery buyers that publi
     python3 -m dealflow history "Acme Inc"   # everything on file: leads, emails, replies
     python3 -m dealflow buyers "Acme Inc"    # which buyers fit a plant, and why others don't
     python3 -m dealflow plan                 # the emails of the next 14 days, and when new companies run out
+    python3 -m dealflow proof "Acme Inc"     # dated record of an introduction, for an invoice or a dispute (private)
     python3 -m dealflow agenda               # dates coming up in open deals, 14 days ahead
     python3 -m dealflow export FILE          # everyone written to, as a CSV for another CRM (private, never commit)
     python3 -m dealflow resume "Energy"      # start a paused kind of deal again after fixing it
@@ -69,6 +70,8 @@ Runs on the standard library. `pip install -r requirements.txt` adds better repl
 20. Each working day, run `python3 -m dealflow news` before `run`. It searches 15 plants a day, each again after a week, for headlines saying the closing was called off or moved, or that someone bought the plant. For a LOOK line, open the story, fix `closing_date` or fill `hold` in `plants.csv`, then run `news --looked ID`. A plant stays listed until then.
 21. What a buyer says it wants most (regions, machinery) is read from its reply into `wants`, with its own words. Buyers who want a deal come first when it is introduced, and a mismatch is shown next to the introduction. Paperwork a reply asks for is kept in `papers`; `deals` chases it after one day. Only the person signs or fills in anything.
 22. When an email bounces, `inbox` saves whether the address is dead or refused us (`bounce`). A full mailbox is not a bounce. A plant with a dead address goes to its web form if it has one, and otherwise waits. `contacts` searches again for it; once `plants.csv` has a new address, the next `run` writes there. For a buyer or partner, `contacts` prints a DEAD line saying what to change.
+23. When a buyer states a fee but leaves something open (what it is based on, when it is paid, how long a lead stays credited, whether a public closing counts), the prepared answer asks for exactly that. `deals` warns if terms were accepted with gaps. Every reply is kept in `log` with its date, and `inbox` prints a LOOK line when a buyer names a different rate than before.
+24. When a sale closes, or a buyer disputes a lead, `python3 -m dealflow proof "Company"` writes the dated record of the introduction to `out/`. It is private, so never commit it.
 
 ## Rules built in
 Real name, postal address, solicitation notice and opt-out in every email. Opt-outs are permanent and cover the whole company. No phone calls, ever. Automatic sending: ten a day for the first three sending days, then 25, on working days only; it stops after three bounced or unclear sends in a week. Twenty emails per lane a day, 25 in total, and five factory web forms. Items marked `low` (can't reach $5,000) go last and are not sent unless ticked. One follow-up. Buyers never see a plant's name until the seller agrees and the buyer confirms terms. No press inboxes. Text that claims a buyer, promises a result or fakes urgency is blocked.

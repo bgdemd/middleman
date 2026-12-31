@@ -19,5 +19,7 @@ def history(name, plants, payers, lane_items, state):
     for key, s in sorted(touched, key=lambda x: (x[1].get("sent_on") or "", x[0])):
         notes = [f"{label} {s[field]}" for field, label in (("signed", "signed by"), ("answered_on", "we answered"), ("away_until", "away until"), ("later_until", "write again"), ("referred", "pointed to")) if s.get(field)]
         out.append(f"contact  {s.get('sent_on') or 'not sent'}  {s['status']}: {s['item'].get('title', key)}" + (f" ({'; '.join(notes)})" if notes else ""))
-        out += [f"         {label}: {' '.join(s[field].split())[:300]}" for field, label in (("said", "they wrote"), ("terms", "their terms")) if s.get(field)]
+        earlier = [x for x in s.get("log") or [] if x.get("said") and x["said"][:200] != (s.get("said") or "")[:200]]
+        out += [f"         {x['on']} they wrote: {' '.join(x['said'].split())[:300]}" for x in earlier]
+        out += [f"         {label}: {' '.join(s[field].split())[:300]}" for field, label in (("said", "they last wrote"), ("terms", "their terms")) if s.get(field)]
     return out

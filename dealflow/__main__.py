@@ -9,7 +9,7 @@ from email.utils import parseaddr
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from . import agenda, answers, attachments, auctions, contacts, export, fees, health, inbox, leads, listings, money, names, news, paperwork, plan, quality, reader, similar, spam, statepages, terms, wants, warnlists
+from . import agenda, answers, attachments, auctions, contacts, export, fees, health, inbox, leads, listings, money, names, news, paperwork, plan, proof, quality, reader, similar, spam, statepages, terms, wants, warnlists
 from .data import load
 from .history import history
 from .lanes import load_lanes
@@ -173,7 +173,7 @@ def turn(a):
         print("NEXT: export the page's state and run import-state, then run this again")
         return 1
     if not inbox.fresh(state, now):
-        print("\n".join(["NEXT: run these Gmail searches, then inbox FILES (or inbox --none), then this again", *inbox.queries(json.loads(state.read_text()))]))
+        print("\n".join(["NEXT: run these Gmail searches (pageSize 50, and every further page), then inbox FILES (or inbox --none), then this again", *inbox.queries(json.loads(state.read_text()), inbox.since(state, now))]))
         return 1
     if inbox.unsaved(state):
         print("NEXT: apply the changes inbox printed, export the page's state and run import-state, then run this again")
@@ -505,6 +505,9 @@ def main():
     pl.add_argument("--days", type=int, default=14)
     pl.add_argument("--state", default=ROOT / "data" / "state.json")
     pl.add_argument("--first-run", action="store_true", help="nothing was ever sent")
+    pr = sub.add_parser("proof", help="the dated record of an introduction: approval, email, terms, answers. For an invoice or a dispute")
+    pr.add_argument("name", help="the seller, the buyer, or the introduction's id")
+    pr.add_argument("--state", default=ROOT / "data" / "state.json")
     ag = sub.add_parser("agenda", help="dates coming up in open deals: check-ins, closings, credits running out, fees due")
     ag.add_argument("--days", type=int, default=14)
     ag.add_argument("--state", default=ROOT / "data" / "state.json")
@@ -692,6 +695,19 @@ def main():
                 print(f"  {m['claim']['item']['title']} <{m['to']}>: {m['subject']}")
         print(plan.warning(days) or f"New companies last for at least {a.days} days")
         return 0
+    if a.cmd == "proof":
+        state = saved_state(a.state)
+        keys = proof.find(state, a.name)
+        if not keys:
+            print("No introduction on file for that name")
+            return 1
+        for k in keys:
+            file = ROOT / "out" / f"proof-{k}.txt"
+            file.parent.mkdir(parents=True, exist_ok=True)
+            file.write_text(proof.build(state, k, load(ROOT / "data")[1]))
+            print(f"{file}: {state[k]['item'].get('title', k)}")
+        print("These hold private emails, so never commit them")
+        return 0
     if a.cmd == "agenda":
         today = dt.datetime.now(ZoneInfo("America/New_York")).date()
         ahead = agenda.coming(saved_state(a.state), load(ROOT / "data")[0], today, a.days)
@@ -718,7 +734,7 @@ def main():
             inbox.mark(Path(a.state), dt.datetime.now())
             return 0
         if not a.files:
-            print("\n".join(inbox.queries(state)) or "Nothing has been sent, so there is nothing to read.")
+            print("\n".join(inbox.queries(state, inbox.since(Path(a.state), dt.datetime.now()))) or "Nothing has been sent, so there is nothing to read.")
             return 0
         threads = []
         for f in a.files:

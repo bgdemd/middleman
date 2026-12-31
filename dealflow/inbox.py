@@ -10,9 +10,11 @@ from email.utils import parseaddr
 
 from . import answers, wants
 from .data import day
+from .queue import SHARED_MAIL
 from .replies import BOUNCE_FROM, back_on, bounce_kind, own_words, sort_reply
 
 OPEN = ("sent", "replied", "agreed", "won", "check", "sending")
+LOG = 20  # replies kept in a company's timeline
 SEEN = 30  # message ids kept for each company, so nothing is read twice
 BATCH = 15  # addresses in one search
 
@@ -43,21 +45,38 @@ def address(text):
     return parseaddr(text or "")[1].lower()
 
 
+def since(state_file, now, least=4):
+    """Days to search back: past the last reading, so a pause of a week or more loses no reply."""
+    try:
+        gap = (now - dt.datetime.fromisoformat(_stamp(state_file).read_text().split()[0])).days + 2
+    except (OSError, ValueError, IndexError):
+        return 60  # never read here before
+    return min(max(least, gap), 60)
+
+
+def _sender(a):
+    """Who to search for. A note to info@ is often answered by a colleague from their own address, so the whole company counts."""
+    domain = a.split("@")[-1]
+    return a if domain in SHARED_MAIL else domain
+
+
 def queries(state, days=4):
     """Gmail searches for replies, bounces, and sends whose outcome is unclear."""
     live = [s for s in state.values() if s.get("status") in OPEN and (s.get("item") or {}).get("to")]
     if not live:
         return []
-    people = sorted({a.lower() for s in live for a in (s["item"]["to"], s.get("reply_to")) if a})
+    people = sorted({_sender(a.lower()) for s in live for a in (s["item"]["to"], s.get("reply_to")) if a})
     out = [f"newer_than:{days}d {{{' '.join('from:' + a for a in people[n:n + BATCH])}}}" for n in range(0, len(people), BATCH)]
     out.append(f"newer_than:{days}d {{from:mailer-daemon from:postmaster}}")
+    # An answer from another company's address, such as the parent's, still quotes our email.
+    out.append(f'newer_than:{days}d -from:me "This is a business solicitation"')
     unclear = sorted({s["item"]["to"].lower() for s in live if s["status"] in ("check", "sending")})
     return out + [f"in:sent newer_than:{days + 3}d to:{a}" for a in unclear]
 
 
-def reply_row(sender, body, item, today):
-    """The fields to save when a person wrote back."""
-    d = answers.draft_answer(body, item, parseaddr(sender)[1], today)
+def reply_row(sender, body, item, today, earlier=""):
+    """The fields to save when a person wrote back. `earlier` is what they had already said about their terms."""
+    d = answers.draft_answer(body, item, parseaddr(sender)[1], today, earlier)
     plant = item.get("kind", "").startswith("plant")
     row = {"status": "replied", "reply_to": parseaddr(sender)[1], "later_until": "", "referred": "", **d, "nudged": False, "answered_on": ""}
     if signed := answers.signature(d["said"]):
@@ -72,6 +91,23 @@ def reply_row(sender, body, item, today):
     if papers := answers.papers(d["said"]):
         row["papers"] = papers
     return row
+
+
+def _log(s, messages, today):
+    """The company's timeline with these messages added: what they wrote and when."""
+    new = [{"on": (m.get("date") or "")[:10] or str(today), "said": words[:500]} for m in messages if (words := own_words(m.get("plaintextBody", "")))]
+    return {"log": ((s.get("log") or []) + new)[-LOG:]} if new else {}
+
+
+RATES = re.compile(r"\d+(?:\.\d+)?\s?%")
+
+
+def _new_terms(old, new):
+    """(old and new statements together, the latest first; what changed, if they now name another rate)."""
+    lines = list(dict.fromkeys([*new.splitlines(), *old.splitlines()]))
+    before, now = ({x.replace(" ", "") for x in RATES.findall(t)} for t in (old, new))
+    changed = f"they now say {', '.join(sorted(now - before))}, and before it was {', '.join(sorted(before))}" if before and now - before else ""
+    return "\n".join(lines)[:1200], changed
 
 
 def _without_ours(text, item):
@@ -96,6 +132,18 @@ def _row_for(thread, inbound, state):
             to = s["item"].get("to", "").lower()
             if to and (who in (to, (s.get("reply_to") or "").lower()) or (BOUNCE_FROM.search(who) and re.search(rf"(?<![\w.+-]){re.escape(to)}(?![\w-])", text))):
                 return k
+    # A colleague who answered in a new conversation: our subject, from the same company, or quoting us if only one company got that subject.
+    bare = lambda t: re.sub(r"^(?:(?:re|fwd?|aw)\s*:\s*)+", "", t or "", flags=re.I).strip().lower()
+    for m in inbound:
+        who, title = address(m.get("sender")), bare(m.get("subject"))
+        same = [(k, s["item"]) for k, s in rows if title and bare(s["item"].get("subject")) == title]
+        if BOUNCE_FROM.search(who):
+            continue
+        near = [k for k, i in same if _sender(who) == _sender(i.get("to", "").lower())]
+        if near:
+            return near[0]
+        if len(same) == 1 and "business solicitation" in m.get("plaintextBody", ""):
+            return same[0][0]
     return None
 
 
@@ -134,14 +182,19 @@ def changes(threads, state, today):
         people = [m for k, m in kinds if k == "person"]
         if "no" in names:
             said = own_words(next(m for k, m in kinds if k == "no").get("plaintextBody", ""))[:500]
-            out[key] = {"status": "opted_out", **({"said": said} if said else {}), **done}
+            out[key] = {"status": "opted_out", **({"said": said} if said else {}), **_log(s, [m for k, m in kinds if k == "no"], today), **done}
             continue
         for m in people:
             for a in m.get("attachments", []) or []:
                 look.append(f"{key}: attached {a.get('filename') or a.get('name') or 'a file'} in message {m['id']}. Download it and run read-list")
         if people:
             body = "\n\n".join(own_words(m.get("plaintextBody", "")) for m in people)
-            row = reply_row(people[-1].get("sender", ""), body, item, today)
+            row = reply_row(people[-1].get("sender", ""), body, item, today, s.get("terms") or "")
+            done.update(_log(s, people, today))
+            if row.get("terms") and s.get("terms"):
+                row["terms"], changed = _new_terms(s["terms"], row["terms"])
+                if changed:
+                    look.append(f"{key}: the fee terms changed: {changed}. Settle this in writing before the next introduction")
             if not s.get("replied_on"):  # the first answer, for the buyers' answer times
                 done["replied_on"] = (people[0].get("date") or "")[:10] if day((people[0].get("date") or "")[:10]) else str(today)
             if row.get("buyer_choices"):  # what they said earlier about the other buyers still holds
@@ -157,7 +210,7 @@ def changes(threads, state, today):
                             look.append(f"{key}: sent another {'equipment list' if f == 'equipment' else 'contact'}: {new_facts!r}. Compare it with the one on {item['parent']} and update that row if it is newer")
             if s["status"] in ("agreed", "won"):
                 # Already agreed: keep that, show what they wrote, and fill in only what is still missing.
-                row = {"said": row["said"], **{f: row[f] for f in ("equipment", "contact") if row.get(f) and not s.get(f)}, **{f: row[f] for f in ("outcome", "outcome_words", "buyer_choices", "wants", "papers") if row.get(f)}}
+                row = {"said": row["said"], **{f: row[f] for f in ("equipment", "contact") if row.get(f) and not s.get(f)}, **{f: row[f] for f in ("outcome", "outcome_words", "buyer_choices", "wants", "papers", "terms") if row.get(f)}}
                 look.append(f"{key}: wrote again after agreeing. Read it")
             elif not row["answer"]:
                 look.append(f"{key}: no prepared answer. {row['note'] or 'Write one in the same style'}")

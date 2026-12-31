@@ -24,12 +24,18 @@
   "found": "2026-12-30",
   "title": "Twin Falls"
  },
+ "https://dailyjanesville.com/news/2026-11-11/colony-brands-closing": {
+  "done": true,
+  "found": "2026-12-31",
+  "title": "Colony Brands will close its Janesville facility on March 31, 2027 \u00b7 Daily Janesville"
+ },
  "https://denversurgerycenter.com/": {
   "done": true,
   "found": "2026-12-30",
   "title": "Denver"
  },
  "https://employment.fyi/layoff/company/andrson-regional-manufacturing": {
+  "done": true,
   "found": "2026-12-31",
   "title": "Andrson Regional Manufacturing layoffs: WARN notice"
  },
@@ -59,6 +65,7 @@
   "title": "https://particle.news/story/voit-to-close-st-ingbert-plant-with-wind-down-set-for-mid-2027"
  },
  "https://repleader.net/layoffs/company/andrson-regional-manufacturing-inc/": {
+  "done": true,
   "found": "2026-12-31",
   "title": "Andrson Regional Manufacturing, Inc layoff notices | Repleader"
  },
@@ -148,6 +155,7 @@
   "title": "Buitoni to close Danville plant, lay off 251 employees - Virginia Business"
  },
  "https://warnindex.com/notices/577b628c04fefa584a97ec8efd7eab91": {
+  "done": true,
   "found": "2026-12-31",
   "title": "Andrson Regional Manufacturing, Inc Layoffs: 53 Workers in Dubuque, IA (Dec 2026) \u2014 WARN Index"
  },
@@ -182,6 +190,7 @@
   "title": "https://www.al.com/business/2026/11/alabama-auto-parts-plant-to-close-six-years-after-expansion-with-80-layoffs.html"
  },
  "https://www.axios.com/local/cleveland/2026/10/20/nestle-close-solon-factory": {
+  "done": true,
   "found": "2026-12-31",
   "title": "Nestl\u00e9 to close Solon factory by end of 2027 - Axios Cleveland"
  },
@@ -221,6 +230,7 @@
   "title": "Ardo sets timetable for Gro\u00df-Enzersdorf plant closure - Daily Alpine"
  },
  "https://www.fox9.com/news/3m-fairmont-plant-layoffs-company-cuts-62-jobs-2026": {
+  "done": true,
   "found": "2026-12-31",
   "title": "3M Fairmont plant layoffs start Dec. 18, company to cut 62 jobs | FOX 9 Minneapolis-St. Paul"
  },
@@ -256,6 +266,7 @@
   "title": "Three Gables"
  },
  "https://www.plantclosing.report/closures/pcr-20260511-09": {
+  "done": true,
   "found": "2026-12-30",
   "title": "Armor-IIMAK closing Amherst NY plant, 199 jobs, by April 2027 (no published inbox found yet; US contact page is a rep finder)"
  },

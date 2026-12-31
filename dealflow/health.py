@@ -1,7 +1,7 @@
 """Warnings on open deals, like Gong's deal monitor: what is stuck, and the one thing that would move it."""
 import datetime as dt
 
-from .answers import CLOSED, missing
+from .answers import CLOSED, fee_gaps, missing
 from .data import day
 from .money import credit_until
 
@@ -57,6 +57,9 @@ def warnings(state, plants, today):
                 found.append("Only one buyer has seen this deal")
         if key.startswith("lead-") and status == "agreed" and not s.get("sold_on") and not (state.get("terms-" + item.get("payer", "")) or {}).get("terms"):
             found.append("The buyer's fee terms aren't on file in their own words. Find them in the email thread before a sale closes")
+        if key.startswith("terms-") and status == "agreed" and s.get("terms") and not s.get("answered_on"):
+            if gaps := fee_gaps(s["terms"] + "\n" + "\n".join(x.get("said", "") for x in s.get("log") or [])):
+                found.append("You accepted this buyer's terms, but it never stated " + ", ".join(gaps) + ". Ask before the first introduction")
         if key.startswith("lead-") and status == "agreed" and not s.get("sold_on") and s.get("outcome") != "passed":
             until, stated = credit_until(s.get("sent_on"), (state.get("terms-" + item.get("payer", "")) or {}).get("terms"))
             if until and (until - today).days <= CREDIT_ENDS:

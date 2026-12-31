@@ -514,3 +514,43 @@ def test_how_long_answers_take():
     quick = {str(n): row(n % 4) for n in range(12)}
     assert "sooner" in patience(quick)
     assert "3 came after" in patience({**quick, **{f"x{n}": row(12) for n in range(3)}})
+
+
+BUYER = {"kind": "buyer_terms", "to": "bo@king.example", "id": "terms-king", "title": "King", "companies": ["King Surplus"], "payer": "king", "body": "x"}
+
+
+def test_a_buyer_is_asked_only_for_what_its_terms_leave_open():
+    from dealflow.answers import draft_answer, fee_gaps
+    got = draft_answer("We pay 5% of the purchase price.", BUYER)
+    assert "When you pay it" in got["answer"] and "calculated on" not in got["answer"] and "Wait for it" in got["note"]
+    more = draft_answer("We pay the 5% within 30 days. Leads are credited to you for 12 months, and public closings qualify.", BUYER, earlier="We pay 5% of the purchase price.")
+    assert "covers everything" in more["answer"] and "answered every question" in more["note"]
+    assert "that a publicly announced closing counts" in fee_gaps("Is the closing public?")  # a question isn't an answer
+    assert not draft_answer("We pay 5%. Please sign the attached contract.", BUYER)["answer"]
+    assert "fee terms" not in draft_answer("We don't pay finder's fees, only 5% to staff.", BUYER)["topics"]
+
+
+def test_every_reply_is_kept_and_changed_terms_are_pointed_out():
+    from dealflow.inbox import changes
+    mail = lambda n, day, body: {"id": "t", "messages": [{"id": f"m{n}", "sender": "bo@king.example", "date": f"2026-12-{day}T10:00:00Z", "subject": "Re: fee", "plaintextBody": body}]}
+    state = {"terms-king": {"status": "sent", "sent_on": "2026-12-20", "thread": "t", "item": BUYER}}
+    out, _ = changes([mail(1, 22, "We pay 5% of the purchase price.")], state, dt.date(2026, 12, 22))
+    state["terms-king"].update(out["terms-king"])
+    out, look = changes([mail(2, 24, "Sorry, we pay 3% within 30 days.")], state, dt.date(2026, 12, 24))
+    state["terms-king"].update(out["terms-king"])
+    row = state["terms-king"]
+    assert [x["on"] for x in row["log"]] == ["2026-12-22", "2026-12-24"] and row["terms"].startswith("Sorry, we pay 3%") and "5%" in row["terms"]
+    assert any("now say 3%, and before it was 5%" in x for x in look)
+
+
+def test_proof_of_an_introduction():
+    from dealflow import health, proof
+    state = {"terms-king": {"status": "agreed", "sent_on": "2026-12-01", "terms": "We pay 5%.", "log": [{"on": "2026-12-02", "said": "We pay 5%."}], "item": BUYER},
+             "names-1-plant-a": {"status": "agreed", "sent_on": "2026-12-05", "said": "Yes, fine", "replied_on": "2026-12-06", "item": {"parent": "plant-a", "buyers": ["king"], "companies": ["Acme Foods"]}},
+             "lead-king-plant-a": {"status": "sent", "sent_on": "2026-12-07", "thread": "abc", "item": {"title": "Introduce", "payer": "king", "parent": "plant-a", "companies": ["Acme Foods"], "to": "bo@king.example", "subject": "Lead", "body": "Here is a lead"}},
+             "credit-lead-king-plant-a": {"status": "replied", "sent_on": "2026-12-12", "log": [{"on": "2026-12-13", "said": "Yes, credited to you"}], "item": {"subject": "Please confirm", "companies": ["Acme Foods"]}}}
+    assert proof.find(state, "Acme Foods") == proof.find(state, "King Surplus") == ["lead-king-plant-a"] and not proof.find(state, "Other")
+    text = proof.build(state, "lead-king-plant-a")
+    order = [text.index(x) for x in ("We pay 5%", "Yes, fine", "Here is a lead", "Yes, credited to you")]
+    assert order == sorted(order) and "Not on file: king's written confirmation" in text
+    assert "never stated" in " ".join(line for _, lines in health.warnings({"terms-king": state["terms-king"]}, [], dt.date(2026, 12, 8)) for line in lines)
