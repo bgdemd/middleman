@@ -953,3 +953,14 @@ def test_a_written_answer_is_checked_against_the_file(leads):
     assert "inside the company" in draft_answer("We might have a few items. Let me talk with Bill.", {"kind": "plant_email", "to": "a@b.example"}, "a@b.example", TODAY)["note"]
     buyer = {"kind": "buyer_terms", "to": "bo@king.example", "title": "King", "companies": ["King Surplus"], "id": "terms-king", "body": "x"}
     assert any("J.L. Clark" in x for x in check("J.L. Clark has presses." + end, "terms-king", {"terms-king": {"status": "replied", "said": "Which plants?", "item": buyer}}, *leads))
+
+
+def test_polite_no_in_other_words_ends_it(leads):
+    from dealflow.answers import draft_answer
+    item = {"kind": "plant_email", "to": "a@b.example"}
+    for said in ("Thanks but we'll handle it internally.", "We appreciate the outreach but are going a different direction.", "Everything stays with the building, new tenant is taking it."):
+        assert draft_answer(said, item, "a@b.example", TODAY)["topics"] == ["handled"], said
+    for said in ("The cranes stay with the building. The presses are for sale.", "Some machines will be handled internally, the rest will be sold."):
+        assert draft_answer(said, item, "a@b.example", TODAY)["topics"] != ["handled"], said
+    buyer = {"kind": "buyer_terms", "to": "bo@king.example"}
+    assert draft_answer("We buy in the southeast only.", buyer, "bo@king.example", TODAY)["topics"] == ["wants"]
