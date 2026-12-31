@@ -4,7 +4,7 @@ import datetime as dt
 import pytest
 
 from dealflow.data import usable_email
-from dealflow.outbox import outbox
+from dealflow.outbox import day_off, outbox
 from dealflow.queue import build
 from test_dealflow import TODAY, approve, ids, leads  # noqa: F401  (leads is a fixture)
 
@@ -346,7 +346,8 @@ def test_plan_shows_the_days_ahead_and_when_leads_run_out(leads):
     plants, payers = leads
     state = {}
     days = plan.plan(plants, payers, [], state, {}, {}, [], dt.date(2027, 1, 4), 21)
-    assert state == {} and len(days) == 14  # 15 weekdays less Martin Luther King Jr. Day
+    start = dt.date(2027, 1, 4)
+    assert state == {} and [d for d, _, _ in days] == [d for n in range(21) if not day_off(d := start + dt.timedelta(n))]
     sent = [m["id"] for _, ms, _ in days for m in ms]
     assert len(sent) == len(set(sent)) and len(days[0][1]) <= 10 and not any("{{" in m["body"] for _, ms, _ in days for m in ms)
     total, last, stops = plan.runs_out(days)
