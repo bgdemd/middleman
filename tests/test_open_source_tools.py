@@ -54,3 +54,58 @@ def test_a_notice_is_also_known_by_its_trade_name():
     from dealflow.notices import also_called
     assert any(known(n, ["Randall Foods"]) for n in also_called("Jobbers Meat Packing Co., (Randall Foods) LLC"))
     assert "StaCyc, LLC" in also_called("LiveWire EV, LLC / StaCyc, LLC")
+
+
+@pytest.mark.parametrize("text", [
+    "Please opt me out.", "Opt out", "OPT-OUT", "please remove my email from your list", "Remove", "STOP", "Stop.\nSam", "Please don't send me any more emails",
+    "Lose my number", "Take my name off this list", "never contact us again", "cease and desist", "This is spam", "We have no interest", "No thanks",
+    "delete my address", "Please quit emailing", "kindly refrain from contacting us", "Do not ever contact me", "Unsubscribe"])
+def test_every_way_of_saying_stop_is_an_opt_out(text):
+    from dealflow.replies import sort_reply
+    assert sort_reply("sam@plant.com", "Re: machinery", text) == "no"
+
+
+@pytest.mark.parametrize("text", [
+    "No.", "No problem, call it 40 machines. What do you pay?", "We will remove the presses in March. Do you want the list?", "Stop by the plant any time", "Not sure yet, send details",
+    "The list has our address and the machines on it.", "Please send this to our plant manager", "No, the lathe is sold but the mills are available"])
+def test_an_open_reply_is_not_taken_for_an_opt_out(text):
+    from dealflow.replies import sort_reply
+    assert sort_reply("sam@plant.com", "Re: machinery", text) == "person"
+
+
+def test_scans_and_photos_of_equipment_lists(tmp_path):
+    import shutil
+    if not shutil.which("tesseract"):
+        pytest.skip("tesseract is not installed")
+    pytest.importorskip("pypdfium2")
+    pytest.importorskip("pdfplumber")
+    from PIL import Image, ImageDraw, ImageFont
+    from dealflow import attachments as at
+    page = Image.new("RGB", (1700, 700), "white")
+    for i, line in enumerate(["Equipment list", "1. 2014 Haas VF-2 mill", "2. Amada press brake 100 ton", "Thank you"]):
+        ImageDraw.Draw(page).text((80, 60 + i * 120), line, fill="black", font=ImageFont.load_default(size=60))
+    want = ["2014 Haas VF-2 mill", "Amada press brake 100 ton"]
+    for name in ("photo.png", "photo.jpg", "scan.pdf"):
+        page.save(tmp_path / name)
+        text = at.to_text(tmp_path / name)
+        assert at.rows(text) == want and at.is_picture(tmp_path / name, text), name
+
+
+def test_reading_a_reply_never_crashes_and_an_opt_out_always_counts():
+    """Hypothesis (MPL-2.0) makes up thousands of odd replies. A crash here would stop the inbox run."""
+    hypothesis = pytest.importorskip("hypothesis")
+    from hypothesis import strategies as st
+    from dealflow.answers import draft_answer
+    from dealflow.replies import back_on, sort_reply
+    words = st.sampled_from(["On", "Mon", "wrote:", ">", "\n", "\r\n", "until", "back", "return", "31", "February", "2/30", "13/45", "next week", "$5", "%", "?", "ticket #1", "\u2019", "\x00", "--", "____________", "From: x"])
+    text = st.one_of(st.text(max_size=200), st.lists(st.one_of(words, st.text(max_size=8)), max_size=25).map(" ".join))
+
+    @hypothesis.settings(max_examples=150, deadline=None, database=None)
+    @hypothesis.given(text, st.text(max_size=40))
+    def check(body, subject):
+        assert sort_reply("sam@plant.com", subject, body) in ("bounced", "delayed", "away", "auto", "no", "person")
+        day = back_on(body, TODAY)
+        assert day is None or TODAY <= day <= TODAY + dt.timedelta(days=120)
+        draft_answer(body, {"kind": "plant_email", "to": "sam@plant.com", "company": "Plant Co", "title": "Plant Co"})
+        assert sort_reply("sam@plant.com", subject, "Please unsubscribe us.\n\n" + body) == "no"
+    check()

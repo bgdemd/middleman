@@ -440,7 +440,7 @@ def main():
     sc.add_argument("--all", action="store_true", help="show the clean ones too")
     sub.add_parser("coverage", help="how many buyers could pay for each kind of machinery")
     sub.add_parser("terms", help="check buyers' fee pages for changes")
-    rl = sub.add_parser("read-list", help="equipment lines from a seller's attached xlsx, xls, csv, pdf or docx file")
+    rl = sub.add_parser("read-list", help="equipment lines from a seller's attached xlsx, xls, csv, pdf or docx file, a scan or a photo")
     rl.add_argument("file")
     ng = sub.add_parser("nudge", help="prepare one reminder for each conversation gone quiet: prints the state rows to merge")
     ng.add_argument("--state", default=ROOT / "data" / "state.json")
@@ -500,7 +500,10 @@ def main():
         return watch_terms(a)
     if a.cmd == "read-list":
         try:
-            print("\n".join("- " + x for x in attachments.rows(attachments.to_text(a.file))))
+            text = attachments.to_text(a.file)
+            print("\n".join("- " + x for x in attachments.rows(text)))
+            if attachments.is_picture(a.file, text):
+                print("READ FROM A PICTURE: letters and digits can be wrong. Open the file and check every line.", file=sys.stderr)
         except (OSError, ValueError) as e:
             sys.exit(f"NOT READ: {e}")
         return 0

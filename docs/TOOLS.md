@@ -33,6 +33,10 @@ Star counts are from public trackers read on 2026-12-30.
 | [trafilatura](https://github.com/adbar/trafilatura), [extruct](https://github.com/scrapinghub/extruct) | Pull text and contact data out of raw web pages | well known, star count not read | Apache-2.0, BSD | Not added. Pages already arrive as clean text through Exa. |
 | [phonenumbers](https://github.com/daviddrysdale/python-phonenumbers) | Phone number parsing | well known, star count not read | Apache-2.0 | Not added. The system never phones anyone. |
 | [extract-emails](https://github.com/dmitriiweb/extract-emails) | Crawls sites for addresses | not read | not checked | Not added. It crawls sites directly, which this network doesn't allow. `contacts` does the job from search results. |
+| [Tesseract](https://github.com/tesseract-ocr/tesseract) | Reads text off pictures | the standard open source OCR engine, star count not read | Apache-2.0 | Added. `read-list` now reads scanned PDFs and photos of an equipment list, with [pypdfium2](https://github.com/pypdfium2-team/pypdfium2) drawing the pages. Every line must be checked, since digits can be misread. |
+| [Hypothesis](https://github.com/HypothesisWorks/hypothesis) | Makes up odd input for tests | well known, star count not read | MPL-2.0 | Added to the tests only. It checks that no reply crashes the reply reader and that an opt-out always counts. |
+| [OCRmyPDF](https://github.com/ocrmypdf/OCRmyPDF), [pytesseract](https://github.com/madmaze/pytesseract) | Wrappers around Tesseract | well known, star count not read | MPL-2.0, Apache-2.0 | Not added. Calling Tesseract directly takes a few lines and adds no packages. |
+| [Ruff](https://github.com/astral-sh/ruff) | Finds mistakes in Python code | well known, star count not read | MIT | Run by hand on 2026-12-31. It found only an unused import and an unused variable, so it isn't part of the push check. |
 
 ## Updating versions
 Change the version in `requirements.txt`, install into a fresh environment, run the tests, then `pip-audit -r requirements.txt`. Read the package's release notes for anything the live run uses.

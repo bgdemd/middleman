@@ -7,3 +7,4 @@ markitdown[docx,pdf,xls,xlsx]==0.1.10   # MIT, by Microsoft: attached equipment 
 holidays==0.111              # MIT: US federal holidays
 warn-scraper==1.2.182        # Apache-2.0, Big Local News: official closing lists, only for `warn`
 pytest==9.2.0
+hypothesis==6.179.0          # MPL-2.0: makes up odd replies for the tests, not used in the live run

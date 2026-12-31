@@ -18,6 +18,7 @@ jobs:
           python-version: "3.13"
           cache: pip
       - run: pip install -r requirements.txt
+      - run: sudo apt-get update -q && sudo apt-get install -y -q tesseract-ocr
       - run: python -m pytest -q
   secrets:  # this repository is public: look for passwords and keys in every commit
     runs-on: ubuntu-latest
