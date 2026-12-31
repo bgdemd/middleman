@@ -41,3 +41,28 @@ def test_listing_agents():
 
 def test_lose_this_address_is_an_opt_out():
     assert sort_reply("a@b.com", "Re: x", "Lose this address.") == "no"
+
+
+def test_a_second_round_of_short_replies():
+    for text, topic in {"The equipment belongs to the landlord, not us.": "handled", "We've got it covered.": "handled", "We are not closing. That report is wrong.": "not closing",
+                        "What's in it for you?": "cost", "Contact our plant manager Joe Reed at 717-555-0101": "phone only", "Please provide proof of funds": "funds",
+                        "How fast can your buyers move?": "speed", "How do I know my information stays private?": "private"}.items():
+        assert topics(text, PLANT) == [topic], text
+    assert topics("We are not closing until June. We'd consider an offer.", PLANT) == ["yes"]
+    for text, topic in {"What region are you in?": "region", "What kind of equipment do you usually see?": "kinds", "How do you find your leads?": "method", "Sounds good, send them over when you have something.": "leads"}.items():
+        assert topics(text, BUYER)[0] == topic, text
+
+
+def test_a_machine_list_alone_is_a_yes():
+    from dealflow.answers import facts
+    text = "Haas VF-2 2015, Mazak QT250 2012, 3 Amada press brakes. All running. Must be out by April 30."
+    assert facts(text)["equipment"] == "- Haas VF-2 2015, Mazak QT250 2012, 3 Amada press brakes." and topics(text, PLANT) == ["yes"]
+
+
+def test_partners_keep_their_own_patterns():
+    partner = {"kind": "lane_email", "lane": "Medical equipment", "role": "payer", "to": "a@b.com"}
+    assert topics("What leads do you have?", partner) == ["leads"] and not topics("We do not pay a referral fee", partner)
+
+
+def test_please_stop_is_an_opt_out():
+    assert sort_reply("a@b.com", "x", "Is this legit? Please stop.") == "no" and sort_reply("a@b.com", "x", "The line will stop in May. We have presses.") == "person"
