@@ -863,3 +863,9 @@ def test_a_plant_listed_under_its_parent_is_noticed():
     row = lambda name, **k: {"company": name, "city": "Logansport", "state": "IN", "email": "", "source_url": "https://a.com/1", "employees": 95, **k}
     assert len(same_place([row("A"), row("B", source_url="https://b.com/2")])) == 1
     assert not same_place([row("A"), row("B", source_url="https://b.com/2", employees=40)]) and not same_place([row("A"), row("B", city="Gary")])
+
+
+def test_press_inboxes_are_skipped_unless_the_page_gives_them_for_other_questions():
+    from dealflow.data import usable_email
+    assert not usable_email({"email": "communications@timken.com"}) and not usable_email({"email": "media@edgewell.com"})
+    assert usable_email({"email": "corporate.communications@edgewell.com"})
