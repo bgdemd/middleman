@@ -10,7 +10,8 @@ CATEGORIES = {"machine_tools", "fabrication", "plastics", "packaging", "food", "
               "electrical", "textile", "woodworking", "whole_plant", "general"}
 EMAIL = re.compile(r"^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$")
 # Press inboxes are for journalists; pitching them is misuse and never reaches an asset manager.
-PRESS = re.compile(r"^(media|press|news|pr)\b|media\.|hotline|communications", re.I)
+# Website, legal, privacy and job inboxes never reach one either.
+PRESS = re.compile(r"^(media|press|news|pr)\b|media\.|hotline|communications|web-?(support|master)|^(privacy|legal|abuse|careers|jobs|recruiting|unsubscribe|no-?reply)\b", re.I)
 
 # Reads like a press inbox, but the company's contact page gives it for general or corporate inquiries.
 NOT_PRESS = {"corporate.communications@edgewell.com"}

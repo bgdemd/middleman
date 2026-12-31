@@ -52,6 +52,9 @@ def test_every_queued_message_is_clean(leads):
 
 def test_press_inbox_is_never_emailed(leads):
     assert usable_email({"email": "media@conagra.com"}) == ""
+    for wrong in ("pellawebsupport@pella.com", "webmaster@acme.com", "privacy@acme.com", "careers@acme.com", "no-reply@acme.com"):
+        assert usable_email({"email": wrong}) == ""
+    assert usable_email({"email": "info@acme.com"}) and usable_email({"email": "legalwood@acme.com"})
     assert usable_email({"email": "media.hotline@mapleleaf.com"}) == ""
     live, _ = build(*leads, {}, [], TODAY)
     assert not any(i["to"].startswith(("media", "press")) for i in live)
