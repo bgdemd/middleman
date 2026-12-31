@@ -91,6 +91,10 @@ def send_list(a):
     doc = lambda k: settings.get(k, (0, {}))[1]
     out = Path(a.out)
     items = [json.loads(f.read_text()) for f in (out / "docs").glob("*.json")]
+    if not a.whole_day and not inbox.fresh(Path(a.state), dt.datetime.now()):
+        # A company that answered an hour ago must not get "I wrote last week and heard nothing".
+        items = [i for i in items if i["kind"] != "follow_up"]
+        print("Follow-ups are left out: replies haven't been read in the last 2 hours. Run inbox first")
     board = json.loads((out / "board.json").read_text())
     if board["built_on"] != str(a.today):
         sys.exit("The queue wasn't built today. Run import-state and run first.")
@@ -297,6 +301,7 @@ def main():
     kn.add_argument("names", nargs="+")
     ib = sub.add_parser("inbox", help="the Gmail searches to run; with the threads they found, the changes to save")
     ib.add_argument("files", nargs="*", help="Gmail threads as JSON, as get_thread returns them")
+    ib.add_argument("--none", action="store_true", help="every search was run and found nothing")
     ib.add_argument("--state", default=ROOT / "data" / "state.json")
     sub.add_parser("sort-reply", help="sort one reply: JSON on stdin with sender, subject and body")
     wr = sub.add_parser("report", help="the last 7 days in a few lines")
@@ -375,6 +380,9 @@ def main():
         return 0
     if a.cmd == "inbox":
         state = json.loads(Path(a.state).read_text())
+        if a.none:
+            inbox.mark(Path(a.state), dt.datetime.now())
+            return 0
         if not a.files:
             print("\n".join(inbox.queries(state)) or "Nothing has been sent, so there is nothing to read.")
             return 0
@@ -386,6 +394,7 @@ def main():
         print(json.dumps([{"op": "merge", "path": f"state/{k}", "data": v} for k, v in found.items()], indent=1))
         for x in look:
             print("LOOK " + x)
+        inbox.mark(Path(a.state), dt.datetime.now())
         return 0
     if a.cmd == "search":
         try:

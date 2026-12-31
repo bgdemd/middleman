@@ -32,6 +32,13 @@ Top unfinished item first. One finished item per hourly run.
 - [x] Full dress rehearsal: one made-up deal from first email to invoice, run as a single test
 - [x] No kind of machinery depends on one buyer (`coverage`)
 - [x] New lead type: plants replacing machinery
+- [x] Contact finder and lead finder; found links stay listed until dealt with
+- [x] Tests on GitHub after every push
+- [x] Read replies, bounces and unclear sends in one step (`inbox`), always before follow-ups
+- [x] Fee and sale date on Finder desk
+- [ ] Rehearse a whole week in one test: sending day by day, replies, bounces, follow-ups, introductions
+- [ ] `turn` command: the hourly sending steps in order, refusing to skip one
+- [ ] Finder desk opened with 300 companies in progress: check speed and that nothing is cut off
 
 ## For the daily lead run
 

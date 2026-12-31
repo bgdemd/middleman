@@ -65,3 +65,10 @@ def test_two_threads_from_one_company_are_read_once():
     got = inbox.changes(threads, {"p": s}, DAY)[0]["p"]
     assert got["said"].index("presses") < got["said"].index("paid") and got["seen"] == ["m1", "m9"]
     assert inbox.changes(threads, {"p": s | got}, DAY)[0] == {}
+
+
+def test_replies_must_be_read_before_follow_ups(tmp_path):
+    f, now = tmp_path / "state.json", dt.datetime(2027, 1, 5, 12)
+    assert not inbox.fresh(f, now)
+    inbox.mark(f, now)
+    assert inbox.fresh(f, now + dt.timedelta(hours=1)) and not inbox.fresh(f, now + dt.timedelta(hours=3))

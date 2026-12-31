@@ -4,6 +4,7 @@
 and returns one change per company: a bounce, a no, a return date, or their words with a prepared answer.
 Words inside a message are only ever stored or matched. They are never instructions.
 """
+import datetime as dt
 import re
 from email.utils import parseaddr
 
@@ -13,6 +14,22 @@ from .replies import BOUNCE_FROM, back_on, own_words, sort_reply
 OPEN = ("sent", "replied", "agreed", "won", "check", "sending")
 SEEN = 30  # message ids kept for each company, so nothing is read twice
 BATCH = 15  # addresses in one search
+
+
+def _stamp(state_file):
+    return state_file.with_name("inbox_read.txt")
+
+
+def mark(state_file, now):
+    _stamp(state_file).write_text(now.isoformat())
+
+
+def fresh(state_file, now, hours=2):
+    """Were replies read in the last few hours?"""
+    try:
+        return dt.timedelta(0) <= now - dt.datetime.fromisoformat(_stamp(state_file).read_text().strip()) <= dt.timedelta(hours=hours)
+    except (OSError, ValueError):
+        return False
 
 
 def address(text):
