@@ -58,6 +58,9 @@ Top unfinished item first. One finished item per hourly run.
 - [x] `news`: closings called off or moved, and plants sold as a business, noticed before anyone is emailed
 - [x] What each buyer wants, read from its reply, decides who gets a deal first
 - [x] Paperwork a reply asks for is named and chased
+- [x] A bounced email no longer ends a plant: it goes to the web form, or to a new address once one is found
+- [x] `agenda`: dates coming up in open deals
+- [x] Weekly report says how long answers take, and whether the follow-up is well timed
 - [x] `export`: everyone written to, as a CSV for another CRM
 - [x] Contact finder and lead finder; found links stay listed until dealt with
 - [x] Contact finder also covers plants with only a web form: four companies moved from by-hand to automatic

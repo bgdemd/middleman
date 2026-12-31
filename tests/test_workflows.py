@@ -460,3 +460,57 @@ def test_introduction_shows_what_the_buyer_wants(leads):
         assert any(said in w for w in item["why"]) and said not in item["body"]
         scores[said] = item["score"]
     assert list(scores.values())[0] > list(scores.values())[1]
+
+
+@pytest.mark.parametrize("text, kind", [
+    ("Address not found. Your message wasn't delivered because the address couldn't be found. 550 5.1.1 user unknown", "dead"),
+    ("550 5.7.1 message rejected due to spam policy", "blocked"),
+    ("550 5.1.1 rejected: no such user here", "dead"),
+    ("Delivery failed", "dead"),
+])
+def test_why_an_email_came_back(text, kind):
+    from dealflow.replies import bounce_kind
+    assert bounce_kind(text) == kind
+
+
+def test_a_full_mailbox_is_not_dead():
+    from dealflow.replies import sort_reply
+    assert sort_reply("mailer-daemon@googlemail.com", "Delivery Status Notification (Failure)", "552 5.2.2 The recipient's mailbox is full") == "delayed"
+    assert sort_reply("mailer-daemon@googlemail.com", "Delivery Status Notification (Failure)", "Address not found") == "bounced"
+
+
+def test_a_bounced_plant_gets_another_way_in(leads):
+    plants, payers, *rest = leads
+    state = act(leads, JL, "bounced")
+    clark = next(p for p in plants if p["company"].startswith("J.L."))
+    others = [p for p in plants if p is not clark and p["email"]]  # leaves room under the daily limit for forms
+    show = lambda **new: build([*others, dict(clark, **new)], payers, *rest, state, [], TODAY)
+    live, held = show(form_url="")
+    assert not [i for i in live if clark["id"] in i["plants"]] and "doesn't exist" in next(h["reason"] for h in held if h["id"] == clark["id"])
+    (form,) = [i for i in show(form_url="https://jlclark.com/contact/")[0] if clark["id"] in i["plants"]]
+    assert form["kind"] == "plant_form" and not form["to"]
+    (new,) = [i for i in show(email="info@jlclark.com")[0] if clark["id"] in i["plants"]]
+    assert new["to"] == "info@jlclark.com" and new["kind"] == "plant_email"
+    state[new["id"]] = {"status": "sent", "sent_on": str(TODAY), "item": new}  # written to once, and never twice
+    assert not [i for i in show(email="info@jlclark.com")[0] if clark["id"] in i["plants"]]
+
+
+def test_agenda_lists_dates_in_order(leads):
+    from dealflow.agenda import coming
+    d = lambda n: str(TODAY + dt.timedelta(days=n))
+    state = {"plant-a": {"status": "replied", "later_until": d(3), "item": {"title": "A", "kind": "plant_email", "plants": ["x"]}},
+             "lead-k-b": {"status": "agreed", "sent_on": d(-19), "item": {"title": "B", "payer": "k", "kind": "introduction"}},
+             "lead-k-c": {"status": "agreed", "sent_on": d(-60), "sold_on": d(-25), "fee": 5000, "item": {"title": "C", "payer": "k", "kind": "introduction"}},
+             "plant-d": {"status": "replied", "topics": ["handled"], "item": {"title": "D", "kind": "plant_email", "plants": ["x"]}}}
+    got = coming(state, [{"id": "x", "closing_date": TODAY + dt.timedelta(days=9)}], TODAY)
+    assert [(str(day), what[:12]) for day, what in got] == [(d(2), "Ask the buye"), (d(3), "A asked to b"), (d(5), "Fee due from"), (d(9), "A closes, an")]
+
+
+def test_how_long_answers_take():
+    from dealflow.replies import answer_times, patience
+    row = lambda n, **x: {"status": "replied", "sent_on": "2026-12-01", "replied_on": f"2026-12-{1 + n:02}", "item": {"kind": "plant_email"}, **x}
+    few = {str(n): row(n) for n in range(3)}
+    assert patience(few) == "" and answer_times(few) == [0, 1, 2]
+    quick = {str(n): row(n % 4) for n in range(12)}
+    assert "sooner" in patience(quick)
+    assert "3 came after" in patience({**quick, **{f"x{n}": row(12) for n in range(3)}})

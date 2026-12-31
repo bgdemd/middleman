@@ -16,7 +16,9 @@ except ImportError:
 OURS = re.compile(r"this is a business solicitation.*?(?:won't write again\.?|$)", re.I | re.S)
 QUOTED = re.compile(r"^(on .{5,200}wrote:|-+ ?original message ?-+|[*_ ]*from:[*_ ].+|_{10,}|>.*)$", re.I | re.M)
 BOUNCE_FROM = re.compile(r"^(mailer-daemon|postmaster)@", re.I)
-DELAYED = re.compile(r"\b(delayed|will (?:retry|keep trying)|temporar)", re.I)
+DELAYED = re.compile(r"\b(delayed|will (?:retry|keep trying)|temporar)|(?:mailbox|inbox)[^.\n]{0,20}\bfull\b|over (?:its |their )?quota|quota exceeded|\b5\.2\.2\b", re.I)  # a full mailbox is still someone's
+BLOCKED = re.compile(r"\b5\.7\.\d+\b|(?:message|e-?mail|mail) (?:was |has been |is )?(?:blocked|rejected)|spam|blacklist|block ?list|policy|reputation|not (?:accepted|allowed|authori[sz]ed)", re.I)
+MISSING = re.compile(r"\b5\.1\.\d+\b|(?:address|user|mailbox|recipient|account|domain)[^.\n]{0,40}(?:not found|unknown|doesn't exist|does not exist|couldn't be found|invalid|disabled|unavailable)|no such (?:user|address|recipient)|(?:unknown|invalid) (?:user|address|recipient)", re.I)
 AWAY = re.compile(r"out of (?:the )?office|automatic reply|auto-?reply|on (?:vacation|leave|pto)\b|away from (?:my|the) (?:desk|office)", re.I)
 NO = re.compile(r"unsubscribe|remove (?:me|us)\b|take (?:me|us) off|stop (?:emailing|contacting|sending)|do ?n[o']t (?:contact|email)|"
                 r"(?:not|n't) (?:be )?interested|no,? thank|no longer interested|we(?: wi|')ll pass\b|"
@@ -58,6 +60,12 @@ def own_words(body):
     body = (body[:hit.start()] if hit else body).strip()
     foot = FOOTER.search(body)
     return body[:foot.start()].strip() or body if foot else body
+
+
+def bounce_kind(text):
+    """"blocked" when the address works but refused this email, else "dead". The answer to the first is a web form, to the second another address."""
+    text = text.replace("\u2019", "'")
+    return "blocked" if BLOCKED.search(text) and not MISSING.search(text) else "dead"
 
 
 def sort_reply(sender, subject, body):
@@ -149,6 +157,33 @@ def results(state):
     return out
 
 
+ANSWERS = 10  # fewer than this say nothing about how long people take
+
+
+def answer_times(state):
+    """Days between the first email and the answer, a "no" included, shortest first."""
+    out = []
+    for s in state.values():
+        sent = day(s.get("sent_on"))
+        came = day(s.get("replied_on") or (s.get("moved_on") if s.get("status") == "opted_out" else ""))
+        if sent and came and came >= sent and not (s.get("item") or {}).get("kind", "").startswith("introduction"):
+            out.append((came - sent).days)
+    return sorted(out)
+
+
+def patience(state, follow_up=7):
+    """One line on how long answers take, and whether the follow-up goes out too early or too late."""
+    days = answer_times(state)
+    if len(days) < ANSWERS:
+        return ""
+    half, most = days[(len(days) - 1) // 2], days[(len(days) * 9 + 9) // 10 - 1]
+    late = sum(d > follow_up for d in days)
+    line = f"Half of the {len(days)} answers came within {half} days and 9 in 10 within {most}"
+    if most <= follow_up - 3:
+        return line + f". The follow-up goes out after {follow_up} days, so it could go sooner"
+    return line + (f". {late} came after the follow-up, on day {follow_up}" if late else "")
+
+
 ENOUGH = 40  # fewer emails than this say nothing about whether a kind of deal works
 
 
@@ -191,6 +226,8 @@ def report(state, today, restarts=None):
     out = [f"Sent in the last 7 days: {line(week) if week else 'nothing'}", f"All time: {line(everything)}"]
     for lane, r in sorted(everything.items(), key=lambda x: (-x[1]["agreed"], -x[1]["replied"], x[0])):
         out.append(f"  {lane}: {r['sent']} sent, {r['replied']} replied, {r['agreed']} agreed")
+    if speed := patience(state):
+        out.append(speed)
     waiting = [s["item"]["title"] for s in state.values() if s["status"] in ("replied", "check") and not s.get("answered_on") and s.get("item")]
     if waiting:
         out.append("Waiting on you: " + "; ".join(sorted(waiting)))

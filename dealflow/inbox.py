@@ -10,7 +10,7 @@ from email.utils import parseaddr
 
 from . import answers, wants
 from .data import day
-from .replies import BOUNCE_FROM, back_on, own_words, sort_reply
+from .replies import BOUNCE_FROM, back_on, bounce_kind, own_words, sort_reply
 
 OPEN = ("sent", "replied", "agreed", "won", "check", "sending")
 SEEN = 30  # message ids kept for each company, so nothing is read twice
@@ -169,7 +169,8 @@ def changes(threads, state, today):
         waiting = s["status"] in ("sent", "check", "sending") or (s["status"] == "replied" and not s.get("said") and not s.get("answered_on"))
         back_to_sent = {"status": "sent", "thread": s.get("thread") or thread} if waiting and s["status"] != "sent" else {}
         if "bounced" in names and waiting:
-            out[key] = {"status": "bounced", **done}
+            m = kinds[names.index("bounced")][1]
+            out[key] = {"status": "bounced", "bounce": bounce_kind(m.get("subject", "") + "\n" + m.get("plaintextBody", "")), **done}
         elif "away" in names:
             back = back_on(kinds[names.index("away")][1].get("plaintextBody", ""), today)
             out[key] = {**seen, **({"away_until": str(back)} if back else {}), **back_to_sent}

@@ -9,13 +9,13 @@ from email.utils import parseaddr
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from . import answers, attachments, auctions, contacts, export, fees, health, inbox, leads, listings, money, names, news, paperwork, plan, quality, reader, similar, spam, statepages, terms, wants, warnlists
+from . import agenda, answers, attachments, auctions, contacts, export, fees, health, inbox, leads, listings, money, names, news, paperwork, plan, quality, reader, similar, spam, statepages, terms, wants, warnlists
 from .data import load
 from .history import history
 from .lanes import load_lanes
 from .match import buyers_for, usable, why_not
 from .outbox import outbox
-from .queue import SHARED_MAIL, build, host
+from .queue import SHARED_MAIL, build, dead_addresses, host
 from .replies import back_on, paused, report, results, sort_reply
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -56,7 +56,8 @@ def run(a):
         (out / "docs" / f"{i['id']}.json").write_text(json.dumps(i, indent=1))
     board = {"built_on": str(a.today), "lanes": sorted({i["lane"] for i in live}), "plants": len(plants), "buyers": sum(map(usable, payers)),
              "held": held, "problems": problems, "results": results(state),
-             "warnings": health.warnings(state, plants, a.today), "paused": paused(state, a.today, lane_restarts())}
+             "warnings": health.warnings(state, plants, a.today), "paused": paused(state, a.today, lane_restarts()),
+             "coming": [[str(d), what] for d, what in agenda.coming(state, plants, a.today)]}
     (out / "board.json").write_text(json.dumps(board, indent=1))
     print(f"{len(live)} queued, {len(held)} held, {len(problems)} data problems")
     for i in live:
@@ -333,7 +334,13 @@ def find_contacts(a):
     log = ROOT / "data" / "contact_checks.json"
     seen = json.loads(log.read_text()) if log.exists() else {}
     recent = str(a.today - dt.timedelta(days=14))
-    plants = [p for p in load(ROOT / "data")[0] if not p.get("hold") and not p["email"] and seen.get(p["id"], "") <= recent]
+    file = ROOT / "data" / "state.json"
+    state = json.loads(file.read_text()) if file.exists() else {}
+    dead = dead_addresses(state)
+    for k, s in state.items():  # buyers and partners keep their id, so their row is opened again by hand
+        if s.get("status") == "bounced" and s["item"].get("kind") in ("buyer_terms", "lane_email"):
+            print(f"DEAD {k}: {s['item']['to']} {'refused our email' if s.get('bounce') == 'blocked' else 'does not exist'}. Find another address or a form, put it in the data file, then set this row's status to ready")
+    plants = [p for p in load(ROOT / "data")[0] if not p.get("hold") and (not p["email"] or p["email"].lower() in dead) and seen.get(p["id"], "") <= recent]
     # A plant with only a web form needs the person's hands, so an address for it saves them work too. Those come second.
     plants.sort(key=lambda p: (bool(p.get("form_url")), -(p["employees"] or 0)))
     failed = 0
@@ -344,6 +351,7 @@ def find_contacts(a):
             failed += 1
             print(f"NOT CHECKED {p['id']}: {e}")
             continue
+        emails, hints = ({e: u for e, u in x.items() if e not in dead} for x in (emails, hints))
         seen[p["id"]] = str(a.today)
         print(f"{'FOUND' if emails else 'PAGE ' if pages else 'none '} {p['id']}")
         for e, url in list(emails.items())[:5]:
@@ -497,6 +505,9 @@ def main():
     pl.add_argument("--days", type=int, default=14)
     pl.add_argument("--state", default=ROOT / "data" / "state.json")
     pl.add_argument("--first-run", action="store_true", help="nothing was ever sent")
+    ag = sub.add_parser("agenda", help="dates coming up in open deals: check-ins, closings, credits running out, fees due")
+    ag.add_argument("--days", type=int, default=14)
+    ag.add_argument("--state", default=ROOT / "data" / "state.json")
     ex = sub.add_parser("export", help="everyone written to, as a CSV other CRMs can import. Keep it out of the repository")
     ex.add_argument("file", nargs="?", default=ROOT / "out" / "contacts.csv")
     ex.add_argument("--state", default=ROOT / "data" / "state.json")
@@ -648,6 +659,9 @@ def main():
             print("\n" + text)
         if lost := quality.losses(state):
             print("\nWhy they said no\n" + "\n".join(f"  {why}: {len(who)} ({', '.join(who[:5])})" for why, who in lost.items()))
+        if ahead := agenda.coming(state, load(ROOT / "data")[0], today):
+            print("\nComing up")
+            print("\n".join(f"  {d:%a %b} {d.day}: {what}" for d, what in ahead))
         if stuck := health.warnings(state, load(ROOT / "data")[0], today):
             print("\nStuck deals")
             print("\n".join(f"  {title}: {' '.join(x.rstrip('.') + '.' for x in lines)}" for title, lines in stuck))
@@ -677,6 +691,11 @@ def main():
             for m in messages:
                 print(f"  {m['claim']['item']['title']} <{m['to']}>: {m['subject']}")
         print(plan.warning(days) or f"New companies last for at least {a.days} days")
+        return 0
+    if a.cmd == "agenda":
+        today = dt.datetime.now(ZoneInfo("America/New_York")).date()
+        ahead = agenda.coming(saved_state(a.state), load(ROOT / "data")[0], today, a.days)
+        print("\n".join(f"{d:%a %b} {d.day}: {what}" for d, what in ahead) or f"Nothing dated in the next {a.days} days")
         return 0
     if a.cmd == "export":
         Path(a.file).parent.mkdir(parents=True, exist_ok=True)

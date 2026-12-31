@@ -95,10 +95,17 @@ def due(s, today):
     return (today - dt.date.fromisoformat(s["sent_on"])).days >= FOLLOW_UP_DAYS and str(today) > (s.get("away_until") or "")
 
 
+def dead_addresses(state):
+    """{address: "dead" or "blocked"} for every first email that came back."""
+    return {v["item"]["to"].lower(): v.get("bounce") or "dead" for v in state.values() if v.get("status") == "bounced" and (v.get("item") or {}).get("to")}
+
+
 def build(plants, payers, state, suppressed, today, lane_items=()):
     block = Blocklist(suppressed, state)
     acted = {k: v for k, v in state.items() if v.get("status", "ready") != "ready"}
-    contacted = {pid for v in acted.values() if v.get("item", {}).get("kind") in FIRST_CONTACT for pid in v["item"].get("plants", [])}
+    dead = dead_addresses(acted)
+    # An email that never arrived isn't a first contact. The plant is written to again once there is another way in.
+    contacted = {pid for v in acted.values() if v["status"] != "bounced" and v.get("item", {}).get("kind") in FIRST_CONTACT for pid in v["item"].get("plants", [])}
     items, held = [], []
     held += [{"id": "suppressed", "title": b, "reason": "line in suppressed.txt not understood"} for b in block.bad]
 
@@ -155,10 +162,12 @@ def build(plants, payers, state, suppressed, today, lane_items=()):
             held.append({"id": x["id"], "title": name, "reason": "closing seen only in a headline, source page not read yet", "score": x["score"], "source": x["source_url"]})
         elif x.get("checked_at") and (today - (day(x["checked_at"]) or dt.date.min)).days > STALE_DAYS:
             held.append({"id": x["id"], "title": name, "reason": f"source last read on {x['checked_at']}, so read it again and update checked_at", "score": x["score"], "source": x["source_url"]})
-        elif email:
+        elif email and email.lower() not in dead:
             by_email[email.lower()].append(x)
         elif x.get("form_url"):
             by_form[x["form_url"]].append(x)
+        elif email:
+            held.append({"id": x["id"], "title": name, "reason": f"{email} " + ("refused our email, so find its web form" if dead[email.lower()] == "blocked" else "doesn't exist any more, so find another address or a web form"), "score": x["score"], "source": x["source_url"]})
         else:
             held.append({"id": x["id"], "title": name, "reason": "can only be phoned, so it is parked" if x["phone"] else "no published business contact yet", "score": x["score"], "source": x["source_url"]})
 
@@ -168,7 +177,7 @@ def build(plants, payers, state, suppressed, today, lane_items=()):
             best = group[0]
             where = "; ".join(f"{x['city']}, {x['state']}" for x in group)
             why = best["why"] + [f"Buyers that fit: {', '.join(best['buyers'][:4])}"]
-            to = usable_email(best)
+            to = usable_email(best) if kind == "plant_email" else ""
             item_id = "plant-" + slug(to) if to else "form-" + best["id"]
             subject, body = drafts.plant_intro(group, today)
             if best.get("form_note") and not to:
