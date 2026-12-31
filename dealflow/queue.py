@@ -212,15 +212,18 @@ def build(plants, payers, state, suppressed, today, lane_items=()):
             seller = s.get("reply_to") or item["to"]
             if seller:  # a seller reached only by web form is asked by hand, as the introduction itself reminds
                 asked = [v for k, v in acted.items() if k.startswith("names-") and v.get("item", {}).get("parent") == key and v["status"] not in ("bounced", "skipped")]
-                approved = {b for v in asked if v["status"] == "agreed" for b in v["item"].get("buyers", [])}
+                choice = {b: say for v in asked for b, say in (v.get("buyer_choices") or {}).items()}
+                approved = {b for v in asked if v["status"] == "agreed" for b in v["item"].get("buyers", []) if choice.get(b, "yes") == "yes"}
                 started = {p["id"] for p in open_to if intro(p) in acted or f"register-{p['id']}-{key}" in acted}
                 new = [p for p in open_to if p["id"] not in started and not any(p["id"] in v["item"].get("buyers", []) for v in asked)]
                 if new:
                     subject, body = drafts.name_buyers(group, new)
                     tries = sum(k.startswith("names-") and k.endswith("-" + key) for k in acted) + 1
                     add("plant_email", f"names-{tries}-{key}", f"Name the buyers to {item['title']}", seller, "", 299, ["Seller agreed", "They were promised the buyers' names before anything is shared", "Introductions unlock once they say yes"],
-                        subject, body, item["source"], buyers=[p["id"] for p in new], **common, **place)
-                open_to = [p for p in open_to if p["id"] in approved | started]
+                        subject, body, item["source"], buyers=[p["id"] for p in new], buyer_names={p["id"]: p["name"] for p in new}, **common, **place)
+                held += [{"id": intro(p), "title": f"Introduce {item['title']} to {p['name']}", "reason": "their answer about this buyer isn't clear. Read it, then set the buyer to yes or no"}
+                         for p in open_to if choice.get(p["id"]) == "unclear" and p["id"] not in started]
+                open_to = [p for p in open_to if p["id"] in approved | started and (choice.get(p["id"], "yes") == "yes" or intro(p) in acted)]
             for p in open_to:
                 email = usable_email(p)
                 guess, worth = value.note(p, s.get("equipment") or "")

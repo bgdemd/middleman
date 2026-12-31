@@ -138,9 +138,11 @@ def changes(threads, state, today):
             row = reply_row(people[-1].get("sender", ""), body, item, today)
             if not s.get("replied_on"):  # the first answer, for the buyers' answer times
                 done["replied_on"] = (people[0].get("date") or "")[:10] if day((people[0].get("date") or "")[:10]) else str(today)
+            if row.get("buyer_choices"):  # what they said earlier about the other buyers still holds
+                row["buyer_choices"] = {**(s.get("buyer_choices") or {}), **row["buyer_choices"]}
             if s["status"] in ("agreed", "won"):
                 # Already agreed: keep that, show what they wrote, and fill in only what is still missing.
-                row = {"said": row["said"], **{f: row[f] for f in ("equipment", "contact") if row.get(f) and not s.get(f)}, **{f: row[f] for f in ("outcome", "outcome_words") if row.get(f)}}
+                row = {"said": row["said"], **{f: row[f] for f in ("equipment", "contact") if row.get(f) and not s.get(f)}, **{f: row[f] for f in ("outcome", "outcome_words", "buyer_choices") if row.get(f)}}
                 look.append(f"{key}: wrote again after agreeing. Read it")
             elif not row["answer"]:
                 look.append(f"{key}: no prepared answer. {row['note'] or 'Write one in the same style'}")

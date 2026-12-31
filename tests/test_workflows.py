@@ -264,7 +264,7 @@ def test_seller_approves_buyers_by_name(leads):
     assert not outbox([ask], state, me, on, [], dt.date(2026, 12, 29))[0]
     assert draft_answer("Yes, go ahead.", ask)["topics"] == ["approved"]
     d = draft_answer("Yes, but leave out King Surplus.", ask)
-    assert not d["answer"] and "ruling out" in d["note"]
+    assert d["buyer_choices"] == {"king-surplus": "no"} and not d["answer"] and "every buyer" in d["note"]
     for status, count in (("sent", 0), ("opted_out", 0), ("agreed", 1)):
         s = {**state, ask["id"]: {"status": status, "sent_on": str(TODAY), "item": ask}}
         live = build(*leads, s, [], TODAY)[0]
@@ -284,3 +284,39 @@ def test_every_buyer_is_offered_or_has_a_reason(leads):
     for plant in leads[0]:
         offered = {b["id"] for b in buyers_for(plant, leads[1])}
         assert all((b["id"] in offered) == (why_not(plant, b) == "") for b in leads[1])
+
+
+@pytest.mark.parametrize("text,king,indi", [
+    ("Fine, but not King Surplus.", "no", None),
+    ("Yes to all except King Surplus and IndiQuip.", "no", "no"),
+    ("OK. We're already talking to King, so leave them out.", "no", None),
+    ("King Surplus is fine. We already work with IndiQuip.", "yes", "no"),
+    ("Only IndiQuip please.", "no", "yes"),
+    ("What do you know about King Surplus?", "unclear", None),
+    ("Yes, but not the second one.", "unclear", "unclear"),
+    ("Yes, go ahead with them.", None, None),
+    ("IndiQuip isn't someone we want to deal with.", None, "no"),
+])
+def test_seller_can_leave_a_buyer_out(text, king, indi):
+    from dealflow.answers import buyer_choices
+    got = buyer_choices(text, {"king-surplus": "King Surplus", "indiquip": "IndiQuip"})
+    assert (got.get("king-surplus"), got.get("indiquip")) == (king, indi)
+
+
+def test_left_out_buyer_is_never_introduced(leads):
+    from dealflow import inbox
+    from test_dealflow import JL, act
+    state = {**act(leads, JL, "agreed"), **act(leads, "terms-king", "agreed"), **act(leads, "terms-liberty", "agreed")}
+    ask = next(i for i in build(*leads, state, [], TODAY)[0] if i["id"].startswith("names-"))
+    assert len(ask["buyers"]) == 2
+    row = {"status": "sent", "sent_on": str(TODAY), "thread": "t", "item": ask}
+    said = lambda n, text: [{"id": "t", "messages": [{"id": n, "labelIds": ["INBOX"], "sender": ask["to"], "subject": "Re: x", "plaintextBody": text, "date": "2026-12-28T10:00:00Z"}]}]
+    first = inbox.changes(said("m1", "Fine, but not King Surplus."), {**state, ask["id"]: row}, TODAY)[0][ask["id"]]
+    assert "leave out King Surplus" in first["answer"]
+    offered = lambda r: {i["payer"] for i in build(*leads, {**state, ask["id"]: r}, [], TODAY)[0] if i["kind"].startswith("introduction")}
+    row = {**row, **first, "status": "agreed"}
+    assert offered(row) == {"liberty-machinery"}
+    row = {**row, **inbox.changes(said("m2", "How big is Liberty Machinery?"), {**state, ask["id"]: row}, TODAY)[0][ask["id"]]}
+    assert row["buyer_choices"] == {"king-surplus": "no", "liberty-machinery": "unclear"} and offered(row) == set()
+    held = build(*leads, {**state, ask["id"]: row}, [], TODAY)[1]
+    assert any("isn't clear" in h["reason"] for h in held)

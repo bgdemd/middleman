@@ -189,6 +189,46 @@ WAIT = re.compile(r"not (?:yet|ready|now|right now|at this (?:time|point)|decide
                   r"still (?:deciding|running|operating|working)|will (?:know|decide|have)|later", re.I)
 
 
+LEAVE_OUT = r"\b(?:not|except(?: for)?|leave out|leaving out|without|skip|drop|avoid|other than|apart from|no to|remove|exclude|instead of|already (?:\w+ ){0,3}(?:to|with|know|knows|using|have|contacted))\b|n't\b"
+FINE = re.compile(r"\b(?:yes|ok(?:ay)?|sure|fine|good|happy|great|go ahead|please|works|approved?)\b", re.I)
+
+
+def called(name):
+    """A pattern for the ways a person writes a buyer's name: in full, its first two words, its initials, or a long first word."""
+    plain = re.sub(r"\(.*?\)", "", name).strip()
+    words = re.findall(r"[A-Za-z0-9&]+", plain)
+    ways = [plain, " ".join(words[:2]), *re.findall(r"\(([A-Z]{2,6})\)", name)]
+    if words and (len(words[0]) > 4 or words[0].isupper()) or len(words) > 1 and len(words[0]) > 3:
+        ways.append(words[0])
+    return r"\b(?:" + "|".join(re.escape(w) for w in sorted({w for w in ways if w}, key=len, reverse=True)) + r")\b"
+
+
+def buyer_choices(text, named):
+    """{buyer id: "yes" | "no" | "unclear"} for the buyers a seller mentions when asked to approve them by name.
+
+    Anything short of a plain yes is held. A doubt about someone we can't identify holds every buyer.
+    """
+    out = {}
+    for clause in re.split(r"[.;:\n]+|,\s*|\bbut\b|\bhowever\b", text, flags=re.I):
+        for buyer, name in named.items():
+            hit = re.search(called(name), clause, re.I)
+            if not hit:
+                continue
+            before, after = clause[:hit.start()], clause[hit.end():]
+            if re.search(rf"(?:{LEAVE_OUT})[^?]{{0,25}}$", before, re.I) or re.match(rf"[^?]{{0,20}}(?:{LEAVE_OUT}|\b(?:out|no)\b)", after, re.I):
+                say = "no"
+            elif re.search(r"\b(?:only|just)\b", clause, re.I):
+                say = "yes"
+                out.update({b: "no" for b in named if b not in out and b != buyer})
+            else:
+                say = "yes" if FINE.search(clause) and not re.search(LEAVE_OUT, clause, re.I) else "unclear"
+            if not (out.get(buyer) == "unclear" and say == "yes"):
+                out[buyer] = say
+    if not out and re.search(LEAVE_OUT + r"|\b(?:one of them|the (?:first|second|third|last|other) one|only|just)\b", text, re.I):
+        return dict.fromkeys(named, "unclear")
+    return out
+
+
 def draft_answer(body, item, sender="", today=None):
     """Return {"said", "topics", "answer", "note"}. An empty answer means the person writes it."""
     said = own_words(body)
@@ -243,11 +283,25 @@ def draft_answer(body, item, sender="", today=None):
         out["later_until"] = str(when)
         parts.append(f"That's fine, there is no rush on my side. I'll check back with you around {when:%B} {when.day}. If anything changes before then, just reply here.")
     if (item.get("id") or "").startswith("names-") and not closed:  # they were asked to approve buyers by name
-        if re.search(r"\bnot\b|n't\b|\b(?:except|leave|but|already|only|without|instead)\b", text, re.I):
-            out["note"] = "Read this one: they may be ruling out a buyer. Skip that introduction, and press Seller said yes for the rest."
+        named = item.get("buyer_names") or {}
+        choices = buyer_choices(text, named)
+        gone = [named[b] for b, say in choices.items() if say == "no"]
+        doubt = [named[b] for b, say in choices.items() if say == "unclear"]
+        if choices:
+            out["buyer_choices"] = choices
+        if doubt:
+            out["note"] = f"Read this one: it isn't clear whether they accept {', '.join(doubt)}. " + (f"They ruled out {', '.join(gone)}. " if gone else "") + "Those introductions are held even if you press Seller said yes."
+        elif gone and len(gone) == len(named):
+            out["note"] = "They ruled out every buyer named, so nothing will be introduced."
+        elif gone and not when and not parts and FINE.search(text):
+            out["topics"].append("approved")
+            out["note"] = f"They agree, but not to {', '.join(gone)}, which won't be introduced. Press Seller said yes for the rest."
+            parts.append(f"Thank you. I'll leave out {' and '.join(gone)}, and pass on your equipment list and contact details to the rest. You'll hear from them directly.")
+        elif gone:
+            out["note"] = f"They ruled out {', '.join(gone)}, which won't be introduced. Check whether they agree to the rest."
         elif not when and not parts and re.search(r"\b(?:yes|ok(?:ay)?|sure|fine|go ahead|sounds good|happy with|approved?|please do)\b", text, re.I):
             out["topics"].append("approved")
-            out["note"] = "They seem to agree to the buyers. If they left one out, skip that introduction. Then press Seller said yes."
+            out["note"] = "They seem to agree to the buyers. Check, then press Seller said yes."
             parts.append("Thank you. I'll pass on your equipment list and contact details now, and you'll hear from them directly.")
     elif seller and not when and not closed and (parts or YES.search(text)):
         if YES.search(text):
