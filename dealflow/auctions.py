@@ -13,6 +13,9 @@ def hits(company, city, text):
     words = [w for w in re.findall(r"[A-Za-z0-9&'.-]+", company.split("(")[0]) if len(w) > 2 and not SKIP.match(w)]
     if not words:
         words = company.split()[:1]
+    # A dealer's list often leaves the city out: "Gunlocke is closing one of its facilities" on a page of liquidations.
+    name = r"\W+".join(map(re.escape, words[:2]))
+    named = re.compile(rf"\b{name}\b[^.\n]{{0,80}}\b(?:clos(?:es|ed|ing|ure)|ceas\w+|liquidat\w+|shut\w*)", re.I)
     out = []
     for block in re.split(r"\n(?=Title: )", text):
         title = re.search(r"^Title: (.*)$", block, re.M)
@@ -20,7 +23,8 @@ def hits(company, city, text):
         if not title or not url:
             continue
         head = title[1] + " " + url[1]
-        if SALE.search(head) and words[0].lower() in block.lower() and city.split(" and ")[0].lower() in block.lower():
+        here = words[0].lower() in block.lower() and city.split(" and ")[0].lower() in block.lower()
+        if SALE.search(head) and (here or named.search(block)):
             out.append((title[1].strip(), url[1].strip()))
     return out
 

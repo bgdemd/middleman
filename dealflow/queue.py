@@ -295,7 +295,8 @@ def build(plants, payers, state, suppressed, today, lane_items=()):
         if x.get("seen_on") and (today - dt.date.fromisoformat(x["seen_on"])).days > LISTING_DAYS:
             held.append({"id": x["id"], "title": x["title"], "reason": f"listing last seen on {x['seen_on']}, so open it again first: it may be sold", "source": x["source"]})
             continue
-        if x["to"] and x["to"].lower() in known:
+        goes_on = state.get(x.get("after") or "", {}).get("status") == "agreed"  # leads for a partner who said yes; the person sends them
+        if x["to"] and x["to"].lower() in known and not goes_on:
             held.append({"id": x["id"], "title": x["title"], "reason": "another message already goes to this inbox"})
             continue
         known.add(x["to"].lower())

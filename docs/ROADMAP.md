@@ -65,6 +65,10 @@ Top unfinished item first. One finished item per hourly run.
 - [x] Help-desk acknowledgements no longer count as answers, and more questions have prepared answers (who are you, is this a scam, can you visit, passed it on, we don't pay fees)
 - [x] Finder desk writes the invoice once the fee is entered, and opens it as a Gmail draft
 
+- [x] New kind of deal: closing hospitals and surgery centers. One buyer publishes 10% of what it pays, with no cap, and contacts the center itself
+- [x] Specialist buyers for textile, woodworking and powder metal plants
+- [x] Sellers choose which buyers they meet, shown on Finder desk
+
 ## For the daily lead run
 
 - [ ] Leads: Amy's Kitchen (Santa Rosa), Foster Farms (Fresno), Leprino (Lemoore), Danone (Chatsworth), Sealy (Trinity), Mars Petcare (Henderson), IAC (Cottondale), Insteel (Upper Sandusky), Stanley Black & Decker (Hampstead), Servatron (Spokane Valley), Rugged Liner (Owosso), Mullican (Ronceverte): find a published email or form
