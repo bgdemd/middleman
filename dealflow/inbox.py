@@ -135,11 +135,15 @@ def changes(threads, state, today):
             if (who := address(people[-1].get("sender"))) != item.get("to", "").lower() and who.split("@")[-1] != item.get("to", "").lower().split("@")[-1]:
                 look.append(f"{key}: the answer came from another company's address, {who}")
             out[key] = {**row, **done, **({"thread": thread} if not s.get("thread") else {})}
-        elif "bounced" in names and s["status"] in ("sent", "check", "sending"):
+            continue
+        # Finder desk's own Gmail check marks a row "replied" for any mail at all. Without their words saved, that isn't settled yet.
+        waiting = s["status"] in ("sent", "check", "sending") or (s["status"] == "replied" and not s.get("said") and not s.get("answered_on"))
+        back_to_sent = {"status": "sent", "thread": s.get("thread") or thread} if waiting and s["status"] != "sent" else {}
+        if "bounced" in names and waiting:
             out[key] = {"status": "bounced", **done}
         elif "away" in names:
             back = back_on(kinds[names.index("away")][1].get("plaintextBody", ""), today)
-            out[key] = {**seen, **({"away_until": str(back)} if back else {}), **({"status": "sent", "thread": thread} if s["status"] in ("check", "sending") else {})}
+            out[key] = {**seen, **({"away_until": str(back)} if back else {}), **back_to_sent}
         elif "auto" in names:  # a help desk's acknowledgement: remember it was read, change nothing else
-            out[key] = {**seen, **({"status": "sent", "thread": thread} if s["status"] in ("check", "sending") else {})}
+            out[key] = {**seen, **back_to_sent}
     return out, look

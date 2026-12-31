@@ -20,6 +20,12 @@ from .replies import back_on, report, results, sort_reply
 ROOT = Path(__file__).resolve().parent.parent
 
 
+def saved_state(path):
+    if not Path(path).exists():
+        sys.exit(f"{path} is missing. Export the page's state and run import-state first.")
+    return json.loads(Path(path).read_text())
+
+
 def run(a):
     plants, payers, problems = load(a.data)
     lane_items, lane_problems = load_lanes(Path(a.data) / "lanes")
@@ -103,7 +109,7 @@ def send_list(a):
     if board["built_on"] != str(a.today):
         sys.exit("The queue wasn't built today. Run import-state and run first.")
     sup = ROOT / "data" / "suppressed.txt"
-    messages, reason = outbox(items, json.loads(Path(a.state).read_text()), doc("me"), doc("auto"), sup.read_text().splitlines() if sup.exists() else [], a.today,
+    messages, reason = outbox(items, saved_state(a.state), doc("me"), doc("auto"), sup.read_text().splitlines() if sup.exists() else [], a.today,
                               None if a.whole_day else dt.datetime.now(ZoneInfo("America/New_York")))
     box = out / "outbox"
     box.mkdir(parents=True, exist_ok=True)
@@ -492,18 +498,18 @@ def main():
             sys.exit(f"NOT READ: {e}")
         return 0
     if a.cmd == "nudge":
-        due = answers.nudges(json.loads(Path(a.state).read_text()), dt.datetime.now(ZoneInfo("America/New_York")).date())
+        due = answers.nudges(saved_state(a.state), dt.datetime.now(ZoneInfo("America/New_York")).date())
         print(json.dumps([{"op": "merge", "path": f"state/{k}", "data": v} for k, v in due.items()]))
         return 0
     if a.cmd == "report":
-        print(report(json.loads(Path(a.state).read_text()), dt.datetime.now(ZoneInfo("America/New_York")).date()))
+        print(report(saved_state(a.state), dt.datetime.now(ZoneInfo("America/New_York")).date()))
         return 0
     if a.cmd == "draft-answer":
         m = json.load(sys.stdin)
         print(json.dumps(inbox.reply_row(m.get("sender", ""), m["body"], m["item"], dt.datetime.now(ZoneInfo("America/New_York")).date())))
         return 0
     if a.cmd == "inbox":
-        state = json.loads(Path(a.state).read_text())
+        state = saved_state(a.state)
         if a.none:
             inbox.mark(Path(a.state), dt.datetime.now())
             return 0
