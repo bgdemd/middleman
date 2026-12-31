@@ -236,7 +236,7 @@ def find_leads(a):
             more, bad = statepages.find(a.today, companies, seen, plants)
             new, failed = new + more, failed + bad
             seen |= {url: {"title": title[:130], "found": str(a.today)} for title, url in new}
-        todo = [(u, r) for u, r in seen.items() if not r.get("done") and not leads.is_known(r["title"], companies)]
+        todo = [(u, r) for u, r in seen.items() if not r.get("done") and (r["title"].startswith(statepages.AGAIN) or not leads.is_known(r["title"], companies))]
         for url, r in todo:
             print(f"{r['found']}  {r['title']}\n     {url}")
         print(f"{len(todo)} links to read")
@@ -481,9 +481,10 @@ def main():
     if a.cmd == "known":
         plants, payers, _ = load(ROOT / "data")
         have = {p["company"] for p in plants} | {p["name"] for p in payers} | {c for i in load_lanes(ROOT / "data" / "lanes")[0] for c in i["companies"]}
+        towns = lambda c: c + (f" (on file: {t}; another town is a new plant)" if (t := "; ".join(f"{p['city']}, {p['state']}" for p in plants if p["company"] == c)) else "")
         for n in a.names:
-            near = names.maybe(n, have)
-            print(f"{n}: {'; '.join(names.known(n, have)) or ('check, it may be ' + '; '.join(near) if near else 'new')}")
+            near = [towns(c) for c in names.maybe(n, have)]
+            print(f"{n}: {'; '.join(towns(c) for c in names.known(n, have)) or ('check, it may be ' + '; '.join(near) if near else 'new')}")
         for c in a.city:
             print(f"{c}: {'; '.join(p['company'] for p in plants if p['city'].lower() == c.lower()) or 'no plant here yet'}")
         return 0
