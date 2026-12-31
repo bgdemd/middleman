@@ -169,6 +169,12 @@ function dealFacts(i,s){const d=el('details'),e=el('textarea'),p=el('input'),k=i
   const l=(t,x)=>{const w=el('label',t);w.append(x);return w},a=el('div',null,'acts');
   a.append(btn('Save details',async()=>{await put(i,{...v},s.status);delete words[k];draw()}));
   d.append(el('summary',s.equipment&&s.contact?'Equipment and contact (filled in)':'Equipment and contact (needed for the introduction)'),l('Equipment for sale',e),l('Who decides: name and email',p),a);return d}
+// Which of the named buyers the seller accepts. An unclear one is never introduced until the person says yes or no.
+function buyerChoices(i,s){const w=el('div'),c=s.buyer_choices||{},set=(b,v)=>async()=>{const now=await db.doc('state/'+i.id).get();await put(i,{buyer_choices:{...(now.data()?.buyer_choices||{}),[b]:v}},s.status);draw()};
+  for(const [b,name] of Object.entries(i.buyer_names||{})){const done=state[`lead-${b}-${i.parent}`]||state[`register-${b}-${i.parent}`],v=c[b],r=el('div',null,'acts');
+    r.append(el('span',`${name}: `+(done?'already contacted':v==='no'?'left out, the seller said no':v==='unclear'?'not clear. Does the seller accept this buyer?':v==='yes'||s.status==='agreed'?'accepted':'not mentioned, so "Seller said yes" accepts it')));
+    if(!done&&v==='unclear')r.append(btn('Yes, '+name,set(b,'yes')),btn('No, leave out '+name,set(b,'no')));else if(!done&&v!=='no')r.append(btn('Leave out '+name,set(b,'no')));w.append(r)}
+  return w}
 // The fee once a buyer reports a sale. The daily run works out the due date from these and prepares a reminder if it is late.
 function feeFacts(i,s){const d=el('details'),f=el('input'),t=el('input'),k=i.id+'/fee',v=words[k]||={fee:String(s.fee||''),sold_on:s.sold_on||''},l=(n,x)=>{const w=el('label',n);w.append(x);return w},a=el('div',null,'acts');
   d.open=!!folds[k];d.ontoggle=()=>folds[k]=d.open;f.inputMode='decimal';t.type='date';f.value=v.fee;t.value=v.sold_on;f.oninput=()=>v.fee=f.value;t.oninput=()=>v.sold_on=t.value;
@@ -188,7 +194,8 @@ function movingCard(i){const c=el('article',null,'item'),s=state[i.id],a=el('div
   if(s.status==='replied'){if(s.said)c.append(el('p','They wrote:','soft'),el('blockquote',s.said));if(s.note)c.append(el('p',s.note,'msg'));if(s.terms)c.append(el('p','Terms they state: '+s.terms,'pay'));
     if(s.answer){const t=el('textarea');t.value=words[i.id]??fill(s.answer);t.disabled=busy;t.setAttribute('aria-label','Answer to '+i.title);t.oninput=()=>words[i.id]=t.value;c.append(el('p','Goes to '+(s.reply_to||i.to)+' in the same Gmail conversation.','soft'),t);a.append(btn('Send answer',()=>sendAnswer(i,t.value),'main'))}}
   if(s.status==='agreed'&&s.said)c.append(el('p','They last wrote:','soft'),el('blockquote',s.said));
-  if(i.kind.startsWith('plant')&&['replied','agreed'].includes(s.status))c.append(dealFacts(i,s));
+  if(i.kind.startsWith('plant')&&!i.buyer_names&&['replied','agreed'].includes(s.status))c.append(dealFacts(i,s));
+  if(i.buyer_names&&['replied','agreed'].includes(s.status))c.append(buyerChoices(i,s));
   if(i.id.startsWith('lead-')&&s.status==='agreed')c.append(feeFacts(i,s));
   if(/^[0-9a-f]{8,}$/i.test(s.thread||'')){const g=el('a','Open in Gmail','btn');g.href='https://mail.google.com/mail/#all/'+s.thread;g.target='_blank';g.rel='noopener';a.append(g)}
   if(['sending','check','opened'].includes(s.status)){a.append(btn('It was sent',move(i,'sent')));
