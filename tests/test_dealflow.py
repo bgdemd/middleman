@@ -136,6 +136,13 @@ def approve(items, state):
     return state
 
 
+def test_no_follow_up_once_the_plant_is_ruled_out(leads):
+    """Its machines went to auction after our first email, so there is nothing left to ask about."""
+    state, day = act(leads, JL, "sent"), dt.date(2026, 12, 29)
+    plants = [dict(p, hold="sold at auction") if p["company"].startswith("J.L.") else p for p in leads[0]]
+    assert "followup-" + JL not in ids(build(plants, *leads[1:], state, [], day)[0])
+
+
 def intros(leads, state):
     approve(build(*leads, state, [], TODAY)[0], state)
     return [i for i in build(*leads, state, [], TODAY)[0] if i["kind"].startswith("introduction")]

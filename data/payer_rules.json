@@ -33,9 +33,6 @@
     "exclusive": true,
     "auction": true
   },
-  "manufacturing-solutions": {
-    "unconfirmed": true
-  },
   "kd-auctions": {
     "auction": true
   },

@@ -50,6 +50,6 @@ def check(plants, search=reader.search):
 
 
 def unchecked(items, log, today, days=14):
-    """First emails to plants whose machinery nobody has checked for an auction lately. They wait: Trystar's was sold weeks before its closing date."""
+    """First emails and follow-ups to plants whose machinery nobody has checked for an auction lately. They wait: Trystar's was sold weeks before its closing date."""
     oldest = str(today - dt.timedelta(days=days))
-    return {i["id"] for i in items if i["kind"] == "plant_email" and any(log.get(p, "") < oldest for p in i["plants"])}
+    return {i["id"] for i in items if i["kind"] in ("plant_email", "follow_up") and any(log.get(p, "") < oldest for p in i["plants"])}
