@@ -3,6 +3,7 @@ import datetime as dt
 import contextlib
 import io
 import json
+import re
 import sys
 from email.utils import parseaddr
 from pathlib import Path
@@ -86,6 +87,16 @@ def import_state(a):
     return 0
 
 
+def worth_writing(old, new):
+    """Has anything changed besides the "Fits N of M plants" count (and the points it gives) that moves with every added plant?"""
+    count = re.compile(r"^Fits \d+ of \d+ plants$")
+    same = lambda d: {**d, "why": [w for w in d.get("why", []) if not count.match(str(w))]}
+    a, b = same(old), same(new)
+    if new.get("kind") == "buyer_terms" and abs((old.get("score") or 0) - (new.get("score") or 0)) <= 5:
+        a.pop("score", None), b.pop("score", None)
+    return a != b
+
+
 def sync(a):
     """Compare the page's exported queue with out/docs and print the exact database writes needed."""
     live = {} if a.empty else exported(a.export)
@@ -94,7 +105,7 @@ def sync(a):
     docs = (Path(a.out) / "docs").resolve()
     want = {f.stem: json.loads(f.read_text()) for f in docs.glob("*.json")}
     files = [{"op": "set", "path": f"queue/{k}", "file_path": str(docs / f"{k}.json"), **({"ifVersion": live[k][0]} if k in live else {})}
-             for k in sorted(want) if k not in live or live[k][1] != want[k]]
+             for k in sorted(want) if k not in live or worth_writing(live[k][1], want[k])]
     deletes = [{"op": "delete", "path": f"queue/{k}", "ifVersion": live[k][0]} for k in sorted(live) if k not in want]
     print(json.dumps({"files": files, "deletes": deletes}))
     return 0
