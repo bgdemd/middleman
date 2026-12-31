@@ -747,3 +747,33 @@ def test_a_seller_who_agreed_is_reminded_to_approve_the_buyers(leads):
     state[naming["id"]]["status"] = "agreed"
     del state[key]
     assert key not in on(3)
+
+
+def test_dealers_the_seller_already_knows_are_left_out(leads):
+    from dealflow.seller import talking_to
+    firms = [{"id": n.split()[0].lower().strip(","), "name": n} for n in ("King Surplus", "EquipNet, Inc.", "First Place Machinery", "Machine Factory Outlet Inc. (MFO)", "Liberty Machinery", "World Equipment Source")]
+    talks = lambda t: set(talking_to({"said": t}, firms))
+    assert talks("Yes. We already spoke with King Surplus and EquipNet.") == {"king", "equipnet"}
+    assert talks("Dealers so far: MFO, first place machinery") == {"machine", "first"}
+    assert not talks("First, the world is changing. The machine list is attached. We value liberty.")
+    assert not talks("We haven't talked to King Surplus. I'd like to meet EquipNet. Do you know Liberty Machinery?")
+    king = next(p for p in leads[1] if p["name"].startswith("King"))
+    state = {**act(leads, JL, "agreed"), "terms-" + king["id"]: {"status": "agreed", "item": {"kind": "buyer_terms", "to": king["email"], "companies": [king["name"]], "title": king["name"]}}}
+    named = lambda: [b for i in build(*leads, state, [], TODAY)[0] if i["id"].startswith("names-") for b in i["buyers"]]
+    assert king["id"] in named()
+    state[JL]["said"] = "We already talk to King Surplus."
+    held = build(*leads, state, [], TODAY)[1]
+    assert king["id"] not in named() and any("already talks to them" in h["reason"] and "King Surplus" in h["reason"] for h in held)
+    state[JL]["allow"] = king["id"]
+    assert king["id"] in named()
+
+
+def test_leases_and_photos_reach_the_buyer():
+    from dealflow.drafts import buyer_lead
+    from dealflow.seller import claims, photos
+    s = {"said": "It all runs.", "log": [{"on": "2026-12-28", "said": "The Haas is leased from DLL. The building is leased too. Is a loan a problem?\nPhotos: https://www.dropbox.com/s/abc/x?dl=0. Also https://evil.example/x"}, {"on": "2026-12-29", "said": "It all runs."}]}
+    assert claims(s) == ["The Haas is leased from DLL."] and photos(s) == ["https://www.dropbox.com/s/abc/x?dl=0"]
+    plant = {"company": "Acme", "city": "Troy", "state": "OH", "product": "parts", "source_url": "https://x.example"}
+    body = buyer_lead({}, [plant], "a@acme.example", "- Haas", "Jo", None, claims(s), photos(s))[1]
+    assert "in the seller's words: The Haas is leased from DLL." in body and "Photos from the seller: https://www.dropbox.com" in body
+    assert "Leases" not in buyer_lead({}, [plant], "a@acme.example")[1]

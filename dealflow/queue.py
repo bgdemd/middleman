@@ -9,7 +9,7 @@ import re
 from collections import defaultdict
 from urllib.parse import urlparse
 
-from . import drafts, fees, money, value, wanted, wants
+from . import drafts, fees, money, seller as sellers, value, wanted, wants
 from .answers import missing
 from .data import EMAIL, day, slug, usable_email
 from .match import buyers_for, fits, score, usable
@@ -247,6 +247,9 @@ def build(plants, payers, state, suppressed, today, lane_items=()):
             takers = [p for p in agreed if any(p in buyers_for(x, payers) for x in group)]
             intro = lambda p: f"lead-{p['id']}-{key}"
             gone = [p for p in payers if intro(p) in acted and acted[intro(p)]["status"] != "skipped"]
+            already = {k: v for k, v in sellers.talking_to(s, takers).items() if s.get("allow") != k and intro(on_file[k]) not in acted}
+            held += [{"id": intro(p), "title": f"Introduce {item['title']} to {p['name']}", "reason": f"the seller already talks to them, so they'd owe no fee. It wrote: \"{already[p['id']]}\""} for p in takers if p["id"] in already]
+            takers = [p for p in takers if p["id"] not in already]
             open_to = [p for p in takers if not p["rules"].get("exclusive")]
             if any(p["rules"].get("exclusive") for p in gone):
                 continue
@@ -280,6 +283,10 @@ def build(plants, payers, state, suppressed, today, lane_items=()):
                 if s.get("signed") and s["signed"].split(",")[0] not in (s.get("contact") or ""):
                     warn = [*warn, f"Their reply was signed by {s['signed']}. Add the name if this is the person who decides"]
                 tags = set().union(*(x["machinery"] for x in group))
+                if owed := sellers.claims(s):
+                    warn = ["The message passes on what the seller said about leases or loans. Check that it is right", *warn]
+                if folder := sellers.photos(s):
+                    warn = ["The message includes the seller's photo link. Open it first to check that it shows only the machines", *warn]
                 if asked := wanted.matches(s.get("equipment"), p.get("wanted") or []):
                     rank = min(rank + 30, 299)
                     warn = [*(f"They publicly ask for \"{ad}\", and the seller lists \"{have}\"" for have, ad in asked[:3]), *warn]
@@ -300,7 +307,7 @@ def build(plants, payers, state, suppressed, today, lane_items=()):
                         ["Seller agreed", "This buyer wants leads registered without the company name first. Check that the list doesn't name the company", *warn], subject, body,
                         p["contact_url"] or p["source_url"], payer=p["id"], machinery=sorted(tags), **common)
                     continue
-                subject, body = drafts.buyer_lead(p, share, item["to"] or item["source"], s.get("equipment") or "", s.get("contact") or "", day(s.get("out_by")))
+                subject, body = drafts.buyer_lead(p, share, item["to"] or item["source"], s.get("equipment") or "", s.get("contact") or "", day(s.get("out_by")), owed, folder)
                 add("introduction" if email else "introduction_form", intro(p), f"Introduce {item['title']} to {p['name']}", email, p["phone"], rank,
                     ["Seller agreed", f"{p['name']} confirmed terms", "The seller said yes to this buyer by name" if seller else "Check that the seller agreed to this buyer by name", *warn], subject, body, p["contact_url"] or p["source_url"], payer=p["id"], machinery=sorted(tags), **common)
 
