@@ -3,12 +3,13 @@ import datetime as dt
 import contextlib
 import io
 import json
+import re
 import sys
 from email.utils import parseaddr
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from . import answers, attachments, auctions, contacts, fees, inbox, leads, listings, names, notices, paperwork, pdf, reader, spam, terms, warnlists
+from . import answers, attachments, auctions, contacts, fees, inbox, leads, listings, names, notices, paperwork, pdf, reader, spam, statepages, terms, warnlists
 from .data import load
 from .lanes import load_lanes
 from .match import usable
@@ -86,6 +87,16 @@ def import_state(a):
     return 0
 
 
+def worth_writing(old, new):
+    """Has anything changed besides the "Fits N of M plants" count (and the points it gives) that moves with every added plant?"""
+    count = re.compile(r"^Fits \d+ of \d+ plants$")
+    same = lambda d: {**d, "why": [w for w in d.get("why", []) if not count.match(str(w))]}
+    a, b = same(old), same(new)
+    if new.get("kind") == "buyer_terms" and abs((old.get("score") or 0) - (new.get("score") or 0)) <= 25:
+        a.pop("score", None), b.pop("score", None)
+    return a != b
+
+
 def sync(a):
     """Compare the page's exported queue with out/docs and print the exact database writes needed."""
     live = {} if a.empty else exported(a.export)
@@ -94,7 +105,7 @@ def sync(a):
     docs = (Path(a.out) / "docs").resolve()
     want = {f.stem: json.loads(f.read_text()) for f in docs.glob("*.json")}
     files = [{"op": "set", "path": f"queue/{k}", "file_path": str(docs / f"{k}.json"), **({"ifVersion": live[k][0]} if k in live else {})}
-             for k in sorted(want) if k not in live or live[k][1] != want[k]]
+             for k in sorted(want) if k not in live or worth_writing(live[k][1], want[k])]
     deletes = [{"op": "delete", "path": f"queue/{k}", "ifVersion": live[k][0]} for k in sorted(live) if k not in want]
     print(json.dumps({"files": files, "deletes": deletes}))
     return 0
@@ -110,6 +121,11 @@ def send_list(a):
         # A company that answered an hour ago must not get "I wrote last week and heard nothing".
         items = [i for i in items if i["kind"] != "follow_up"]
         print("Follow-ups are left out: replies haven't been read in the last 2 hours. Run inbox first")
+    log = ROOT / "data" / "auction_checks.json"
+    wait = auctions.unchecked(items, json.loads(log.read_text()) if log.exists() else {}, a.today)
+    if wait:
+        items = [i for i in items if i["id"] not in wait]
+        print(f"{len(wait)} factory emails wait for an auction check. Run auctions, and look at what it finds")
     board = json.loads((out / "board.json").read_text())
     if board["built_on"] != str(a.today):
         sys.exit("The queue wasn't built today. Run import-state and run first.")
@@ -213,9 +229,12 @@ def find_leads(a):
         seen[url]["done"] = True
     if not a.done:
         items = load_lanes(ROOT / "data" / "lanes")[0]
-        companies = {p["company"] for p in load(ROOT / "data")[0]} | {c for i in items for c in i["companies"]}
+        plants = load(ROOT / "data")[0]
+        companies = {p["company"] for p in plants} | {c for i in items for c in i["companies"]}
         if not a.list:
             new, failed = leads.find(a.today, companies, seen)
+            more, bad = statepages.find(a.today, companies, seen, plants)
+            new, failed = new + more, failed + bad
             seen |= {url: {"title": title[:130], "found": str(a.today)} for title, url in new}
         todo = [(u, r) for u, r in seen.items() if not r.get("done") and not leads.is_known(r["title"], companies)]
         for url, r in todo:
@@ -386,7 +405,7 @@ def notice_list(a):
 
 
 def companies():
-    """Every company already in the system, in any role."""
+    """Every company already in the system, in any role, held plants included, so nobody looks at one twice."""
     plants, payers, _ = load(ROOT / "data")
     return {p["company"] for p in plants} | {p["name"] for p in payers} | {c for i in load_lanes(ROOT / "data" / "lanes")[0] for c in i["companies"]}
 

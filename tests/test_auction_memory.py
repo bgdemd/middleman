@@ -22,3 +22,12 @@ def test_a_harmless_page_is_remembered_but_not_forever(tmp_path, monkeypatch, ca
     pages.pop()
     assert go(60) == 1  # lists change, so an old page is asked about again
     assert json.loads((tmp_path / "data" / "auction_cleared.json").read_text())["acme"]
+
+
+def test_a_factory_nobody_checked_is_not_emailed():
+    import datetime as dt
+    from dealflow.auctions import unchecked
+    item = lambda i, kind="plant_email", plants=("a",): {"id": i, "kind": kind, "plants": list(plants)}
+    day, log = dt.date(2027, 1, 20), {"a": "2027-01-15", "b": "2027-01-01"}
+    items = [item("fresh"), item("old", plants=("a", "b")), item("never", plants=("c",)), item("buyer", "buyer_terms", ("c",)), item("later", "follow_up", ("c",))]
+    assert unchecked(items, log, day) == {"old", "never"}

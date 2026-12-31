@@ -794,6 +794,7 @@ def test_lead_links_stay_until_done(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(cli, "load", lambda d: ([{"company": "Acme Press Inc"}], []))
     monkeypatch.setattr(cli, "load_lanes", lambda d: ([], []))
     monkeypatch.setattr(cli.leads, "find", lambda *a: ([("Beta plant closing", "https://n.com/1")], []))
+    monkeypatch.setattr(cli.statepages, "find", lambda *a: ([], []))
     ask = lambda **k: cli.find_leads(Namespace(**{"today": TODAY, "list": False, "done": [], **k}))
     assert ask() == 0 and ask(list=True) == 0
     assert capsys.readouterr().out.count("Beta plant closing") == 2
@@ -869,3 +870,10 @@ def test_press_inboxes_are_skipped_unless_the_page_gives_them_for_other_question
     from dealflow.data import usable_email
     assert not usable_email({"email": "communications@timken.com"}) and not usable_email({"email": "media@edgewell.com"})
     assert usable_email({"email": "corporate.communications@edgewell.com"})
+
+
+def test_a_new_plant_does_not_rewrite_every_buyer():
+    from dealflow.__main__ import worth_writing
+    old = {"kind": "buyer_terms", "score": 199, "why": ["Fits 98 of 99 plants", "10%"], "body": "x"}
+    assert not worth_writing(old, {**old, "score": 201, "why": ["Fits 100 of 101 plants", "10%"]})
+    assert worth_writing(old, {**old, "body": "y"}) and worth_writing(old, {**old, "why": ["Fits 98 of 99 plants", "5%"]}) and worth_writing(old, {**old, "score": 249})

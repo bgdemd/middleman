@@ -1,7 +1,17 @@
 {
+ "https://amsterdamtimes.com/rotterdam-municipal-party-urges-industrial-retention-plan-after-mitsubishi-chemical-plant-closure": {
+  "done": true,
+  "found": "2026-12-31",
+  "title": "Rotterdam Municipal Party Urges Industrial Retention Plan After Mitsubishi Chemical Plant Closure - Amsterdam Times"
+ },
  "https://approjects-warn-act-notices.static.hf.space/industry/manufacturing.html": {
+  "done": true,
   "found": "2026-12-30",
   "title": "US Factory & Plant Closings \u2014 manufacturing layoffs from the WARN Act filings, rebuilt daily"
+ },
+ "https://ardo.com/en/stories/ardo-austria-frost-gmbh-intends-close-its-production-and-packing-plant-gross-enzersdorf": {
+  "found": "2026-12-31",
+  "title": "Ardo Austria Frost GmbH intends to close its production and packing plant in Gro\u00df-Enzersdorf in 2027 | Ardo"
  },
  "https://boisegazette.com/article/twin-falls-imaging-center-closes-dec-11-after-four-years/": {
   "done": true,
@@ -18,6 +28,10 @@
   "found": "2026-12-30",
   "title": "Denver"
  },
+ "https://employment.fyi/layoff/company/andrson-regional-manufacturing": {
+  "found": "2026-12-31",
+  "title": "Andrson Regional Manufacturing layoffs: WARN notice"
+ },
  "https://fox4kc.com/news/conagra-to-close-missouri-plant-cut-more-than-400-jobs/": {
   "found": "2026-12-30",
   "title": "Conagra to close Macon MO plant, 442 jobs, Jan 15 2027 (contact form only: conagrabrands.com/contact-us)"
@@ -26,6 +40,11 @@
   "done": true,
   "found": "2026-12-30",
   "title": "https://huggingface.co/datasets/ailayoffs/us-plant-and-store-closings-list"
+ },
+ "https://newsforce247.com/bellevue-plastics-plant-begins-phased-closure-friday-affecting-78-workers/": {
+  "done": true,
+  "found": "2026-12-31",
+  "title": "Bellevue Plastics Plant Begins Phased Closure Friday, Affecting 78 Workers \u2013 NewsForce247"
  },
  "https://particle.news/story/voit-to-close-st-ingbert-plant-and-end-stamping-production-by-mid2027": {
   "done": true,
@@ -37,6 +56,10 @@
   "found": "2026-12-30",
   "title": "https://particle.news/story/voit-to-close-st-ingbert-plant-with-wind-down-set-for-mid-2027"
  },
+ "https://repleader.net/layoffs/company/andrson-regional-manufacturing-inc/": {
+  "found": "2026-12-31",
+  "title": "Andrson Regional Manufacturing, Inc layoff notices | Repleader"
+ },
  "https://rv-times.com/2026/07/01/surgery-center-closes-its-doors-in-medford-after-three-decades/": {
   "done": true,
   "found": "2026-12-30",
@@ -47,10 +70,87 @@
   "found": "2026-12-30",
   "title": "https://southernbusiness.com/second-largest-manufacturer-in-memphis-area-closing/"
  },
+ "https://supplychain911.com/closures/CA#corteva-agriscience-llc-pittsburg-ca": {
+  "found": "2026-12-31",
+  "title": "Corteva Agriscience LLC, Pittsburg, CA: plant closing, 2027-01-08"
+ },
+ "https://supplychain911.com/closures/CA#iss-action-inc-chula-vista-ca": {
+  "done": true,
+  "found": "2026-12-31",
+  "title": "ISS Action, Inc., Chula Vista, CA: plant closing, 49 jobs, 2026-11-30"
+ },
+ "https://supplychain911.com/closures/CA#quince-co-llc-san-francisco-ca": {
+  "done": true,
+  "found": "2026-12-31",
+  "title": "Quince & Co, LLC, San Francisco, CA: plant closing"
+ },
+ "https://supplychain911.com/closures/CA#sol-irvine-ca": {
+  "done": true,
+  "found": "2026-12-31",
+  "title": "SOL, Irvine, CA: plant closing, 69 jobs, 2026-11-17"
+ },
+ "https://supplychain911.com/closures/IA": {
+  "done": true,
+  "found": "2026-12-31",
+  "title": "Iowa plant closures and mass layoffs | SupplyChain911"
+ },
+ "https://supplychain911.com/closures/KY#carrier-corporation-franklin-operation-ky": {
+  "done": true,
+  "found": "2026-12-31",
+  "title": "Carrier Corporation (Franklin Operation), KY: plant closing, 70 jobs, 2026-06-12"
+ },
+ "https://supplychain911.com/closures/KY#levi-strauss-co-ky": {
+  "done": true,
+  "found": "2026-12-31",
+  "title": "Levi Strauss & Co, KY: plant closing, 303 jobs, 2026-06-30"
+ },
+ "https://supplychain911.com/closures/MO#gateway-packaging-company-proampac-kansas-city-mo": {
+  "found": "2026-12-31",
+  "title": "Gateway Packaging Company-ProAmpac, Kansas City, MO: plant closing, 62 jobs, 2026-11-30 (already on file there: ProAmpac)"
+ },
+ "https://supplychain911.com/closures/MO#springfield-mechanical-services-inc-smsi-springfield-mo": {
+  "done": true,
+  "found": "2026-12-31",
+  "title": "Springfield Mechanical Services, Inc. (SMSI), Springfield, MO: plant closing, 53 jobs, 2026-08-31"
+ },
+ "https://supplychain911.com/closures/NY#cps-5-llc-ny": {
+  "found": "2026-12-31",
+  "title": "CPS 5 LLC, NY: plant closing, 80 jobs, 2027-01-18"
+ },
+ "https://supplychain911.com/closures/NY#masonite-corporation-d-b-a-owens-corning-doors-ny": {
+  "found": "2026-12-31",
+  "title": "Masonite Corporation d/b/a Owens Corning Doors, NY: plant closing, 46 jobs, 2026-11-23"
+ },
+ "https://supplychain911.com/closures/NY#mezz57th-llc-ny": {
+  "done": true,
+  "found": "2026-12-31",
+  "title": "Mezz57th, LLC, NY: plant closing, 69 jobs, 2026-12-23"
+ },
+ "https://supplychain911.com/closures/SC#hudson-bw-gsp-jv-greer-sc": {
+  "found": "2026-12-31",
+  "title": "Hudson-BW GSP JV, Greer, SC: plant closing, 68 jobs, 2026-12-14 (already on file there: OMRON Automation Americas)"
+ },
+ "https://supplychain911.com/closures/VA": {
+  "found": "2026-12-31",
+  "title": "Virginia plant closures and mass layoffs | SupplyChain911"
+ },
  "https://tctranscontinental.com/en-ca/company-overview/news-room/press-releases/optimization-of-tc-transcontinentals-printing-network": {
   "done": true,
   "found": "2026-12-30",
   "title": "https://tctranscontinental.com/en-ca/company-overview/news-room/press-releases/optimization-of-tc-transcontinentals-printing-network"
+ },
+ "https://virginiabusiness.com/buitoni-danville-plant-closing-251-job-cuts/": {
+  "found": "2026-12-31",
+  "title": "Buitoni to close Danville plant, lay off 251 employees - Virginia Business"
+ },
+ "https://warnindex.com/notices/577b628c04fefa584a97ec8efd7eab91": {
+  "found": "2026-12-31",
+  "title": "Andrson Regional Manufacturing, Inc Layoffs: 53 Workers in Dubuque, IA (Dec 2026) \u2014 WARN Index"
+ },
+ "https://wbj.pl/business/manufacturing-plant-in-bydgoszcz-closes-due-to-chinese-imports-1034767": {
+  "done": true,
+  "found": "2026-12-31",
+  "title": "Manufacturing plant in Bydgoszcz closes due to Chinese imports"
  },
  "https://whatnow.com/detroit/local-news/a-major-automotive-supplier-is-closing-its-detroit-facility-affecting-more-than-100-employees/": {
   "done": true,
@@ -76,6 +176,10 @@
   "done": true,
   "found": "2026-12-30",
   "title": "https://www.al.com/business/2026/11/alabama-auto-parts-plant-to-close-six-years-after-expansion-with-80-layoffs.html"
+ },
+ "https://www.axios.com/local/cleveland/2026/10/20/nestle-close-solon-factory": {
+  "found": "2026-12-31",
+  "title": "Nestl\u00e9 to close Solon factory by end of 2027 - Axios Cleveland"
  },
  "https://www.beckersasc.com/asc-transactions-and-valuation-issues/13-asc-closures-in-2026/": {
   "done": true,
@@ -107,9 +211,21 @@
   "found": "2026-12-30",
   "title": "https://www.ctvnews.ca/london/article/owen-sound-printing-facility-to-close-in-2027-affecting-360-workers/"
  },
+ "https://www.dailyalpine.com/42267/ardo-sets-timetable-for-gros-enzersdorf-plant-closure/": {
+  "found": "2026-12-31",
+  "title": "Ardo sets timetable for Gro\u00df-Enzersdorf plant closure - Daily Alpine"
+ },
+ "https://www.fox9.com/news/3m-fairmont-plant-layoffs-company-cuts-62-jobs-2026": {
+  "found": "2026-12-31",
+  "title": "3M Fairmont plant layoffs start Dec. 18, company to cut 62 jobs | FOX 9 Minneapolis-St. Paul"
+ },
  "https://www.gadsdentimes.com/story/news/local/alabama/2026/11/19/layoffs-montgomery-manufacturing-plants-closing-december-2026/92705054007/": {
   "found": "2026-12-30",
   "title": "Acme Brick and The Andersons closing Montgomery AL plants, 117 jobs"
+ },
+ "https://www.just-food.com/news/pasta-maker-buitoni-to-close-factory-in-us/": {
+  "found": "2026-12-31",
+  "title": "Pasta maker Buitoni to close factory in US"
  },
  "https://www.montgomeryadvertiser.com/story/news/local/alabama/2026/11/20/alabama-layoffs-auto-parts-plant-cottondale-closing-december-2026/92705063007/": {
   "done": true,
@@ -157,6 +273,10 @@
   "done": true,
   "found": "2026-12-30",
   "title": "https://www.snapediting.com/daily-news/2026-12-08-detroit-stamping-plant-serving-ford-gm-and-tesla-to-close-136-jobs/"
+ },
+ "https://www.theadvocate.com/acadiana/news/business/our-lady-of-lourdes-closes-outpatient-surgery-center/article_2a77c2c2-3151-4dff-938e-b5c661c331a7.html": {
+  "found": "2026-12-31",
+  "title": "Medical: Our Lady of Lourdes closes outpatient surgery center | Business | theadvocate.com"
  },
  "https://www.wsfa.com/2026/11/11/nexpoint-materials-close-burkville-manufacturing-site-2027-move-production-indiana/": {
   "found": "2026-12-30",

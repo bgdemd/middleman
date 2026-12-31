@@ -1,4 +1,5 @@
 """Look for an announced auction or liquidation of each queued plant, so no email goes to a seller who has already hired someone."""
+import datetime as dt
 import re
 from concurrent.futures import ThreadPoolExecutor
 
@@ -46,3 +47,9 @@ def check(plants, search=reader.search):
             elif h:
                 found[pid] = h
     return found, failed
+
+
+def unchecked(items, log, today, days=14):
+    """First emails to plants whose machinery nobody has checked for an auction lately. They wait: Trystar's was sold weeks before its closing date."""
+    oldest = str(today - dt.timedelta(days=days))
+    return {i["id"] for i in items if i["kind"] == "plant_email" and any(log.get(p, "") < oldest for p in i["plants"])}
