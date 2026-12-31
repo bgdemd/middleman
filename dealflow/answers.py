@@ -10,6 +10,7 @@ from .replies import SOFT, later_on, own_words
 
 HAND = re.compile(r"\bw-?9\b|\b(?:tax id|ein|ssn|social security)\b|\bbank\b|\bwire\b|routing number|sign(?:ed|ature|ing)?\b(?! up)|\bNDA\b|\bcontract\b|\binvoice\b|lawyer|attorney|legal", re.I)
 EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
+LICENSE = "No, I don't hold a broker, agent or auctioneer license. I only introduce the two companies, and you would deal with each other directly."
 
 LIST = ("To introduce you properly, could you send me:\n\n1. The name and email of the person who decides on the equipment\n"
         "2. A rough list: machine, make, model, year if known, and whether it still runs\n3. Any photos you already have\n"
@@ -43,19 +44,31 @@ def papers(said):
 
 
 SELLER = [  # (topic, what to look for, paragraph)
-    ("handled", r"already (?:\w+ ){0,3}(?:handled|sold|arranged|taken care|contracted|working with|have|hired|engaged)|(?:auction(?:eer)?|liquidator|broker) (?:is|has been|was|will be)|"
-                r"(?:being|been) (?:moved|transferred|relocated)|(?:equipment|machines?|machinery|everything|all of it|it all)(?: is| are|'s| will be)? (?:moving|going|transferring|relocating) to|nothing (?:is )?(?:for sale|left)|no(?:t| equipment)(?: is| being)? (?:for sale|selling)",
+    ("handled", r"got (?:it|this|that) (?:all )?(?:covered|handled)|only (?:deal|work) with (?:compan|people|dealers|buyers|firms|vendors)|(?:belongs?|leased back) to (?:the|our) (?:landlord|lender|bank|customers?|parent)|(?:sold|selling|going) (?:together|as (?:one|a) (?:package|whole))|"
+                r"already (?:\w+ ){0,3}(?:handled|sold|arranged|taken care|contracted|working with|have|hired|engaged)|(?:auction(?:eer)?|liquidator|broker) (?:is|has been|was|will be)|"
+                r"(?:being|been) (?:moved|transferred|relocated)|(?:equipment|machines?|machinery|everything|all of it|it all)(?: is| are|'s| will be)? (?:moving|going|transferring|relocating) to|nothing (?:is |will be )?(?:for sale|left|available)|(?:goes|going|went|sent) to (?:an? )?auction|moving (?:everything|it all|all of it|all (?:of )?(?:the|our) (?:equipment|machin\w+)) to|^\W*(?:thank(?:s| you)\W+)?not (?:at this time|right now)\W*$|no(?:t| equipment)(?: is| being)? (?:for sale|selling)",
      "Thank you for letting me know. I'll leave it there. If anything is left over later, you're welcome to reply to this email."),
+    ("not closing", r"(?:not|n't|no longer) (?:actually )?closing\b(?! (?:until|till|for|before|yet|the))|(?:report|notice|article|news) (?:is|was) (?:wrong|false|incorrect|a mistake)",
+     "Thank you for correcting that, and I'm sorry for the mix-up. I'll take your company off my list."),
+    ("phone only", r"(?:contact|call|reach|speak (?:to|with)|talk to)\b(?! (?:me|us)\b)[^\n@]{0,60}\b\d{3}[ .-]\d{4}\b(?![^\n]*@)",
+     "Thank you for the contact. I keep everything in email, so we all have a clear written record. Could you send me their email address, or pass my message to them?"),
     ("forwarded", r"(?:forward|pass|sent|send)(?:ed|ing)? (?:this|it|your (?:e-?mail|message|note)|that)? ?(?:on |along )?to (?:our|my|the)\b",
      "Thank you for passing it on. I'll wait to hear from them, and they can answer me here."),
     ("who", r"who (?:are|is) (?:you|this)\b|\b(?:scam|spam|legit(?:imate)?)\b|(?:what|which) company (?:are|do) you|tell me (?:more )?about (?:you|yourself)",
      "I'm an independent finder, working on my own. I'm not a buyer, a dealer or an auction company. I read public reports about plants, and if the owner says yes, "
      "I introduce them to companies that buy used machinery. You can look up each of those companies yourself before you talk to them."),
+    ("license", r"licen[sc]ed?\b[^.\n]{0,40}\?", LICENSE),
+    ("size", r"\bminimum\b[^.\n]{0,40}\?|(?:is (?:that|it|this) |too )(?:enough|small|few|old)\b[^.\n]{0,40}\?",
+     "I have no minimum. Each buyer decides what is worth its time, and a short list with a few photos is enough to find out."),
     ("visit", r"(?:come|stop) (?:by|see|look|out|and (?:see|look))|\bvisit\b|walk[- ]?through|in person|\binspect",
      "I don't visit plants myself. If you like the sound of a buyer, you and they would arrange a visit directly."),
-    ("cost", r"how (?:do|are|would) you (?:get |make |be )?(?:paid|money|compensat)|what(?:'s| is| are) (?:your|the) (?:fee|cost|commission|charge)|do you charge|(?:any|a) (?:cost|fee|charge)\b|your (?:fee|commission|cut)|what's the catch",
+    ("cost", r"how (?:do|are|would) you (?:get |make |be )?(?:paid|money|compensat)|what(?:'s| is| are) (?:your|the) (?:fee|cost|commission|charge)|do you charge|(?:any|a) (?:cost|fee|charge)\b|your (?:fee|commission|cut)|what's (?:the catch|in it for you)",
      "You pay me nothing. If you sell to a company I introduce, that company may pay me a finder's fee under an agreement between me and them. "
      "Assume they take it into account when they price an offer, so compare it with any others you get. You can say no to any offer, and I never hold your money or equipment."),
+    ("private", r"\b(?:stay|kept?|remain)s? (?:private|confidential)|\bprivacy\b|(?:who|what) (?:do|will|would) you share|share (?:my|our) (?:info|details|name|data)[^.\n]{0,30}\?",
+     "I won't share your details with anyone until you say yes. I'll first tell you which buyers I have in mind, and only the ones you agree to will hear from me."),
+    ("funds", r"proof of funds", "I'm not the buyer, so I have no funds to show. It's a fair thing to ask each buyer before you accept an offer, and they would show it to you directly."),
+    ("speed", r"how (?:fast|quick(?:ly)?|soon|long)\b[^.\n]{0,60}\?", "I can introduce you once I have the list and your OK. After that each buyer sets its own pace, so the date it must be out is the most useful thing you can tell me."),
     ("worth", r"\bworth\b|\bvalue\b|apprais|how much (?:would|could|can|will|do|are)|what (?:would|could|can) (?:we|you|they|it) (?:get|pay|offer|bring)|\bquote\b|\boffer(?:ing)? price",
      "I'm not an appraiser, so I won't guess at a number. The buyers make their own offers after seeing the list, photos or the machines themselves. "
      "If you need a value for tax, a lender or insurance, an independent machinery appraiser is the right person."),
@@ -63,20 +76,32 @@ SELLER = [  # (topic, what to look for, paragraph)
      "They are used-machinery dealers that publicly say they buy equipment like this. I pick them once I know what's for sale, and I'll tell you which ones before I introduce you."),
     ("source", r"(?:how|where) did you (?:hear|get|find|know|learn)|who told you|how do you know",
      "I read about it in a public report: {source}"),
-    ("call", r"\bcall (?:me|us|you)\b|give (?:me|us) a (?:call|ring)|phone call|\bzoom\b|\bteams meeting\b|(?:hop|jump|get) on a|(?:schedule|set up) a (?:call|meeting)|available to (?:talk|speak)|your (?:phone )?number",
+    ("call", r"\bcall (?:me|us|you|our office|the office|my (?:cell|office))\b|give (?:me|us) a (?:call|ring)|phone call|\bzoom\b|\bteams meeting\b|(?:hop|jump|get) on a|(?:schedule|set up) a (?:call|meeting)|available to (?:talk|speak)|your (?:phone )?number",
      "I keep everything in email, so we both have a clear written record. Send whatever is easiest and I'll answer here."),
 ]
-CLOSED = {"handled", "forwarded", "no fee"}
+CLOSED = {"handled", "forwarded", "no fee", "not closing", "phone only"}
 WRONG = re.compile(r"(?:not|n't) (?:be )?(?:the )?(?:right|correct|best) (?:person|contact|department)|wrong (?:person|department|address)|don't handle", re.I)
-YES = re.compile(r"(?<!not )\binterested\b|\b(?:yes|sure|sounds good|please (?:do|send|share|go ahead)|tell me more|more info|we (?:do |will |may |might )?(?:have|be selling|sell)|(?:like|want|looking|need|planning) to sell|i(?:'m| am) the (?:right )?(?:person|contact)|i handle)\b", re.I)
+YES = re.compile(r"(?<!not )\binterested\b|\b(?:yes|sure|sounds good|please (?:do|send|share|go ahead)|tell me more|more info|we (?:do |will |may |might )?(?:have|be selling|sell)|(?:like|want|looking|need|planning) to sell|(?:would|'d|might|could) consider|i(?:'m| am) the (?:right )?(?:person|contact)|i handle)\b", re.I)
 
 BUYER = [
+    ("forwarded", r"\b(?:forwarded|passed)\b[^.?\n]{0,40}\b(?:on|to)\b", "Thank you for passing it on. I'll wait to hear from them, and they can answer me here."),
     ("no fee", r"(?:don't|do not|never|not) (?:\w+ ){0,2}(?:pay|offer)\b[^.?\n]{0,40}(?:fee|commission|finder|referral|introduction)",
      "Thank you for the clear answer. I only make introductions where a fee is agreed in writing first, so I'll leave it there. If that ever changes, just reply here."),
+    ("no fee", r"^\W*(?:thank(?:s| you)\W+)?not (?:at this time|right now)\W*$", "Thank you for letting me know. I'll leave it there. If that ever changes, just reply here."),
+    ("public", r"(?:don't|do not|won't|will not|can't|cannot|never|isn't|not)\b(?! (?:\w+ )?(?:matter|mind|care|problem|issue))[^.?\n]{0,40}\bpublic",
+     "Thank you for being clear about that. My leads do start from public closing notices. What I add is the person in charge of the equipment, who has agreed to be introduced and has told me what is for sale. "
+     "Would a lead like that count? If so, could you confirm it here with your fee? If not, I'll leave it there."),
+    ("license", r"licen[sc]ed?\b[^.\n]{0,40}\?", LICENSE),
+    ("region", r"(?:what|which|where)[^.?\n]{0,30}\b(?:region|area|states?|territory|located|based)\b[^.?\n]{0,30}\?",
+     "I'm based in Massachusetts and work by email, so I follow plant closings anywhere in the US."),
+    ("method", r"how do you (?:find|get|source|generate) (?:your |these |the )?(?:leads|deals|companies|plants)",
+     "I read state closing notices and news reports, then write to the company and ask who handles the equipment. I only pass on a company that has agreed to be introduced."),
+    ("kinds", r"what (?:kinds?|types?|sorts?) of (?:equipment|machines?|machinery|leads?|plants?|deals?)\b[^.\n]{0,50}\?",
+     "Mostly factories that are closing or moving: metalworking and fabrication, plastics, food and packaging. Tell me what you want most and I'll look out for it."),
     ("known", r"already (?:know|aware|in (?:touch|talks|contact)|spoke|working)",
      "Thanks for telling me. So we both have a clear record, could you send the date you first had contact with them about this equipment? "
      "If you were already in talks, I'll drop my claim on this one."),
-    ("leads", r"(?:have|got) any(?:thing|\w* leads?)\b|what (?:do you have|equipment|leads?|machines?)|send (?:me|us|over) (?:the |your |any )?(?:leads?|list|details|info)|(?:which|what) (?:plant|compan|facilit)",
+    ("leads", r"(?:have|got) any(?:thing|\w* leads?)\b|what (?:do you have|equipment|leads?|machines?)|send (?:them|leads?|anything|it) (?:over|along|to|my way|our way)\b|send (?:me|us|over) (?:the |your |any )?(?:leads?|list|details|info)|(?:which|what) (?:plant|compan|facilit)",
      "I don't have a seller who has agreed to an introduction to share with you yet, and I won't name a company until they do. "
      "When one agrees, I'll send you the equipment list and the decision-maker's contact, once your fee terms are confirmed in writing."),
     ("call", SELLER[-1][1], "I keep everything in email, so we both have a clear written record. Could you answer the questions in my first email here?"),
@@ -87,6 +112,7 @@ PHONE = re.compile(r"(?<![\d-])(?:\+?1[ .-]?)?\(?\d{3}\)?[ .-]\d{3}[ .-]\d{4}(?!
 ROW = re.compile(r"^\s*(?:[-*\u2022]|\d{1,2}[.)]|\(?\d{1,3}\)?\s*x?\s(?=[A-Za-z]))\s*\S|\b(?:19[5-9]\d|20[0-4]\d)\b.*[A-Za-z]{3}|[A-Za-z]{3}.*\b(?:19[5-9]\d|20[0-4]\d)\b")
 YEAR = re.compile(r"\b(?:19[5-9]\d|20[0-4]\d)\b")
 MACHINE = re.compile(r"press|lathe|mill|laser|brake|saw|grind|robot|convey|mixer|oven|fill|pack|wrap|palletiz|extru|mold|compress|boiler|chiller|tank|pump|weld|shear|punch|router|cnc|edm|crane|forklift|line\b|machine|cutter|dryer|furnace|generator|kiln|sealer|labeler|slicer|freezer|tool", re.I)
+MODEL = re.compile(r"\b(?!(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec|Suite|Box|Room|Building|Route|Hwy|By|On|In|Q)[a-z]*[ -]?\d)[A-Z][A-Za-z]{0,9}[ -]?\d{1,5}[A-Z]{0,3}\b(?<!\b(?:19|20)\d\d)|\b\d{2,4}/\d{2,4}\b|\b\d{2,4}[A-Z]{1,3}\b")
 
 
 SIGNOFF = re.compile(r"^\s*(?:many |kind |best |warm )?(?:thanks|thank you|regards|best|sincerely|cheers|respectfully|yours truly)[\w ]{0,12}[,.!]?\s*$", re.I)
@@ -135,8 +161,9 @@ def out_by(said, today):
 
 def facts(said, to=""):
     """What a seller's reply already tells a buyer: lines that list machines, and the contact they gave. Only what was found."""
-    rows = [re.sub(r"^\s*(?:[-*\u2022]|\d{1,2}[.)])\s*", "", x).strip() for x in said.splitlines() if ROW.search(x) and MACHINE.search(x) and len(x) < 200
-            and "?" not in x and not re.search(r"\bclos(?:e|es|ed|ing)\b|\bmust be out\b", x, re.I)]
+    lines = [y for x in said.splitlines() for y in (re.split(r"(?<=[a-z\d][.!?])\s+(?=[A-Z])", x) if len(re.findall(r"[.!?]\s+[A-Z]", x)) else [x])]
+    rows = [re.sub(r"^\s*(?:[-*\u2022]|\d{1,2}[.)])\s*", "", x).strip() for x in lines if ROW.search(x) and (MACHINE.search(x) or YEAR.search(x) and MODEL.search(x) and len(x.split()) < 12) and len(x) < 200
+            and "?" not in x and not re.search(r"\bclos(?:e|es|ed|ing)\b|\bmust be out\b|\b(?:has|have|had) been\b|\b(?:was|were)\b|\bsince (?:19|20)\d\d|\bin business\b", x, re.I)]
     contact = [x for x in EMAIL.findall(said) if x.lower() != to.lower()] + PHONE.findall(said)
     out = {}
     if rows:
@@ -146,13 +173,25 @@ def facts(said, to=""):
     return out
 
 
+def _pattern(table, topic):
+    return next(pattern for name, pattern, _ in table if name == topic)
+
+
 PARTNER = [  # other lanes: companies that pay for introductions. Only what is true of every one of them.
-    ("leads", BUYER[1][1] + r"|do you have (?:a|any|someone|anyone)|(?:client|deal|seller|customer)s? (?:in mind|ready|now|right now|today)|how many",
+    ("leads", _pattern(BUYER, "leads") + r"|do you have (?:a|any|someone|anyone)|(?:client|deal|seller|customer)s? (?:in mind|ready|now|right now|today)|how many",
      "I don't have anyone ready to introduce today. I wanted your terms in writing first, so I can tell people accurately who you are and that you may pay me. "
      "I'll only introduce someone after they say yes."),
     ("call", SELLER[-1][1], "I keep everything in email, so we both have a clear written record. Could you answer the questions in my first email here?"),
 ]
-RATE = re.compile(r"\d(?:\.\d+)?\s?%|\bpercent\b|\$\s?\d|\b(?:within|net|after) \d+ days\b|\bnet[- ]?\d+\b|\b(?:flat fee|commission|finder'?s fee|referral fee)\b", re.I)
+LISTING_GONE = re.compile(r"(?:went|is|it's|now|already|currently) (?:\w+ )?(?:under contract|pending|sold|off the market)|no longer available|"
+                          r"(?:won't|will not|can't|cannot|doesn't|does not|not|no|never)\b[^.?\n]{0,30}\bassign", re.I)
+LISTING = [  # listing agents. Nothing here is an offer.
+    ("agent", r"(?:working with|have|represented by) (?:an?|your) (?:\w+ )?(?:agent|realtor|broker)\b", "I don't have an agent, and I'm not one myself."),
+    ("available", r"\b(?:yes|still|is|it's) (?:\w+ )?(?:available|active|for sale)\b|\bopen to\b|\bassign\w* (?:is|are|would be) (?:ok|okay|fine|allowed|acceptable|not a problem)|(?:send|make|submit|write)[^.?\n]{0,20}\boffer\b|(?:best|highest) (?:number|price|offer)|what (?:would|can|could|will) you (?:pay|offer)",
+     "I'm not ready to name a price yet. Could you send recent photos, what you know about the repairs, and the nearby sales you'd look at? "
+     "I'll use them to find out what a cash buyer would pay. I won't make an offer or sign anything until I know that, and I'll tell you either way."),
+]
+RATE = re.compile(r"\d(?:\.\d+)?\s?%|\bpercent\b|\$\s?\d|\b(?:within|net|after) \d+ days\b|\bnet[- ]?\d+\b|\bpoints\b|\ba (?:third|quarter|half|fifth|tenth) of\b|\bhalf of (?:the|our|what)\b|\b(?:once|when|after) (?:we|they)(?:'ve| have|'re| are)? (?:been |get )?paid\b|\b\d+ days\b|\b(?:flat fee|commission|finder'?s fee|referral fee)\b", re.I)
 
 
 def stated_terms(said):
@@ -300,6 +339,10 @@ def draft_answer(body, item, sender="", today=None, earlier=""):
     said = own_words(body)
     text = said.replace("\u2019", "'")
     out = {"said": said[:1500], "topics": [], "answer": "", "note": ""}
+    if item.get("lane") == "Real estate wholesaling" and item.get("role") == "source" and "?" not in text and LISTING_GONE.search(text) and not re.search(r"\bbut\b|not a problem|no (?:problem|issue)", text, re.I):
+        out["topics"] = ["handled"]
+        out["answer"] = f"Hello,\n\nThank you for the quick answer. I'll leave it there.\n\n{NAME}\n{ADDRESS}"
+        return out
     kind = item.get("kind", "")
     seller = kind.startswith("plant")
     if kind.startswith("introduction"):
@@ -320,10 +363,18 @@ def draft_answer(body, item, sender="", today=None, earlier=""):
         return out
     partner = kind.startswith("lane") and item.get("role") == "payer" and item.get("lane") != "Real estate wholesaling"
     if not seller and not kind.startswith("buyer") and not partner:
+        if item.get("lane") == "Real estate wholesaling" and item.get("role") == "source":
+            found = [(t, words) for t, pattern, words in LISTING if re.search(pattern, text, re.I)]
+            if found:
+                out["topics"] = [t for t, _ in found]
+                out["answer"] = "Hello,\n\nThank you for getting back to me.\n\n" + "\n\n".join(w for _, w in found) + f"\n\n{NAME}\n{ADDRESS}"
+                return out
         out["note"] = "There is no prepared answer for this kind of deal yet."
         return out
     others = [e for e in EMAIL.findall(text) if e.lower() != item.get("to", "").lower()]
     parts = []
+    if seller and not (item.get("id") or "").startswith("names-") and facts(said, item.get("to", "")).get("equipment"):
+        text += "\nyes"  # a list of machines is a yes, even without the word. It isn't a yes to buyers named to them
     if seller and not YES.search(SOFT.sub(" ", text)) and (them := referral(text, item, sender)):
         # The queue writes to the colleague; this only thanks the person who pointed there.
         out.update(topics=["referral"], referred=them, note=f"They pointed to {them}. A first email to that person comes with the next daily run, for you to send.",
@@ -389,6 +440,8 @@ def draft_answer(body, item, sender="", today=None, earlier=""):
     if not parts:
         if not seller and re.search(r"\d\s?%|percent|\$\s?\d", text):
             out["note"] = "They seem to state a fee. If it covers what you asked, press Terms confirmed in writing."
+        if not out["note"] and re.search(r"(?:fill|complete|submit)\w*\b[^.?\n]{0,30}\b(?:form|application)\b", text, re.I):
+            out["note"] = "They ask you to fill in a form, so this one is yours."
         out["note"] = out["note"] or "Nothing prepared fits what they wrote."
         return out
     opening = "" if CLOSED & set(out["topics"]) else "Thank you for getting back to me.\n\n"

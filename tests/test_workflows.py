@@ -622,3 +622,10 @@ def test_one_deal_through_the_inbox_to_a_paid_fee(leads):
     state[lead]["status"] = "won"
     assert "1 fee paid (100%)" in quality.funnel_text(state) and "Not on file: nothing is missing" in proof.build(state, lead)
     assert not any(lead in str(w) for w in health.warnings(state, [], at(30)))
+
+
+def test_a_machine_list_alone_does_not_approve_the_buyers():
+    from dealflow.answers import draft_answer
+    said = "- 2015 Haas VF-2 mill\n- 2012 Amada press brake"
+    ask = {"kind": "plant_email", "to": "a@b.com", "id": "names-1-plant-a", "buyer_names": {"king": "King Surplus"}}
+    assert "approved" not in draft_answer(said, ask)["topics"] and "yes" in draft_answer(said, {**ask, "id": "plant-a"})["topics"]

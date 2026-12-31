@@ -19,14 +19,17 @@ BOUNCE_FROM = re.compile(r"^(mailer-daemon|postmaster)@", re.I)
 DELAYED = re.compile(r"\b(delayed|will (?:retry|keep trying)|temporar)|(?:mailbox|inbox)[^.\n]{0,20}\bfull\b|over (?:its |their )?quota|quota exceeded|\b5\.2\.2\b", re.I)  # a full mailbox is still someone's
 BLOCKED = re.compile(r"\b5\.7\.\d+\b|(?:message|e-?mail|mail) (?:was |has been |is )?(?:blocked|rejected)|spam|blacklist|block ?list|policy|reputation|not (?:accepted|allowed|authori[sz]ed)", re.I)
 MISSING = re.compile(r"\b5\.1\.\d+\b|(?:address|user|mailbox|recipient|account|domain)[^.\n]{0,40}(?:not found|unknown|doesn't exist|does not exist|couldn't be found|invalid|disabled|unavailable)|no such (?:user|address|recipient)|(?:unknown|invalid) (?:user|address|recipient)", re.I)
-AWAY = re.compile(r"out of (?:the )?office|automatic reply|auto-?reply|on (?:vacation|leave|pto)\b|away from (?:my|the) (?:desk|office)", re.I)
+AWAY = re.compile(r"out of (?:the )?office|automatic reply|auto-?reply|on (?:vacation|leave|pto)\b|away from (?:my|the) (?:desk|office)|(?:offices? (?:is|are|will be)|we are|we're|we will be) closed (?:for|until|through|from)\b[^\n]{0,80}(?:holiday|new year|christmas|re-?open|return)", re.I)
 NO = re.compile(r"unsubscribe|remove (?:me|us)\b|take (?:me|us) off|stop (?:emailing|contacting|sending)|do ?n[o']t (?:contact|e-?mail)(?: (?:me|us|our|this|any)\b|[^.\n]{0,40}\bagain\b|\W*(?:[.!\n]|$))|"
                 r"(?:not|n't) (?:ever )?(?:reach out|get in touch|follow up)(?: again| (?:to|with) (?:me|us)\b|\W*(?:[.!\n]|$))|"
                 r"(?:not|n't) (?:(?:be|at all|really|currently|presently|very|that|particularly|actually|even|at this time|looking to be) ){0,2}interested|no,? thank|no longer interested|(?:we|i)(?: wi|')ll pass\b(?! (?:this (?!time)|it\b|that\b|your\b|these\b|them\b|along\b|on to\b))|"
-                r"\bopt(?:ing)?(?: (?:me|us))?[ -]?out\b|\bopt (?:me|us|our \w+) out|(?:quit|cease|refrain from) (?:e-?mail|contact|send|messag)\w*|cease and desist|"
+                r"\bopt(?:ing)?(?: (?:me|us))?[ -]?out\b|\bopt (?:me|us|our \w+) out|(?:quit|cease|refrain from) (?:e-?mail|contact|send|messag)\w*|cease and desist|(?:take|get) (?:\w+ )?(?:our|my|this) (?:company|business|firm|name|e-?mail|address|office|team)\b[^.\n]{0,15} off\b|"
+                r"(?:not|n't|never) (?:solicit|send (?:unsolicited|unwanted|junk))|(?:discontinue|end|halt) (?:these|this|all|your|any|sending|further)\b[^.\n]{0,20}(?:e-?mails?|messages?|contact|communications?|solicitations?)|\bunsu[bs]?[a-z]{0,2}cribe|"
+                r"(?:rather|prefer) (?:you )?(?:not|didn't|don't) (?:to )?(?:hear|receive|get|be contacted)|"
+                r"(?:^|[.!?\n]\s*)(?:pls|plz|please|kindly)? ?remove\W*(?:\n|$)|^\W*(?:nope|hard pass|go away|no gracias|not for us)\b(?!,? but)|cease and desist|(?:^|[.!?\n]\s*)(?:please )?stop(?: (?:this|it|now))?\W*(?:\n|$)|"
                 r"(?:not|n't|never) (?:ever )?(?:e-?mail|contact|message|write(?: to)?) (?:me|us)|(?:not|n't|never) send (?:me |us )?(?:any ?(?:more|thing|further)|more|these|this|further)|"
                 r"(?:remove|delete|take)\b[^.?\n]{0,40}\b(?:e-?mail|address|name|list)\b[^.?\n]{0,40}\b(?:list|database|system|records)\b|(?:remove|delete) (?:my|our) (?:e-?mail|address|name|info\w*|contact\w*)|"
-                r"leave (?:me|us) alone|no (?:further|more) (?:e-?mails?|contact|messages?|communications?)\b|cease (?:all |any |further )*(?:communication|contact|e-?mail)\w*|(?:not|n't|never) (?:ever )?(?:e-?mail|write|contact|message)\b[^.\n]{0,20}\bagain|lose my (?:number|e-?mail|address)|(?:have|has|got) no interest|(?:we|i) (?:must |will |have to |respectfully )?decline\b|(?:this|your e-?mail) is spam|report(?:ed|ing) (?:this |you )?(?:as|for) spam", re.I)
+                r"leave (?:me|us) alone|no (?:further|more) (?:e-?mails?|contact|messages?|communications?)\b|cease (?:all |any |further )*(?:communication|contact|e-?mail)\w*|(?:not|n't|never) (?:ever )?(?:e-?mail|write|contact|message)\b[^.\n]{0,20}\bagain|lose (?:my|this|our) (?:number|e-?mail|address)|(?:have|has|got) no interest|(?:we|i) (?:must |will |have to |respectfully )?decline\b|(?:this|your e-?mail) is spam|report(?:ed|ing) (?:this |you )?(?:as|for) spam", re.I)
 # One of these as the whole message, or its first line, is an opt-out too. A bare "no" isn't: it may answer a question we asked.
 ONLY = re.compile(r"\W*(?:please )?(?:stop|remove|unsubscribe|cancel|end|quit)(?: please| thanks| thank you)?\W*(?:\n|$)", re.I)
 
@@ -102,7 +105,7 @@ def sort_reply(sender, subject, body):
 
 
 MONTHS = {m: n for n, m in enumerate("jan feb mar apr may jun jul aug sep oct nov dec".split(), 1)}
-BACK = re.compile(r"(?:return(?:ing)?|back|until|through|resume)\b[^.\n]{0,40}?(?:(\d{1,2})/(\d{1,2})(?:/\d{2,4})?|\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.? (\d{1,2}))", re.I)
+BACK = re.compile(r"(?:return(?:ing)?|re-?open(?:ing)?|back|until|through|resume)\b[^.\n]{0,40}?(?:(\d{1,2})/(\d{1,2})(?:/\d{2,4})?|\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.? (\d{1,2}))", re.I)
 
 
 def back_on(text, today):
