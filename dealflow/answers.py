@@ -95,6 +95,12 @@ PARTNER = [  # other lanes: companies that pay for introductions. Only what is t
 ]
 LISTING_GONE = re.compile(r"(?:went|is|it's|now|already|currently) (?:\w+ )?(?:under contract|pending|sold|off the market)|no longer available|"
                           r"(?:won't|will not|can't|cannot|doesn't|does not|not|no|never)\b[^.?\n]{0,30}\bassign", re.I)
+LISTING = [  # listing agents. Nothing here is an offer.
+    ("agent", r"(?:working with|have|represented by) (?:an?|your) (?:\w+ )?(?:agent|realtor|broker)\b", "I don't have an agent, and I'm not one myself."),
+    ("available", r"\b(?:yes|still|is|it's) (?:\w+ )?(?:available|active|for sale)\b|\bopen to\b|\bassign\w* (?:is|are|would be) (?:ok|okay|fine|allowed|acceptable|not a problem)|(?:send|make|submit|write)[^.?\n]{0,20}\boffer\b|(?:best|highest) (?:number|price|offer)|what (?:would|can|could|will) you (?:pay|offer)",
+     "I'm not ready to name a price yet. Could you send recent photos, what you know about the repairs, and the nearby sales you'd look at? "
+     "I'll use them to find out what a cash buyer would pay. I won't make an offer or sign anything until I know that, and I'll tell you either way."),
+]
 RATE = re.compile(r"\d(?:\.\d+)?\s?%|\bpercent\b|\$\s?\d|\b(?:within|net|after) \d+ days\b|\bnet[- ]?\d+\b|\b(?:flat fee|commission|finder'?s fee|referral fee)\b", re.I)
 
 
@@ -120,6 +126,12 @@ def draft_answer(body, item):
         return out
     partner = kind.startswith("lane") and item.get("role") == "payer" and item.get("lane") != "Real estate wholesaling"
     if not seller and not kind.startswith("buyer") and not partner:
+        if item.get("lane") == "Real estate wholesaling" and item.get("role") == "source":
+            found = [(t, words) for t, pattern, words in LISTING if re.search(pattern, text, re.I)]
+            if found:
+                out["topics"] = [t for t, _ in found]
+                out["answer"] = "Hello,\n\nThank you for getting back to me.\n\n" + "\n\n".join(w for _, w in found) + f"\n\n{NAME}\n{ADDRESS}"
+                return out
         out["note"] = "There is no prepared answer for this kind of deal yet."
         return out
     others = [e for e in EMAIL.findall(text) if e.lower() != item.get("to", "").lower()]
