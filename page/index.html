@@ -194,6 +194,8 @@ function movingCard(i){const c=el('article',null,'item'),s=state[i.id],a=el('div
   if(s.status==='replied'){if(s.said)c.append(el('p','They wrote:','soft'),el('blockquote',s.said));if(s.note)c.append(el('p',s.note,'msg'));if(s.terms)c.append(el('p','Terms they state: '+s.terms,'pay'));
     if(s.answer){const t=el('textarea');t.value=words[i.id]??fill(s.answer);t.disabled=busy;t.setAttribute('aria-label','Answer to '+i.title);t.oninput=()=>words[i.id]=t.value;c.append(el('p','Goes to '+(s.reply_to||i.to)+' in the same Gmail conversation.','soft'),t);a.append(btn('Send answer',()=>sendAnswer(i,t.value),'main'))}}
   if(s.status==='agreed'&&s.said)c.append(el('p','They last wrote:','soft'),el('blockquote',s.said));
+  const past=(s.log||[]).filter(x=>x.said&&x.said.slice(0,200)!==(s.said||'').slice(0,200));
+  if(past.length){const d=el('details'),k=i.id+'/log';d.open=!!folds[k];d.ontoggle=()=>folds[k]=d.open;d.append(el('summary',`What they wrote before (${past.length})`),...past.slice().reverse().flatMap(x=>[el('p',x.on||'','soft'),el('blockquote',x.said)]));c.append(d)}
   if(i.kind.startsWith('plant')&&!i.buyer_names&&['replied','agreed'].includes(s.status))c.append(dealFacts(i,s));
   if(i.buyer_names&&['replied','agreed'].includes(s.status))c.append(buyerChoices(i,s));
   if(i.id.startsWith('lead-')&&s.status==='agreed')c.append(feeFacts(i,s));
