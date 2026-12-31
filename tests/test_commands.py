@@ -5,11 +5,12 @@ import json
 import shutil
 import socket
 import sys
+import urllib.error
 from pathlib import Path
 
 import pytest
 
-from dealflow import __main__ as cli, reader, spam, warnlists
+from dealflow import __main__ as cli, gdelt, reader, spam, warnlists
 
 LIVE = Path(__file__).resolve().parent.parent / "data"
 DAY = "2027-01-05"
@@ -25,6 +26,10 @@ def go(tmp_path, monkeypatch, capsys):
         raise AssertionError("a test tried to use the network")
     monkeypatch.setattr(socket.socket, "connect", no_network)
     monkeypatch.setattr(reader, "_call", lambda tool, arguments, timeout: "Title: Nothing here\nURL: https://example.com/\nplain words")
+
+    def no_file(moment):
+        raise urllib.error.HTTPError("https://example.com/", 404, "not found", None, None)
+    monkeypatch.setattr(gdelt.find, "__defaults__", ((), no_file))
 
     def command(*args, stdin=""):
         monkeypatch.setattr(sys, "argv", ["dealflow", *map(str, args)])

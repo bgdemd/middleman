@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from . import answers, attachments, auctions, contacts, fees, inbox, leads, listings, names, notices, paperwork, pdf, reader, spam, statepages, terms, warnlists
+from . import answers, attachments, auctions, contacts, fees, gdelt, inbox, leads, listings, names, notices, paperwork, pdf, reader, spam, statepages, terms, warnlists
 from .data import load
 from .lanes import load_lanes
 from .match import usable
@@ -234,6 +234,12 @@ def find_leads(a):
             new, failed = leads.find(a.today, companies, seen, plants=plants)
             more, bad = statepages.find(a.today, companies, seen, plants)
             new, failed = new + more, failed + bad
+            read, until = ROOT / "data" / "news_read.json", dt.datetime.now(dt.timezone.utc).replace(tzinfo=None) - dt.timedelta(minutes=30)
+            since = dt.datetime.fromisoformat(json.loads(read.read_text())["until"]) if read.exists() else until - gdelt.LONGEST
+            more, bad = gdelt.find(since, until, companies, {**seen, **{url: {"title": title} for title, url in new}}, plants)
+            new, failed = new + more, failed + bad
+            if not bad:  # after a failure the same hours are read again next time
+                read.write_text(json.dumps({"until": until.isoformat(timespec="minutes")}) + "\n")
             seen |= {url: {"title": title[:130], "found": str(a.today)} for title, url in new}
         todo = [(u, r) for u, r in seen.items() if not r.get("done") and (r["title"].startswith(statepages.AGAIN) or not leads.is_known(r["title"], companies, plants))]
         for url, r in todo:
