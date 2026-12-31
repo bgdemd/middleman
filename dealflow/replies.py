@@ -38,6 +38,52 @@ def tidy(text):
     return "".join(" " if unicodedata.category(c) == "Zs" else c for c in text if unicodedata.category(c) != "Cf")
 
 
+try:
+    from spellchecker import SpellChecker  # its list of real English words, loaded when the first reply is read
+except ImportError:
+    SpellChecker = None
+
+NO_WORDS = ("not never don't won't can't doesn't we'll i'll no nope thanks thank pass please take remove delete stop quit leave alone lose refrain discontinue unsubscribe opt out "
+            "contact contacting email emails emailing emailed write writing send sending message messages reach call again further ever anymore more "
+            "interest interested solicit unsolicited spam from list off our name number address this these have hear got cease desist company communication currently really away hard").split()
+
+
+@functools.lru_cache(1)
+def _real_words():
+    return SpellChecker(language="en", distance=1)
+
+
+def _slips(word):
+    """The word with one letter swapped, dropped or doubled."""
+    for i in range(1, len(word)):
+        yield word[:i - 1] + word[i] + word[i - 1] + word[i + 1:]
+    for i in range(len(word)):
+        yield word[:i] + word[i + 1:]
+        yield word[:i] + word[i] + word[i:]
+
+
+SLIPS = {}
+for _w in NO_WORDS:
+    for _s in _slips(_w):
+        if len(_s) > 2:
+            SLIPS.setdefault(_s, _w)
+
+
+def mend(text):
+    """The same text with mistyped words of a no put right: "do nto cotnact us" is a no. Real words, names and codes stay as they are."""
+    if SpellChecker is None:
+        return text
+
+    def word(m):
+        w = m[0].lower()
+        if w not in SLIPS or w in NO_WORDS or m[0].isupper() and len(w) < 5 or w in _real_words():
+            return m[0]
+        if m[0].istitle() and re.search(r"[\w,]\s+$", text[:m.start()]):
+            return m[0]  # a capital inside a sentence is a name
+        return SLIPS[w]
+    return re.sub(r"(?<![\w@./-])[A-Za-z][A-Za-z']+[A-Za-z](?![\w@/]|\.\w)", word, text)
+
+
 OURS = re.compile(r"this is a business solicitation.*?(?:won't write again\.?|$)", re.I | re.S)
 QUOTED = re.compile(r"^(on .{5,200}wrote:|(?:am|le|el|il|op) .{5,200}(?:schrieb|écrit|escribió|ha scritto|schreef)\b.*:|-+ ?original message ?-+|[*_ ]*from:[*_ ].+|_{10,}|>.*)$", re.I | re.M)
 BOUNCE_FROM = re.compile(r"^(mailer-daemon|postmaster|microsoftexchange[0-9a-f]{8,})@", re.I)
@@ -115,7 +161,7 @@ def _opening(text, sender=""):
 
 def mild(text):
     """A no to this one thing, such as "not interested in selling the forklifts", with no request to stop writing."""
-    text = own_words(text)
+    text = mend(own_words(text))
     return bool(NO.search(text)) and not NO.search(THANKS.sub(" ", SOFT.sub(" ", text))) and not ONLY.match(text)
 
 
@@ -167,7 +213,7 @@ def sort_reply(sender, subject, body):
         return "delayed" if DELAYED.search(subject + " " + body) else "bounced"
     if not re.match(r"(?:re|aw|fwd?)\s*:", subject.strip(), re.I) and UNDELIVERED.search(body[:600]):  # a person's answer keeps our subject, with Re:
         return "delayed" if DELAYED.search(subject + " " + body) else "bounced"
-    text = own_words(body)
+    text = mend(own_words(body))
     # A long or questioning "no" may still hold an opening or a referral, but an opt-out always counts.
     if NO.search(text) or ONLY.match(text):
         if ONLY.match(text) or HARD.search(text):
