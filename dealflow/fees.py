@@ -25,9 +25,6 @@ def estimate(payer, paid):
     return schedule(paid) if schedule else None
 
 
-GOAL = 5_000  # the least a deal should be able to pay
-
-
 def payout(payer):
     """What this buyer could pay, in words. Unknown stays unknown."""
     if payer["rules"].get("schedule") == "king":

@@ -15,6 +15,11 @@ except ImportError:
     EmailReplyParser = None
 
 try:
+    from dateparser.search import search_dates  # reads "Monday", "5 January", "the 8th of January", "next week"
+except ImportError:
+    search_dates = None
+
+try:
     from ftfy import fix_text  # turns "donâ€™t" back into "don't"
 except ImportError:
     fix_text = html.unescape
@@ -31,6 +36,52 @@ def tidy(text):
     """
     text = APOSTROPHE.sub("'", fix_text(text).replace("\u00c2\u00a0", " "))
     return "".join(" " if unicodedata.category(c) == "Zs" else c for c in text if unicodedata.category(c) != "Cf")
+
+
+try:
+    from spellchecker import SpellChecker  # its list of real English words, loaded when the first reply is read
+except ImportError:
+    SpellChecker = None
+
+NO_WORDS = ("not never don't won't can't doesn't we'll i'll no nope thanks thank pass please take remove delete stop quit leave alone lose refrain discontinue unsubscribe opt out "
+            "contact contacting email emails emailing emailed write writing send sending message messages reach call again further ever anymore more "
+            "interest interested solicit unsolicited spam from list off our name number address this these have hear got cease desist company communication currently really away hard").split()
+
+
+@functools.lru_cache(1)
+def _real_words():
+    return SpellChecker(language="en", distance=1)
+
+
+def _slips(word):
+    """The word with one letter swapped, dropped or doubled."""
+    for i in range(1, len(word)):
+        yield word[:i - 1] + word[i] + word[i - 1] + word[i + 1:]
+    for i in range(len(word)):
+        yield word[:i] + word[i + 1:]
+        yield word[:i] + word[i] + word[i:]
+
+
+SLIPS = {}
+for _w in NO_WORDS:
+    for _s in _slips(_w):
+        if len(_s) > 2:
+            SLIPS.setdefault(_s, _w)
+
+
+def mend(text):
+    """The same text with mistyped words of a no put right: "do nto cotnact us" is a no. Real words, names and codes stay as they are."""
+    if SpellChecker is None:
+        return text
+
+    def word(m):
+        w = m[0].lower()
+        if w not in SLIPS or w in NO_WORDS or m[0].isupper() and len(w) < 5 or w in _real_words():
+            return m[0]
+        if m[0].istitle() and re.search(r"[\w,]\s+$", text[:m.start()]):
+            return m[0]  # a capital inside a sentence is a name
+        return SLIPS[w]
+    return re.sub(r"(?<![\w@./-])[A-Za-z][A-Za-z']+[A-Za-z](?![\w@/]|\.\w)", word, text)
 
 
 OURS = re.compile(r"this is a business solicitation.*?(?:won't write again\.?|$)", re.I | re.S)
@@ -110,7 +161,7 @@ def _opening(text, sender=""):
 
 def mild(text):
     """A no to this one thing, such as "not interested in selling the forklifts", with no request to stop writing."""
-    text = own_words(text)
+    text = mend(own_words(text))
     return bool(NO.search(text)) and not NO.search(THANKS.sub(" ", SOFT.sub(" ", text))) and not ONLY.match(text)
 
 
@@ -184,6 +235,7 @@ def sort_reply(sender, subject, body):
     text = own_words(body)
     if foreign_no(text):
         return "no"
+    text = mend(text)
     # A long or questioning "no" may still hold an opening or a referral, but an opt-out always counts.
     if NO.search(text) or ONLY.match(text):
         if ONLY.match(text) or HARD.search(text):
@@ -204,20 +256,27 @@ MONTHS = {m: n for n, m in enumerate("jan feb mar apr may jun jul aug sep oct no
 BACK = re.compile(r"(?:return(?:ing)?|re-?open(?:ing)?|back|until|through|resume)\b[^.\n]{0,40}?(?:(\d{1,2})/(\d{1,2})(?:/\d{2,4})?|\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.? (\d{1,2}))", re.I)
 
 
+PHRASE = re.compile(r"\b(?:return(?:ing)?|back|until|till|through|resume)\b([^.\n]{3,60})", re.I)
+DAYLIKE = re.compile(r"\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b|\b(?:mon|tues|wednes|thurs|fri|satur|sun)day\b|\d{4}-\d\d-\d\d|\btomorrow\b|\bnext week\b", re.I)
+
+
 def back_on(text, today):
     """The day an out-of-office reply says they return, if it names one in the next 120 days."""
-    m = BACK.search(own_words(text))
-    if not m:
-        return None
-    month, day = (int(m[1]), int(m[2])) if m[1] else (MONTHS[m[3].lower()], int(m[4]))
-    for year in (today.year, today.year + 1):
-        try:
-            d = dt.date(year, month, day)
-        except ValueError:
-            return None
-        if today <= d <= today + dt.timedelta(days=120):
-            return d
-    return None
+    words, days = own_words(text), []
+    m = BACK.search(words)
+    if m:
+        month, day = (int(m[1]), int(m[2])) if m[1] else (MONTHS[m[3].lower()], int(m[4]))
+        for year in (today.year, today.year + 1):
+            try:
+                days.append(dt.date(year, month, day))
+            except ValueError:
+                pass
+    elif search_dates:
+        now = dt.datetime.combine(today, dt.time())
+        for phrase in PHRASE.findall(words):
+            if DAYLIKE.search(phrase):
+                days += [d.date() for _, d in search_dates(phrase, languages=["en"], settings={"RELATIVE_BASE": now, "PREFER_DATES_FROM": "future"}) or []][:1]
+    return next((d for d in days if today <= d <= today + dt.timedelta(days=120)), None)
 
 
 def results(state):

@@ -1,7 +1,15 @@
 # The engine runs on the standard library. These make it better, and it falls back without them.
-email-reply-parser>=0.5.12   # MIT, by Zapier: cuts quoted text out of replies
-rapidfuzz>=3.0               # MIT: finds the same company under another spelling
-warn-scraper>=1.2.182        # Apache-2.0, Big Local News: official closing lists, only for `warn`
-pytest
-markitdown[docx,pdf,xls,xlsx]
-holidays
+# Exact versions, so an upstream release can't change the live run unseen. docs/TOOLS.md says how to update them.
+email-reply-parser==0.5.12   # MIT, by Zapier: cuts quoted text out of replies
+ftfy==6.3.1                  # Apache-2.0: repairs garbled characters in replies
+pyspellchecker==0.9.2        # MIT: tells a mistyped "no" from a real word
+rapidfuzz==4.0.1             # MIT: finds the same company under another spelling
+dateparser==1.5.1            # BSD-3-Clause: return dates in out-of-office replies
+markitdown[docx,pdf,xls,xlsx]==0.1.10   # MIT, by Microsoft: attached equipment lists
+reportlab==5.2.0             # BSD: invoices and agreements as PDF
+pillow-heif==1.9.0          # BSD-3-Clause: photos from iPhones
+holidays==0.111              # MIT: US federal holidays
+warn-scraper==1.2.182        # Apache-2.0, Big Local News: official closing lists, only for `warn`
+pytest==9.2.0
+hypothesis==6.179.0          # MPL-2.0: makes up odd replies for the tests, not used in the live run
+ruff==0.17.8                 # MIT: finds misspelt or missing names, only for the push check

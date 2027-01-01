@@ -5,11 +5,10 @@ import io
 import json
 import re
 import sys
-from email.utils import parseaddr
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from . import answers, attachments, auctions, contacts, fees, inbox, leads, listings, names, paperwork, reader, spam, statepages, terms, warnlists
+from . import answers, attachments, auctions, contacts, fees, gdelt, inbox, leads, listings, names, notices, paperwork, pdf, reader, spam, statepages, terms, warnlists
 from .data import load
 from .lanes import load_lanes
 from .match import usable
@@ -235,8 +234,14 @@ def find_leads(a):
             new, failed = leads.find(a.today, companies, seen, plants=plants)
             more, bad = statepages.find(a.today, companies, seen, plants)
             new, failed = new + more, failed + bad
+            read, until = ROOT / "data" / "news_read.json", dt.datetime.now(dt.timezone.utc).replace(tzinfo=None) - dt.timedelta(minutes=30)
+            since = dt.datetime.fromisoformat(json.loads(read.read_text())["until"]) if read.exists() else until - gdelt.LONGEST
+            more, bad = gdelt.find(since, until, companies, {**seen, **{url: {"title": title} for title, url in new}}, plants)
+            new, failed = new + more, failed + bad
+            if not bad:  # after a failure the same hours are read again next time
+                read.write_text(json.dumps({"until": until.isoformat(timespec="minutes")}) + "\n")
             seen |= {url: {"title": title[:130], "found": str(a.today)} for title, url in new}
-        todo = [(u, r) for u, r in seen.items() if not r.get("done") and (r["title"].startswith(statepages.AGAIN) or not leads.is_known(r["title"], companies, plants))]
+        todo = [(u, r) for u, r in seen.items() if not r.get("done") and (r["title"].startswith((statepages.AGAIN, gdelt.NEWS)) or not leads.is_known(r["title"], companies, plants))]
         for url, r in todo:
             print(f"{r['found']}  {r['title']}\n     {url}")
         print(f"{len(todo)} links to read")
@@ -384,6 +389,42 @@ def warn_lists(a):
     return 1 if failed else 0
 
 
+def notice_list(a):
+    today = dt.datetime.now(ZoneInfo("America/New_York")).date()
+    least = a.jobs if a.jobs is not None else 10 if a.medical else 40
+    try:
+        rows, skipped, newest = notices.new(notices.download(), today - dt.timedelta(days=a.days), today, least, a.medical)
+    except (OSError, ValueError) as e:
+        sys.exit(f"NOT READ: {e}")
+    try:
+        rows = notices.best_first(rows + notices.michigan(notices.download(notices.MICHIGAN), today, least, a.medical))
+    except (OSError, ValueError, KeyError) as e:
+        print(f"MICHIGAN NOT READ: {str(e)[:150]}")
+    have, plants = companies(), load(ROOT / "data")[0]
+    fresh = []
+    for r in rows:
+        on_file = {k for n in notices.also_called(r["company"]) for k in names.known(n, have)}
+        other = notices.another_plant(r, on_file, plants)
+        if not on_file or other:
+            fresh.append({**r, **({"on_file_elsewhere": other} if other else {})})
+    print(f"{len(fresh)} to look up, {len(rows) - len(fresh)} already in the system, {skipped} clearly not {'medical sites' if a.medical else 'factories'}. Newest notice loaded {newest}.")
+    if today - newest > dt.timedelta(days=14):
+        print("STALE: nothing new in this file for two weeks. Use `warn` and the states' own pages.")
+    for r in fresh[:a.limit]:
+        near = sorted({m for n in notices.also_called(r["company"]) for m in names.maybe(n, have) + names.inside(n, have)})
+        town = [c for c in notices.same_town(r, plants) if c not in near]
+        print(json.dumps({**r, **({"may_be": near} if near else {}), **({"on_file_in_that_town": town} if town else {})}))
+    if len(fresh) > a.limit:
+        print(f"... {len(fresh) - a.limit} more not shown. Raise --limit.")
+    return 0
+
+
+def companies():
+    """Every company already in the system, in any role, held plants included, so nobody looks at one twice."""
+    plants, payers, _ = load(ROOT / "data")
+    return {p["company"] for p in plants} | {p["name"] for p in payers} | {c for i in load_lanes(ROOT / "data" / "lanes")[0] for c in i["companies"]}
+
+
 def main():
     ap = argparse.ArgumentParser(prog="dealflow")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -430,6 +471,11 @@ def main():
     wl = sub.add_parser("warn", help="new rows on state closing-notice lists (needs warn-scraper)")
     wl.add_argument("states", nargs="+")
     wl.add_argument("--limit", type=int, default=200)
+    nl = sub.add_parser("notices", help="new closing notices from about 40 states in one go, factories first")
+    nl.add_argument("--days", type=int, default=14, help="published in the last this many days. The file can run a week behind")
+    nl.add_argument("--medical", action="store_true", help="hospitals, surgery and imaging centers instead of factories")
+    nl.add_argument("--jobs", type=int, help="leave out smaller layoffs (default 40, or 10 with --medical); unknown sizes stay in")
+    nl.add_argument("--limit", type=int, default=100)
     kn = sub.add_parser("known", help="is this company already in the system under another spelling?")
     kn.add_argument("names", nargs="+")
     kn.add_argument("--city", action="append", default=[], help="also list every plant already in this town")
@@ -449,7 +495,7 @@ def main():
     sc.add_argument("--all", action="store_true", help="show the clean ones too")
     sub.add_parser("coverage", help="how many buyers could pay for each kind of machinery")
     sub.add_parser("terms", help="check buyers' fee pages for changes")
-    rl = sub.add_parser("read-list", help="equipment lines from a seller's attached xlsx, xls, csv, pdf or docx file")
+    rl = sub.add_parser("read-list", help="equipment lines from a seller's attached xlsx, xls, csv, pdf or docx file, a scan or a photo")
     rl.add_argument("file")
     ng = sub.add_parser("nudge", help="prepare one reminder for each conversation gone quiet: prints the state rows to merge")
     ng.add_argument("--state", default=ROOT / "data" / "state.json")
@@ -465,6 +511,8 @@ def main():
         v.add_argument(name)
     v.add_argument("amount", type=float)
     v.add_argument("basis")
+    for paper in (g, v):
+        paper.add_argument("--pdf", metavar="FILE", help="also save it as a PDF")
     a = ap.parse_args()
     if a.cmd == "run":
         return run(a)
@@ -479,8 +527,7 @@ def main():
     if a.cmd == "auctions":
         return auction_check(a)
     if a.cmd == "known":
-        plants, payers, _ = load(ROOT / "data")
-        have = {p["company"] for p in plants} | {p["name"] for p in payers} | {c for i in load_lanes(ROOT / "data" / "lanes")[0] for c in i["companies"]}
+        have, plants = companies(), load(ROOT / "data")[0]
         towns = lambda c: c + (f" (on file: {t}; another town is a new plant)" if (t := "; ".join(f"{p['city']}, {p['state']}" for p in plants if p["company"] == c)) else "")
         for n in a.names:
             near = [towns(c) for c in names.maybe(n, have)]
@@ -490,6 +537,8 @@ def main():
         return 0
     if a.cmd == "warn":
         return warn_lists(a)
+    if a.cmd == "notices":
+        return notice_list(a)
     if a.cmd == "sort-reply":
         m = json.load(sys.stdin)
         kind = sort_reply(m["sender"], m["subject"], m["body"])
@@ -512,7 +561,13 @@ def main():
         return watch_terms(a)
     if a.cmd == "read-list":
         try:
-            print("\n".join("- " + x for x in attachments.rows(attachments.to_text(a.file))))
+            text = attachments.to_text(a.file)
+            kept, skipped = attachments.read_rows(text)
+            print("\n".join("- " + x for x in kept))
+            if skipped:
+                print(f"LEFT OUT, {len(skipped)} lines. Add any that is a machine:\n" + "\n".join("  " + x for x in skipped[:40]) + ("\n  ..." if len(skipped) > 40 else ""), file=sys.stderr)
+            if attachments.is_picture(a.file, text):
+                print("READ FROM A PICTURE: letters and digits can be wrong. Open the file and check every line.", file=sys.stderr)
         except (OSError, ValueError) as e:
             sys.exit(f"NOT READ: {e}")
         return 0
@@ -562,16 +617,23 @@ def main():
         return 1 if failed else 0
     if a.cmd == "fee":
         print(f"${fees.king(a.paid):,.2f}")
-    elif a.cmd == "agreement":
-        rate = a.rate
-        if not rate:
-            payer = next((p for p in load(ROOT / "data")[1] if names.same(p["name"], a.buyer)), None)
-            if not payer or not payer["rules"].get("schedule"):
-                sys.exit(f"{a.buyer} publishes no fee schedule, so add the fee it agreed to: --rate \"5% of the price it pays the owner\"")
-            rate = "the rate in Buyer's published finder's fee program"
-        print(paperwork.agreement(a.finder, a.buyer, rate))
     else:
-        print(paperwork.invoice(a.number, a.finder, a.buyer, a.lead, a.amount, a.basis, dt.datetime.now(ZoneInfo("America/New_York")).date()))
+        if a.cmd == "agreement":
+            rate = a.rate
+            if not rate:
+                payer = next((p for p in load(ROOT / "data")[1] if names.same(p["name"], a.buyer)), None)
+                if not payer or not payer["rules"].get("schedule"):
+                    sys.exit(f"{a.buyer} publishes no fee schedule, so add the fee it agreed to: --rate \"5% of the price it pays the owner\"")
+                rate = "the rate in Buyer's published finder's fee program"
+            text = paperwork.agreement(a.finder, a.buyer, rate)
+        else:
+            text = paperwork.invoice(a.number, a.finder, a.buyer, a.lead, a.amount, a.basis, dt.datetime.now(ZoneInfo("America/New_York")).date())
+        print(text)
+        if a.pdf:
+            try:
+                pdf.save(text, a.pdf)
+            except (OSError, ValueError) as e:
+                sys.exit(f"NO PDF: {e}")
     return 0
 
 
