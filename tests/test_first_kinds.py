@@ -1,4 +1,4 @@
-"""Factory machinery, medical equipment, real estate wholesaling and company records come before every other kind of deal."""
+"""Factory machinery, medical equipment, real estate wholesaling, company records and companies for investors come before every other kind of deal."""
 import datetime as dt
 from pathlib import Path
 

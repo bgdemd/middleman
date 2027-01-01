@@ -1,0 +1,111 @@
+{
+ "lane": "company-finder",
+ "name": "Companies for investors",
+ "items": [
+  {
+   "key": "hadley-capital-finder",
+   "channel": "email",
+   "role": "payer",
+   "title": "Hadley Capital",
+   "company": "Hadley Capital",
+   "to": "info@hadleycapital.com",
+   "phone": "",
+   "subject": "Finder's fee for companies you'd want to buy",
+   "body": "Hello,\n\nYour site says you pay finder's fees when you buy a small company, often 5% of the first $1 million and less on each million after that.\n\nI'm an individual in Massachusetts with no company and no broker or securities licence. I would write to owners, and if one wants to talk and agrees to be named, introduce them to you and step out. I wouldn't value the business, negotiate or handle money. I'm new to this and have no company to show you today.\n\nCould you tell me:\n1. Would you pay someone like me, and at what rate today?\n2. Would you pay the fee if the deal is a sale of shares, or only a sale of assets? Does your lawyer need me to be registered anywhere?\n3. Which industries, places and sizes do you want most right now?\n4. May I email owners I don't already know, one at a time, without naming you?\n5. How long does an introduction stay mine?\n\nIf it fits, please send your finder's agreement for me to read.\n\n{{NAME}}\n{{ADDRESS}}\n\nThis is a business solicitation. If you would rather not hear from me, reply \"no thanks\" and I won't write again.",
+   "source": "https://www.hadleycapital.com/insights/small-business-private-equity/finders-fee-agreements-in-small-company-acquisitions",
+   "why": [
+    "Says it has paid millions of dollars in finder's fees",
+    "Says it pays non-traditional finders too",
+    "Buys light manufacturing, business services and distribution"
+   ],
+   "score": 95,
+   "payout": "$50,000 on a $1 million company and $200,000 on a $10 million one, at the rate it calls most common",
+   "low": false,
+   "topic": "finding companies for you to buy"
+  },
+  {
+   "key": "skylight-capital-finder",
+   "channel": "email",
+   "role": "payer",
+   "title": "Skylight Capital",
+   "company": "Skylight Capital",
+   "to": "chathaway@sky-cap.com",
+   "phone": "",
+   "subject": "Finder's fee for companies you'd want to buy",
+   "body": "Hello,\n\nYour criteria page says you pay a 5% finder's fee when someone brings you a company no broker is already selling.\n\nI'm an individual in Massachusetts with no company and no broker or securities licence. I would write to owners, and if one wants to talk and agrees to be named, introduce them to you and step out. I wouldn't value the business, negotiate or handle money. I'm new to this and have no company to show you today.\n\nCould you tell me:\n1. Would you pay someone like me, and at what rate today?\n2. Would you pay the fee if the deal is a sale of shares, or only a sale of assets? Does your lawyer need me to be registered anywhere?\n3. Which industries, places and sizes do you want most right now?\n4. May I email owners I don't already know, one at a time, without naming you?\n5. How long does an introduction stay mine?\n\nIf it fits, please send your finder's agreement for me to read.\n\n{{NAME}}\n{{ADDRESS}}\n\nThis is a business solicitation. If you would rather not hear from me, reply \"no thanks\" and I won't write again.",
+   "source": "https://skylight-capital.com/acquisition-criteria/",
+   "why": [
+    "Publishes 5% for companies no broker represents",
+    "Wants $500,000 to $5 million in yearly profit (EBITDA)",
+    "Strong preference for the Pacific Northwest"
+   ],
+   "score": 90,
+   "payout": "5%, so $100,000 on a $2 million company",
+   "low": false,
+   "topic": "finding companies for you to buy"
+  },
+  {
+   "key": "angeles-crest-finder",
+   "channel": "email",
+   "role": "payer",
+   "title": "Angeles Crest Capital",
+   "company": "Angeles Crest Capital",
+   "to": "rblair@angelescrestcapital.com",
+   "phone": "",
+   "subject": "Finder's fee for companies you'd want to buy",
+   "body": "Hello,\n\nYour 2022 finder's agreement sets a fee of at least $100,000 if you buy a company the finder introduced.\n\nI'm an individual in Massachusetts with no company and no broker or securities licence. I would write to owners, and if one wants to talk and agrees to be named, introduce them to you and step out. I wouldn't value the business, negotiate or handle money. I'm new to this and have no company to show you today.\n\nCould you tell me:\n1. Would you pay someone like me, and at what rate today?\n2. Would you pay the fee if the deal is a sale of shares, or only a sale of assets? Does your lawyer need me to be registered anywhere?\n3. Which industries, places and sizes do you want most right now?\n4. May I email owners I don't already know, one at a time, without naming you?\n5. How long does an introduction stay mine?\n\nIf it fits, please send your finder's agreement for me to read.\n\n{{NAME}}\n{{ADDRESS}}\n\nThis is a business solicitation. If you would rather not hear from me, reply \"no thanks\" and I won't write again.",
+   "source": "https://angelescrestcapital.com/wp-content/uploads/2022/07/ACC-Finders-Fee-Agreement-v-7-5-22.pdf",
+   "why": [
+    "Published agreement has a $100,000 minimum",
+    "Agreement dates from 2022",
+    "Finder must state they don't need to register as a broker"
+   ],
+   "score": 75,
+   "payout": "At least $100,000, from its 2022 agreement. Check it still applies",
+   "low": false,
+   "topic": "finding companies for you to buy"
+  },
+  {
+   "key": "oak-stream-finder",
+   "channel": "email",
+   "role": "payer",
+   "title": "Oak Stream Partners",
+   "company": "Oak Stream Partners",
+   "to": "acquisitions@oakstreampartners.com",
+   "phone": "",
+   "subject": "Finder's fee for companies you'd want to buy",
+   "body": "Hello,\n\nYour deal sources page says independent finders can earn a success fee, and that you start from a short summary that doesn't name the company.\n\nI'm an individual in Massachusetts with no company and no broker or securities licence. I would write to owners, and if one wants to talk and agrees to be named, introduce them to you and step out. I wouldn't value the business, negotiate or handle money. I'm new to this and have no company to show you today.\n\nCould you tell me:\n1. Would you pay someone like me, and at what rate today?\n2. Would you pay the fee if the deal is a sale of shares, or only a sale of assets? Does your lawyer need me to be registered anywhere?\n3. Which industries, places and sizes do you want most right now?\n4. May I email owners I don't already know, one at a time, without naming you?\n5. How long does an introduction stay mine?\n\nIf it fits, please send your finder's agreement for me to read.\n\n{{NAME}}\n{{ADDRESS}}\n\nThis is a business solicitation. If you would rather not hear from me, reply \"no thanks\" and I won't write again.",
+   "source": "https://www.oakstreampartners.com/deal-sources/",
+   "why": [
+    "Has a page for independent finders",
+    "Wants $1 million to $15 million in yearly profit (EBITDA)",
+    "May not reply until there is a company to describe"
+   ],
+   "score": 70,
+   "payout": "Unknown: the fee is agreed deal by deal and paid at closing",
+   "low": false,
+   "topic": "finding companies for you to buy"
+  },
+  {
+   "key": "acquire-com-referrals",
+   "channel": "email",
+   "role": "payer",
+   "title": "Acquire.com",
+   "company": "Acquire.com",
+   "to": "support@acquire.com",
+   "phone": "",
+   "subject": "Questions about referring business owners",
+   "body": "Hello,\n\nYour referral page says you pay 25% of your closing fee when a referred owner sells their business. I'm an individual in Massachusetts with no company and no broker or securities licence. Before I refer anyone, could you tell me:\n\n1. Can you pay someone like me, whether the deal is a sale of assets or of shares?\n2. May I email owners I don't already know, one at a time, if I say that you may pay me?\n3. How do you record that an owner came from me?\n4. Is your closing fee still about 6% to 8% of the price?\n\n{{NAME}}\n{{ADDRESS}}\n\nThis is a business solicitation. If you would rather not hear from me, reply \"no thanks\" and I won't write again.",
+   "source": "https://acquire.com/refer-a-business/",
+   "why": [
+    "Publishes 25% of its closing fee",
+    "Anyone can refer, with no account needed",
+    "Pays within about 60 days of the sale"
+   ],
+   "score": 85,
+   "payout": "$11,400 on a $650,000 sale and $60,000 on a $4 million sale, from its own examples",
+   "low": false,
+   "topic": "your referral program"
+  }
+ ]
+}

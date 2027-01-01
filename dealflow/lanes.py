@@ -10,7 +10,7 @@ from . import drafts
 from .data import EMAIL, PRESS, slug
 
 KINDS = {"email": "lane_email", "form": "lane_form"}  # nothing here may ask for a phone call
-FIRST = {"Medical equipment", "Real estate wholesaling", "Company records"}  # with factory machinery, the kinds of deal the person wants first
+FIRST = {"Medical equipment", "Real estate wholesaling", "Company records", "Companies for investors"}  # with factory machinery, the kinds of deal the person wants first
 NEEDED = ("key", "channel", "role", "title", "company", "subject", "body", "source", "why", "score", "payout")
 
 

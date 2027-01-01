@@ -38,7 +38,7 @@ Save to `/mnt/project-files/<your folder>/lane.json`, then message the equipment
 - `seen_on` (optional, for listings) the day the listing was last open. After 10 days it is held until someone opens it again and updates this.
 - `role` `payer` if they would pay Brock, `source` if they have the lead, goods or customer.
 - `urgent` (optional) true for a buyer whose answer is needed within days, for example because a big site is about to close. It goes out with the first machinery buyers.
-- `score` 0 to 100. Medical equipment, real estate wholesaling and company records get 100 more (`FIRST` in `dealflow/lanes.py`), so together with factory machinery they always come before the other kinds. `topic` finishes the sentence "I wrote on January 5 about ...".
+- `score` 0 to 100. Medical equipment, real estate wholesaling, company records and companies for investors get 100 more (`FIRST` in `dealflow/lanes.py`), so together with factory machinery they always come before the other kinds. `topic` finishes the sentence "I wrote on January 5 about ...".
 - `after` (optional) the `key` of another item in your file. This item stays locked on the page until that one is marked agreed, then unlocks at once.
 - Leave `[ADD ...]` in a body only where Brock must fill something in. The page blocks sending until it is gone.
 
