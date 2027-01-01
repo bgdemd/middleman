@@ -100,8 +100,9 @@ def test_the_state_lists(go, monkeypatch):
 
 def test_replies_and_papers(go):
     ask = lambda cmd, **m: go(cmd, stdin=json.dumps(m))[1]
+    back = dt.date.today() + dt.timedelta(days=20)
     assert ask("sort-reply", sender="a@b.com", subject="Re: x", body="Please remove me").strip() == "no"
-    assert ask("sort-reply", sender="a@b.com", subject="Out of office", body="I am out of the office until January 11.").startswith("away 20")
+    assert ask("sort-reply", sender="a@b.com", subject="Out of office", body=f"I am out of the office until {back:%B} {back.day}.").strip() == f"away {back}"
     item = {"kind": "plant_email", "title": "Acme", "to": "info@acme.com", "subject": "Presses", "body": "Hello"}
     assert isinstance(json.loads(ask("draft-answer", sender="a@acme.com", body="What do you charge?", item=item)), dict)
     assert go("fee", 1000)[1].startswith("$")
