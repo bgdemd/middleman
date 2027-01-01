@@ -32,9 +32,10 @@ def test_listing_agents():
         assert topics(text, HOME) == ["handled"], text
     for text in ("It's under contract but the buyer may drop out", "Call the office"):
         assert not topics(text, HOME), text
-    for text in ("Yes available, seller open to assignment, needs roof. POF required and $5k EMD.", "What's your best number?", "Assignment is not a problem.", "Send an offer."):
+    for text in ("Yes available, seller open to assignment, needs roof.", "What's your best number?", "Assignment is not a problem.", "Send an offer."):
         r = draft_answer(text, HOME)
         assert r["topics"] == ["available"] and "not ready to name a price" in r["answer"], text
+    assert topics("Yes available, seller open to assignment. POF required and $5k EMD.", HOME) == ["funds", "available"]
     assert topics("Are you working with an agent? Send an offer.", HOME) == ["agent", "available"]
     assert not topics("Send your offer with a signed contract", HOME)
 

@@ -738,7 +738,7 @@ def test_buyer_terms_are_kept_in_their_words(leads):
     assert stated_terms("Thanks, we'll get back to you.") == ""
     partner = {"kind": "lane_email", "role": "payer", "lane": "Equipment financing"}
     assert draft_answer("Sounds good. Do you have any clients in mind?", partner)["topics"] == ["leads"]
-    assert not draft_answer("Can we set up a call?", {**partner, "lane": "Real estate wholesaling"})["answer"]
+    assert draft_answer("Can we set up a call?", {**partner, "lane": "Real estate wholesaling"})["topics"] == ["call"]
     assert not draft_answer("Can we set up a call?", {**partner, "role": "source"})["answer"]
 
 

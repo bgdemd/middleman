@@ -9,7 +9,7 @@ from email.utils import parseaddr
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from . import answers, attachments, auctions, contacts, fees, inbox, leads, listings, names, paperwork, reader, spam, statepages, terms, warnlists
+from . import answers, attachments, auctions, contacts, fees, houses, inbox, leads, listings, names, paperwork, reader, spam, statepages, terms, warnlists
 from .data import load
 from .lanes import load_lanes
 from .match import usable
@@ -197,6 +197,28 @@ def auction_check(a):
     for pid, e in failed.items():
         print(f"NOT CHECKED {pid}: {e}")
     return 1 if found or failed else 0
+
+
+def house_check(a):
+    """Exit code 1 while anything is missing or a date needs action."""
+    try:
+        deal, today = json.loads(Path(a.file).read_text(encoding="utf-8")), dt.datetime.now(ZoneInfo("America/New_York")).date()
+        r = houses.review(deal, today)
+    except (OSError, ValueError, TypeError, AttributeError) as e:
+        sys.exit(f"NOT READ {a.file}: {e}")
+    for x in r["alerts"]:
+        print("NOW: " + x)
+    if r["price"]:
+        print(f"This buyer would pay up to ${r['price']['buyer_pays']:,} in all. Offer the owner at most ${r['price']['offer']:,}" + (" (75% of the asking price)" if r["price"]["capped"] else ""))
+    step, todo = ("making an offer", r["before_offer"]) if r["before_offer"] else ("writing to any buyer", r["before_buyers"])
+    if todo:
+        print(f"Before {step}, still needed:\n" + "\n".join("  - " + x for x in todo))
+        if step == "making an offer" or not deal.get("signed_on"):
+            print("Say this in the offer and in the contract:\n  " + houses.OWNER)
+        return 1
+    subject, body = houses.deal_email(deal, today)
+    print(f"Subject: {subject}\n\n{body}")
+    return 1 if r["alerts"] else 0
 
 
 def spam_check(a):
@@ -445,6 +467,8 @@ def main():
     sub.add_parser("sort-reply", help="sort one reply: JSON on stdin with sender, subject and body")
     wr = sub.add_parser("report", help="the last 7 days in a few lines")
     wr.add_argument("--state", default=ROOT / "data" / "state.json")
+    hs = sub.add_parser("house", help="one house deal from a JSON file: the most to offer, what is missing at each step, and the email to buyers once nothing is")
+    hs.add_argument("file")
     sc = sub.add_parser("spam", help="score every queued email with SpamAssassin")
     sc.add_argument("--all", action="store_true", help="show the clean ones too")
     sub.add_parser("coverage", help="how many buyers could pay for each kind of machinery")
@@ -496,6 +520,8 @@ def main():
         back = back_on(m["body"], dt.datetime.now(ZoneInfo("America/New_York")).date()) if kind == "away" else None
         print(kind + (f" {back}" if back else ""))
         return 0
+    if a.cmd == "house":
+        return house_check(a)
     if a.cmd == "spam":
         return spam_check(a)
     if a.cmd == "leads":

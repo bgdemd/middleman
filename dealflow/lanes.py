@@ -6,7 +6,7 @@ import datetime as dt
 import json
 from pathlib import Path
 
-from . import drafts
+from . import drafts, houses
 from .data import EMAIL, PRESS, slug
 
 KINDS = {"email": "lane_email", "form": "lane_form"}  # nothing here may ask for a phone call
@@ -62,11 +62,12 @@ def _item(lane, name, d):
         raise ValueError("source must be an https link")
     if not isinstance(d["why"], list) or not 0 <= d["score"] <= 100:
         raise ValueError("why must be a list and score 0 to 100")
-    issues = drafts.problems(kind, d["subject"], d["body"])
+    issues = drafts.problems(kind, d["subject"], d["body"]) + (houses.wording(d["role"], d["body"]) if name == houses.LANE else [])
     if issues:
         raise ValueError("; ".join(issues))
     return {"id": f"{lane}-{slug(d['key'])}", "kind": kind, "lane": name, "role": d["role"], "title": d["title"], "to": to, "phone": phone,
             "score": d["score"] + (100 if d.get("urgent") is True or name in FIRST else 0), "why": [str(w) for w in d["why"]], "subject": d["subject"], "body": d["body"], "source": d["source"],
             "topic": d.get("topic") or "", "plants": [], "companies": [d["company"]], "payer": "", "parent": "",
             "payout": d["payout"], "low": d.get("low") is True, **({"hold": d["hold"]} if d.get("hold") else {}),
-            **({"seen_on": str(dt.date.fromisoformat(d["seen_on"]))} if d.get("seen_on") else {})}
+            **({"seen_on": str(dt.date.fromisoformat(d["seen_on"]))} if d.get("seen_on") else {}),
+            **({"listed_on": str(dt.date.fromisoformat(d["listed_on"]))} if d.get("listed_on") else {})}

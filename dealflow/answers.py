@@ -5,6 +5,7 @@ No draft is made when the reply asks for a signature, tax or bank details, or wh
 import datetime as dt
 import re
 
+from . import houses
 from .drafts import ADDRESS, NAME
 from .replies import SOFT, mixed, offers, own_words
 
@@ -132,6 +133,7 @@ LISTING_GONE = re.compile(r"(?:went|is|it's|now|already|currently) (?!not )(?:\w
                           r"(?:won't|will not|can't|cannot|doesn't|does not|not|no|never)\b[^.?\n]{0,30}\bassign", re.I)
 LISTING = [  # listing agents. Nothing here is an offer.
     ("agent", r"(?:working with|have|represented by) (?:an?|your) (?:\w+ )?(?:agent|realtor|broker)\b", "I don't have an agent, and I'm not one myself."),
+    ("funds", r"proof of funds|\bpof\b", "I won't send proof of funds that isn't mine. I'd be relying on a buyer to take over the contract, and the owner should know that. If that rules it out, I understand."),
     ("available", r"\b(?:yes|still|is|it's) (?:\w+ )?(?:available|active|for sale)\b|\bopen to\b|\bassign\w* (?:is|are|would be) (?:ok|okay|fine|allowed|acceptable|not a problem)|(?:send|make|submit|write)[^.?\n]{0,20}\boffer\b|(?:best|highest) (?:number|price|offer)|what (?:would|can|could|will) you (?:pay|offer)",
      "I'm not ready to name a price yet. Could you send recent photos, what you know about the repairs, and the nearby sales you'd look at? "
      "I'll use them to find out what a cash buyer would pay. I won't make an offer or sign anything until I know that, and I'll tell you either way."),
@@ -156,6 +158,16 @@ def draft_answer(body, item):
         return out
     kind = item.get("kind", "")
     seller = kind.startswith("plant")
+    home_buyer = item.get("lane") == houses.LANE and item.get("role") == "payer"
+    if home_buyer and not HAND.search(re.sub(r"\bcontracts?\b|\bsign(?:ed|ing)? (?:contracts?|agreements?)\b|\bwire\b", " ", text, flags=re.I)) and not mixed(text):
+        # A buyer of contracts says "contract" in every answer, so that word alone is no reason to stop.
+        topics, words, note = houses.answer_buyer(text)
+        if not words and re.search(_pattern(PARTNER, "call"), text, re.I):
+            topics, words = ["call"], "I keep everything in email, so we both have a clear written record. Could you answer the questions in my first email here?"
+        out |= {"topics": topics, "note": note or ("" if words else "Nothing prepared fits what they wrote.")}
+        if words:
+            out["answer"] = f"Hello,\n\n{words}\n\n{NAME}\n{ADDRESS}"
+        return out
     if HAND.search(text):
         out["note"] = "They mention paperwork, a signature, or tax or bank details, so this one is yours to answer."
         return out
