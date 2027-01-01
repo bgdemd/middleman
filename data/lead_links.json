@@ -316,6 +316,7 @@
   "title": "Ardo sets timetable for Gro\u00df-Enzersdorf plant closure - Daily Alpine"
  },
  "https://www.dailyherald.com/2026/12/29/top-stories-of-2026-vista-medical-center-east-closing/": {
+  "done": true,
   "found": "2026-12-31",
   "title": "Medical: Vista Medical Center East (IL) closing. For when a medical buyer agrees"
  },
@@ -343,10 +344,12 @@
   "title": "Pasta maker Buitoni to close factory in US"
  },
  "https://www.knau.org/knau-and-arizona-news/2026-12-30/local-officials-worry-about-ripple-effect-after-grand-canyon-medical-center-closure": {
+  "done": true,
   "found": "2026-12-31",
   "title": "Medical: Grand Canyon Medical Center (AZ) has closed. For when a medical buyer agrees"
  },
  "https://www.kxii.com/2026/12/17/my-coworkers-are-my-family-former-sherman-medical-center-employees-attend-job-fair-week-after-hospital-closes/": {
+  "done": true,
   "found": "2026-12-31",
   "title": "Medical: Sherman Medical Center (TX) has closed. For when a medical buyer agrees"
  },
@@ -399,6 +402,7 @@
   "title": "https://www.snapediting.com/daily-news/2026-12-08-detroit-stamping-plant-serving-ford-gm-and-tesla-to-close-136-jobs/"
  },
  "https://www.theadvocate.com/acadiana/news/business/our-lady-of-lourdes-closes-outpatient-surgery-center/article_2a77c2c2-3151-4dff-938e-b5c661c331a7.html": {
+  "done": true,
   "found": "2026-12-31",
   "title": "Medical: Our Lady of Lourdes closes outpatient surgery center | Business | theadvocate.com"
  },
