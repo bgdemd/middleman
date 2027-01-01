@@ -47,7 +47,7 @@ def parse_page(text):
 
 
 def parse_search(raw):
-    lines = [x[5:].strip() for x in raw.splitlines() if x.startswith("data:")] or [raw]
+    lines = [x[5:].strip() for x in raw.split("\n") if x.startswith("data:")] or [raw]
     msg = json.loads(lines[-1])
     result = msg.get("result") or {}
     text = "\n".join(c.get("text", "") for c in result.get("content", []) if c.get("type") == "text")

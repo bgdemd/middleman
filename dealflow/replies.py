@@ -9,6 +9,8 @@ import re
 import unicodedata
 from email.utils import parseaddr
 
+from .data import day
+
 try:
     from email_reply_parser import EmailReplyParser
 except ImportError:
@@ -36,11 +38,13 @@ def tidy(text):
 OURS = re.compile(r"this is a business solicitation.*?(?:won't write again\.?|$)", re.I | re.S)
 QUOTED = re.compile(r"^(on .{5,200}wrote:|(?:am|le|el|il|op) .{5,200}(?:schrieb|écrit|escribió|ha scritto|schreef)\b.*:|-+ ?original message ?-+|[*_ ]*from:[*_ ].+|_{10,}|>.*)$", re.I | re.M)
 BOUNCE_FROM = re.compile(r"^(mailer-daemon|postmaster|microsoftexchange[0-9a-f]{8,})@", re.I)
-DELAYED = re.compile(r"\b(delayed|will (?:retry|keep trying)|temporar|not yet been delivered|postponed|continue to (?:attempt|try)|attempts will continue)", re.I)
+DELAYED = re.compile(r"\b(delayed|will (?:retry|keep trying)|temporar|not yet been delivered|postponed|continue to (?:attempt|try)|attempts will continue)|(?:mailbox|inbox)[^.\n]{0,20}\bfull\b|over (?:its |their )?quota|quota exceeded|\b5\.2\.2\b", re.I)  # a full mailbox is still someone's
+BLOCKED = re.compile(r"\b5\.7\.\d+\b|(?:message|e-?mail|mail) (?:was |has been |is )?(?:blocked|rejected)|spam|blacklist|block ?list|policy|reputation|not (?:accepted|allowed|authori[sz]ed)", re.I)
+MISSING = re.compile(r"\b5\.1\.\d+\b|(?:address|user|mailbox|recipient|account|domain)[^.\n]{0,40}(?:not found|unknown|doesn't exist|does not exist|couldn't be found|invalid|disabled|unavailable)|no such (?:user|address|recipient)|(?:unknown|invalid) (?:user|address|recipient)", re.I)
 # Company mail filters report bounces from addresses of their own. The wording is checked against the real bounces collected by flufl.bounce.
 UNDELIVERED = re.compile(r"\b(?:e-?mail|message)\b(?:[^.?]|\.(?!\s+(?-i:[A-Z]))){0,90}\b(?:(?:could not|cannot|can't|couldn't) be delivered|was (?:not delivered|automatically rejected)|has been postponed)|could not deliver (?:your )?message|unable to deliver (?:your )?(?:e-?mail|message)|"
                          r"permanent fatal delivery|non-delivery report|delivery of e-?mail to this address|no such user here|following mail could not be delivered|mail cannot be delivered to the following", re.I)
-AWAY = re.compile(r"out of (?:the )?office|automatic reply|auto-?reply|on (?:vacation|leave|pto)\b|away from (?:my|the) (?:desk|office)|(?:offices? (?:is|are|will be)|we are|we're|we will be) closed (?:for|until|through|from)\b[^\n]{0,80}(?:holiday|new year|christmas|re-?open|return)", re.I)
+AWAY = re.compile(r"happy (?:new year|holidays|thanksgiving)[^\n]{0,40}\bclosed (?:for|until|through|from)\b|out of (?:the )?office|automatic reply|auto-?reply|on (?:vacation|leave|pto)\b|away from (?:my|the) (?:desk|office)|(?:offices? (?:is|are|will be)|we are|we're|we will be) closed (?:for|until|through|from)\b[^\n]{0,80}(?:holiday|new year|christmas|re-?open|return)", re.I)
 NO = re.compile(r"\bunsub\w+|\bun-subscribe|no need to (?:reach|follow|contact|write|e-?mail)|(?:\bf\w{0,3}|piss|bug|buzz) off\b|take a hike|leave our (?:\w+ ){0,2}alone|"
                 r"(?:delete|remove) (?:all (?:of )?)?(?:my|our|this)\b[^.\n]{0,20}\b(?:data|info\w*|e-?mail|address)\b|remove\b[^.\n]{0,40}\b(?:mailings?|distribution)\b|\bremove from (?:your |the )?list|did not consent|\bblock me\b|\bdesist\b|lose my contact|"
                 r"no interest here|(?:have|going|need) to pass\b(?! (?:this (?!time)|the\b|it\b|that\b|your\b|on (?!this)))|(?:we|i)(?: a|')(?:re|m) declining|^\W*spam\W*$|reported to the|not being contacted|^\W*(?:please )?cease\W*$|(?:not|n't) (?:bother (?:me|us)|reply again|ask again)|"
@@ -155,6 +159,12 @@ def own_words(body):
     return body[:foot.start()].strip() or body if foot else body
 
 
+def bounce_kind(text):
+    """"blocked" when the address works but refused this email, else "dead". The answer to the first is a web form, to the second another address."""
+    text = text.replace("\u2019", "'")
+    return "blocked" if BLOCKED.search(text) and not MISSING.search(text) else "dead"
+
+
 def sort_reply(sender, subject, body):
     """bounced, delayed, away, auto, no, or person (the person or Claude has to read it)."""
     subject, body = tidy(subject), tidy(body)
@@ -199,6 +209,51 @@ def back_on(text, today):
     return None
 
 
+LATER = re.compile(
+    r"(?:check|circle|reach|get|come|write|try|touch|contact|email|follow|talk|connect|revisit|decid\w*|decision|know more|ready|sell\w*|buy\w*|available|wait|maybe|perhaps|possibly)\b[^.\n?]{0,60}?"
+    r"\b(?:(?P<after>after|in|until|till|around|by|early|late|mid|before|next|this)[ -]+(?:the )?(?:end of |first of |beginning of |middle of |early |late |mid-?)?(?:the )?)"
+    r"(?:(?P<month>january|february|march|april|may|june|july|august|september|october|november|december)\b(?: (?P<day>\d{1,2})\b(?!\d))?"
+    r"|(?P<n>\d{1,2}|a|an|one|two|three|four|five|six|few|couple of|a few|a couple of) (?P<unit>day|week|month)s?\b"
+    r"|(?P<next>week|month|quarter|year)\b|q(?P<q>[1-4])\b)", re.I)
+COUNT = {"a": 1, "an": 1, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "few": 3, "a few": 3, "couple of": 2, "a couple of": 2}
+
+
+SEASONS = {"spring": "April", "summer": "July", "fall": "October", "autumn": "October"}
+
+
+def later_on(text, today):
+    """The day to write again when someone says "not yet, try us in March". None unless they name a time within a year."""
+    words = re.sub(r"(?<=[ -])(?:the )?(spring|summer|fall|autumn)\b", lambda s: SEASONS[s[1].lower()], own_words(text), flags=re.I)
+    m = LATER.search(words)
+    if not m:
+        return None
+    first = lambda month: dt.date(today.year + (month <= today.month), month, 1)
+    if m["month"]:
+        month = "january february march april may june july august september october november december".split().index(m["month"].lower()) + 1
+        try:
+            d = first(month).replace(day=int(m["day"] or 1))
+        except ValueError:
+            return None
+        if month == today.month:  # "later in March", said in March
+            this = d.replace(year=today.year)
+            d = this if m["day"] and this > today else today + dt.timedelta(days=14)
+    elif m["n"]:
+        n = COUNT.get(m["n"].lower()) or int(m["n"])
+        d = today + dt.timedelta(days=n * {"day": 1, "week": 7, "month": 30}[m["unit"].lower()])
+    elif m["q"]:
+        d = first(int(m["q"]) * 3 - 2)
+    else:
+        if m["after"].lower() not in ("next", "after"):
+            return None
+        d = {"week": today + dt.timedelta(days=7), "month": first(today.month % 12 + 1),
+             "quarter": first(((today.month - 1) // 3 + 1) % 4 * 3 + 1), "year": dt.date(today.year + 1, 1, 4)}[m["next"].lower()]
+        if m["next"].lower() == "quarter" and (d - today).days < 14:
+            d = today + dt.timedelta(days=30)  # "next quarter", said on its last day, doesn't mean tomorrow
+    while d.weekday() > 4:
+        d += dt.timedelta(days=1)
+    return d if today < d <= today + dt.timedelta(days=366) else None
+
+
 def results(state):
     """Emails sent, answered, agreed and bounced for each lane."""
     out = {}
@@ -214,10 +269,105 @@ def results(state):
     return out
 
 
+ANSWERS = 10  # fewer than this say nothing about how long people take
+
+
+def answer_times(state):
+    """Days between the first email and the answer, a "no" included, shortest first."""
+    out = []
+    for s in state.values():
+        sent = day(s.get("sent_on"))
+        came = day(s.get("replied_on") or (s.get("moved_on") if s.get("status") == "opted_out" else ""))
+        if sent and came and came >= sent and not (s.get("item") or {}).get("kind", "").startswith("introduction"):
+            out.append((came - sent).days)
+    return sorted(out)
+
+
+def patience(state, follow_up=7):
+    """One line on how long answers take, and whether the follow-up goes out too early or too late."""
+    days = answer_times(state)
+    if len(days) < ANSWERS:
+        return ""
+    half, most = days[(len(days) - 1) // 2], days[(len(days) * 9 + 9) // 10 - 1]
+    late = sum(d > follow_up for d in days)
+    line = f"Half of the {len(days)} answers came within {half} days and 9 in 10 within {most}"
+    if most <= follow_up - 3:
+        return line + f". The follow-up goes out after {follow_up} days, so it could go sooner"
+    return line + (f". {late} came after the follow-up, on day {follow_up}" if late else "")
+
+
+def first_email(key, item):
+    """Which kind of first email this was, or "" for everything that continues a conversation."""
+    kind = item.get("kind", "")
+    if kind not in ("plant_email", "buyer_terms", "lane_email") or key.startswith(("names-", "ref-")) or not item.get("to"):
+        return ""
+    if kind == "buyer_terms":
+        return "Buyers without a published fee" if item.get("subject", "").startswith("Do you pay") else "Buyers with a published fee"
+    return "Closing plants" if kind == "plant_email" else item.get("lane", "Other")
+
+
+def steps(state):
+    """{kind of first email: counts}: how many were answered, before and after the one follow-up. Bounces never arrived, so they are apart."""
+    out = {}
+    for key, s in state.items():
+        kind, sent = first_email(key, s.get("item") or {}), day(s.get("sent_on"))
+        if not kind or not sent:
+            continue
+        r = out.setdefault(kind, {"sent": 0, "bounced": 0, "first": 0, "followed up": 0, "after": 0})
+        if s["status"] == "bounced":
+            r["bounced"] += 1
+            continue
+        r["sent"] += 1
+        again = day((state.get("followup-" + key) or {}).get("sent_on"))
+        r["followed up"] += bool(again)
+        if s["status"] in ("replied", "agreed", "won", "opted_out"):
+            came = day(s.get("replied_on") or (s.get("moved_on") if s["status"] == "opted_out" else ""))
+            r["after" if again and came and came >= again else "first"] += 1
+    return out
+
+
+def steps_text(state):
+    lines = []
+    for kind, r in sorted(steps(state).items(), key=lambda x: -x[1]["sent"]):
+        rate = lambda n, of: f"{n} of {of}" + (f" ({n * 100 // of}%)" if of >= ENOUGH else "")
+        line = f"  {kind}: {rate(r['first'] + r['after'], r['sent'])} answered"
+        if r["followed up"]:
+            line += f", {r['after']} of them after the follow-up ({r['followed up']} sent)"
+        lines.append(line + (f", {r['bounced']} bounced" if r["bounced"] else ""))
+    return "\n".join(lines)
+
+
 ENOUGH = 40  # fewer emails than this say nothing about whether a kind of deal works
 
 
-def report(state, today):
+REPLY_TIME = 7  # days an email gets before its silence counts
+
+
+def paused(state, today, restarts=None):
+    """{lane: why} for kinds of deal whose new emails stop by themselves. The big outreach tools pause a failing campaign too.
+
+    `restarts` gives the day each lane was fixed. Emails sent before that day no longer count against it.
+    """
+    out, restarts = {}, restarts or {}
+    lanes = {}
+    for s in state.values():
+        item = s.get("item") or {}
+        lane, sent = item.get("lane", "Equipment"), day(s.get("sent_on"))
+        since = day(restarts.get(lane))
+        if sent and item.get("to") and not (item.get("kind") or "").startswith("introduction") and not (since and sent < since):
+            lanes.setdefault(lane, []).append((item.get("kind"), s["status"], sent))
+    for lane, rows in lanes.items():
+        first = [r for r in rows if r[0] != "follow_up"]
+        dead = sum(status == "bounced" for _, status, _ in first)
+        old = [r for r in first if (today - r[2]).days >= REPLY_TIME]
+        if dead >= 3 and dead * 10 >= len(first):
+            out[lane] = f"{dead} of {len(first)} addresses were dead. Check the rest before sending more"
+        elif len(old) >= ENOUGH and not any(status in ("replied", "agreed", "won", "opted_out") for _, status, _ in rows):
+            out[lane] = f"nobody answered {len(old)} emails. Rewrite the email first"
+    return out
+
+
+def report(state, today, restarts=None):
     """The last 7 days, what waits on the person, and what the numbers say to change. Empty if nothing was ever sent."""
     everything = results(state)
     if not everything:
@@ -229,13 +379,17 @@ def report(state, today):
     out = [f"Sent in the last 7 days: {line(week) if week else 'nothing'}", f"All time: {line(everything)}"]
     for lane, r in sorted(everything.items(), key=lambda x: (-x[1]["agreed"], -x[1]["replied"], x[0])):
         out.append(f"  {lane}: {r['sent']} sent, {r['replied']} replied, {r['agreed']} agreed")
+    if first := steps_text(state):
+        out += ["First emails:", first]
+    if speed := patience(state):
+        out.append(speed)
     waiting = [s["item"]["title"] for s in state.values() if s["status"] in ("replied", "check") and not s.get("answered_on") and s.get("item")]
     if waiting:
         out.append("Waiting on you: " + "; ".join(sorted(waiting)))
+    stopped = paused(state, today, restarts)
+    out += [f"Paused by itself: {lane}, because {why}" for lane, why in sorted(stopped.items())]
     for lane, r in sorted(everything.items()):
-        if r["bounced"] >= 3 and r["bounced"] * 10 >= r["sent"]:
-            out.append(f"Change: {lane} has too many dead addresses. Check them again before sending more.")
-        elif r["sent"] >= ENOUGH and not r["replied"]:
+        if lane not in stopped and r["sent"] >= ENOUGH and not r["replied"]:
             out.append(f"Change: {lane} got no replies from {r['sent']} emails. Rewrite the email or pause it.")
     if total(everything, "sent") < ENOUGH:
         out.append(f"Too early to judge: fewer than {ENOUGH} emails sent in total.")

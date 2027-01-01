@@ -91,10 +91,79 @@ def plant_intro(plants, today):
     return f"Equipment at your {where} {noun}" if len(places) == 1 else f"Equipment at your {len(places)} facilities", body + SIGN + OPT_OUT
 
 
+def referred(plants, today, first_to):
+    """First email to the person a colleague named. Same facts and offer as the first one."""
+    subject, body = plant_intro(plants, today)
+    ask, rest = body.split("\n\n", 2)[1:]
+    site = ask.removeprefix("Could you pass this to whoever is handling equipment at your ").rstrip("?")
+    return subject, f"Hello,\n\nI wrote to {first_to} about the equipment at your {site}, and they gave me your address.\n\n{rest}"
+
+
+def name_buyers(plants, buyers):
+    """The promise in every first email: the seller hears who the buyers are, and says yes, before anything is shared."""
+    where = " and ".join(sorted({f"{p['city']}, {p['state']}" for p in plants}))
+    lines = "\n".join(f"- {b['name']}: {b['contact_url'] or b['source_url']}" for b in buyers)
+    who, them = ("this company", "it") if len(buyers) == 1 else ("these companies", "them")
+    return f"Buyers for your {where} equipment", (f"Hello,\n\nThank you for agreeing to an introduction. I'd like to introduce you to {who}, which buy{'s' if len(buyers) == 1 else ''} used machinery:\n\n{lines}\n\n"
+            f"If you're happy with that, I'll send {them} your equipment list and your contact details, and you deal with {them} directly. "
+            f"{'It' if len(buyers) == 1 else 'Each'} may pay me a finder's fee if you sell. You pay me nothing, and you can turn down any offer.\n\n"
+            "Is that OK? If you'd rather leave one out, or already talk to one, just tell me which. Until you answer, I share nothing.") + SIGN + OPT_OUT
+
+
+def credit_check(company, introduced):
+    """Sent once when a buyer never confirmed that a lead is credited to the finder."""
+    return f"Please confirm the lead I sent on {introduced}", ("Hello,\n\n"
+            f"On {introduced} I introduced {company} to you under our finder's fee terms. I haven't seen your confirmation yet. Could you reply with one of these?\n\n"
+            "1. The lead is new to you and is credited to me\n2. You were already in talks with them, and since what date\n3. It isn't a fit, so I can offer it to someone else\n\n"
+            "One line is enough.") + SIGN + OPT_OUT
+
+
+def status_check(company, introduced):
+    """Asks a buyer how an introduction went. Without it, a sale can close and the finder never hears."""
+    return f"Status of the lead I introduced on {introduced}", ("Hello,\n\n"
+            f"On {introduced} I introduced {company} to you under our finder's fee terms. Could you tell me where it stands?\n\n"
+            "1. Still in talks, bought, or passed\n2. If you bought: the date, what the fee is calculated on, and the amount\n3. If you passed: a word on why, so I can bring you better leads\n\n"
+            "If a purchase has closed, I'll send the invoice.") + SIGN + OPT_OUT
+
+
+def seller_check(buyers, introduced):
+    """Asks the seller how it went. A sale the buyer never reports shows up here."""
+    who = buyers[0] if len(buyers) == 1 else ", ".join(buyers[:-1]) + " and " + buyers[-1]
+    return "How did the introduction go?", (f"Hello,\n\nOn {introduced} I introduced you to {who}. Could you tell me how it went?\n\n"
+            f"1. Did {'they' if len(buyers) == 1 else 'each of them'} get in touch?\n2. Have you sold anything, and to whom?\n3. Is anything still for sale, so I can look for another buyer?\n\n"
+            "A line or two is enough. You still owe me nothing. I ask so my records match what the buyers tell me.") + SIGN + OPT_OUT
+
+
+def sale_claim(company, introduced):
+    """To a buyer, after the seller says it bought and the buyer hasn't said so."""
+    return f"Purchase from {company}"[:90], (f"Hello,\n\nOn {introduced} I introduced {company} to you under our finder's fee terms. I understand from them that you have bought equipment. Is that right?\n\n"
+            "If so, please send me the purchase date, what the fee is calculated on, and the amount, and I'll send the invoice. If I have it wrong, just tell me where it stands.") + SIGN + OPT_OUT
+
+
+def fee_reminder(company, fee, due):
+    return f"Finder's fee for {company}"[:90], (f"Hello,\n\nMy records show a finder's fee of ${fee:,.2f} for the introduction to {company}, due on {due:%B} {due.day}, {due.year}. "
+            "I haven't recorded a payment.\n\nCould you tell me when it will go out? If it was already paid, please send the date and I'll check on my side. "
+            "If you see the amount or date differently, tell me what you have.") + SIGN + OPT_OUT
+
+
 def follow_up(subject, first_sent, topic="surplus equipment"):
     body = (f"Hello,\n\nI wrote on {first_sent} about {topic}. If someone else handles this, I'd be grateful "
             "for a pointer to them. If it's already arranged, no reply is needed and I won't write again.")
     return "Re: " + subject, body + SIGN + OPT_OUT
+
+
+def buyer_follow_up(subject, first_sent, asking=False):
+    """The one reminder to a buyer whose terms we asked for."""
+    ask = "whether you pay a finder's fee for leads on surplus machinery" if asking else "your finder's fee terms for surplus machinery leads"
+    return "Re: " + subject, (f"Hello,\n\nI wrote on {first_sent} to ask {ask}. I'd like your answer in writing before I send a lead, so I can tell sellers accurately who you are. "
+            "A one-line answer is enough. If someone else handles this, a pointer to them helps too. If it isn't for you, no reply is needed and I won't write again.") + SIGN + OPT_OUT
+
+
+def names_reminder(subject, sent, buyers):
+    """To a seller who agreed, then didn't say whether the named buyers are OK."""
+    who = buyers[0] if len(buyers) == 1 else ", ".join(buyers[:-1]) + " and " + buyers[-1]
+    return "Re: " + subject, (f"Hello,\n\nOn {sent} I sent you the buyer{'s' if len(buyers) > 1 else ''} I'd like to introduce: {who}. I haven't shared anything with {'them' if len(buyers) > 1 else 'it'}, because I need your OK first.\n\n"
+            f"Is that OK? A yes is enough, or tell me {'which to leave out' if len(buyers) > 1 else 'if you would rather not'}. If your plans changed, no reply is needed and I won't write again.") + SIGN + OPT_OUT
 
 
 def listed(equipment):
@@ -122,12 +191,13 @@ def made(product):
     return re.sub(r"\s*\((?:from company name|[^)]*not stated)\)", "", product)
 
 
-def buyer_lead(payer, plants, contact, equipment="", person=""):
+def buyer_lead(payer, plants, contact, equipment="", person="", out_by=None, claims=(), photos=()):
     """Sent only after the seller agrees and this buyer has confirmed terms."""
     lines = [f"- {p['company']}, {p['city']}, {p['state']}: {made(p['product'])}. Public notice: {p['source_url']}" for p in plants]
     return "Lead under our finder's fee terms", ("Hello,\n\nUnder the finder's fee terms you confirmed, here is a lead. The seller has agreed to be "
             "introduced:\n\n" + "\n".join(lines) + f"\n\nDecision-maker: {person or '[ADD NAME AND DIRECT CONTACT]'} (first reached at {contact})"
-            f"\nEquipment for sale: {listed(equipment)}\n\nPlease confirm by reply that this lead is new to you and is credited to me.") + SIGN + OPT_OUT
+            f"\nEquipment for sale: {listed(equipment)}" + (f"\nMust be out of the building by: {out_by:%B} {out_by.day}, {out_by.year}" if out_by else "")
+            + (f"\nPhotos from the seller: {' '.join(photos)}" if photos else "") + (f"\nLeases or loans, in the seller's words: {' '.join(claims)}" if claims else "") + "\n\nPlease confirm by reply that this lead is new to you and is credited to me.") + SIGN + OPT_OUT
 
 
 def register_lead(payer, plants, equipment=""):

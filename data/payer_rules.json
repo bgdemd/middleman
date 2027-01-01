@@ -73,5 +73,27 @@
   },
   "machinery-network": {
     "auction": true
+  },
+  "pacific-asset-sales": {
+    "auction": true
+  },
+  "tauber-arons": {
+    "auction": true
+  },
+  "mohawk-machinery": {
+    "warn": [
+      "Mohawk also runs auctions. Agree the fee for an outright purchase only. Its projects start around $150,000"
+    ]
+  },
+  "titan-rack": {
+    "states": ["CT", "DE", "MA", "MD", "ME", "NH", "NJ", "NY", "PA", "RI", "VA", "VT"],
+    "warn": [
+      "It takes only racking, shelving and conveyors, so introduce it only if the seller has those"
+    ]
+  },
+  "used-generator-buyers": {
+    "warn": [
+      "It takes only generators and electrical room equipment, so introduce it only if the seller has those"
+    ]
   }
 }

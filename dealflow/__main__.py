@@ -9,13 +9,14 @@ from email.utils import parseaddr
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from . import answers, attachments, auctions, contacts, fees, inbox, leads, listings, names, paperwork, reader, spam, statepages, terms, warnlists
+from . import agenda, answers, attachments, auctions, compose, contacts, export, fees, health, inbox, leads, listings, money, names, news, paperwork, plan, proof, quality, reader, scout, similar, spam, statepages, terms, wanted, wants, warnlists
 from .data import load
+from .history import history
 from .lanes import load_lanes
-from .match import usable
+from .match import buyers_for, usable, why_not
 from .outbox import outbox
-from .queue import LISTING_DAYS, build
-from .replies import back_on, report, results, sort_reply
+from .queue import LISTING_DAYS, SHARED_MAIL, build, dead_addresses, host
+from .replies import back_on, paused, report, results, sort_reply
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -54,7 +55,9 @@ def run(a):
     for i in live:
         (out / "docs" / f"{i['id']}.json").write_text(json.dumps(i, indent=1))
     board = {"built_on": str(a.today), "lanes": sorted({i["lane"] for i in live}), "plants": len(plants), "buyers": sum(map(usable, payers)),
-             "held": held, "problems": problems, "results": results(state)}
+             "held": held, "problems": problems, "results": results(state),
+             "warnings": health.warnings(state, plants, a.today), "paused": paused(state, a.today, lane_restarts()),
+             "coming": [[str(d), what] for d, what in agenda.coming(state, plants, a.today)]}
     (out / "board.json").write_text(json.dumps(board, indent=1))
     print(f"{len(live)} queued, {len(held)} held, {len(problems)} data problems")
     for i in live:
@@ -111,6 +114,20 @@ def sync(a):
     return 0
 
 
+RESTARTS = ROOT / "data" / "lane_restarts.json"
+
+
+def lane_restarts():
+    """The day each paused kind of deal was fixed and started again."""
+    return json.loads(RESTARTS.read_text()) if RESTARTS.exists() else {}
+
+
+def coming_days(state, today, days=14):
+    plants, payers, _ = load(ROOT / "data")
+    sup = ROOT / "data" / "suppressed.txt"
+    return plan.plan(plants, payers, load_lanes(ROOT / "data" / "lanes")[0], state, {}, {}, sup.read_text().splitlines() if sup.exists() else [], today, days, lane_restarts())
+
+
 def send_list(a):
     """Write today's automatic emails to out/outbox: one claim file each, plus outbox.json with the exact messages."""
     settings = exported(a.settings) if a.settings else {}
@@ -131,7 +148,7 @@ def send_list(a):
         sys.exit("The queue wasn't built today. Run import-state and run first.")
     sup = ROOT / "data" / "suppressed.txt"
     messages, reason = outbox(items, saved_state(a.state), doc("me"), doc("auto"), sup.read_text().splitlines() if sup.exists() else [], a.today,
-                              None if a.whole_day else dt.datetime.now(ZoneInfo("America/New_York")))
+                              None if a.whole_day else dt.datetime.now(ZoneInfo("America/New_York")), lane_restarts())
     box = out / "outbox"
     box.mkdir(parents=True, exist_ok=True)
     for old in box.glob("*.json"):
@@ -199,6 +216,69 @@ def auction_check(a):
     return 1 if found or failed else 0
 
 
+def news_check(a):
+    """Has the closing been called off, moved, or the plant sold as a business? Oldest checks first. Exit code 1 means something needs a look."""
+    log = ROOT / "data" / "news_checks.json"  # {plant id: {"checked": date, "read": [links opened]}}
+    seen = json.loads(log.read_text()) if log.exists() else {}
+    plants = [p for p in load(ROOT / "data")[0] if not p.get("hold") and (p["email"] or p.get("form_url"))]
+    if unknown := set(a.looked) - {p["id"] for p in plants}:
+        sys.exit(f"No such plant to write to: {', '.join(sorted(unknown))}")
+    for i in a.looked:  # what was listed last time has been opened
+        old = seen.get(i, {})
+        seen[i] = {"checked": str(a.today), "read": sorted({*old.get("read", []), *(url for _, _, url, _ in old.get("found", []))})}
+    found = {}
+    failed = {}
+    if not a.looked:
+        last = lambda p: seen.get(p["id"], {}).get("checked", "")
+        due = [p for p in plants if last(p) <= str(a.today - dt.timedelta(days=7))]
+        due = sorted(due, key=lambda p: (last(p), not p["email"], -(p["employees"] or 0), p["id"]))[:a.limit]
+        found, failed = news.check(due, a.today)
+        for p in due:
+            if p["id"] not in failed:
+                read = seen.get(p["id"], {}).get("read", [])
+                new = [x for x in found.pop(p["id"], []) if x[2] not in read]
+                seen[p["id"]] = {"checked": str(a.today), **({"read": read} if read else {}), **({"found": new} if new else {})}
+        print(f"{len(due) - len(failed)} plants checked for news, {len(failed)} not checked")
+    log.write_text(json.dumps(seen, indent=1, sort_keys=True) + "\n")
+    live = {p["id"] for p in plants}
+    todo = {i: r["found"] for i, r in seen.items() if r.get("found") and i in live}
+    for i, stories in sorted(todo.items()):
+        print(f"LOOK {i}")
+        for why, title, url, published in stories:
+            print(f"     {why} ({published}): {title[:110]} | {url}")
+    again = quality.holds_to_review(load(ROOT / "data")[0], a.today)
+    for p, why in again:
+        print(f"LOOK AGAIN {p['id']}: {why}. Clear the hold or keep it, and update checked_at")
+    for i, e in failed.items():
+        print(f"NOT CHECKED {i}: {e}")
+    return 1 if todo or failed or again else 0
+
+
+def wanted_ads(a):
+    """Read the wanted pages that are a week old, then list each seller's machines that someone asks for."""
+    file, rows = ROOT / "data" / "wanted.json", wanted.pages(ROOT / "data" / "wanted_pages.csv")
+    saved = json.loads(file.read_text()) if file.exists() else {}
+    if a.find:
+        for r in rows:
+            for x in saved.get(r["url"], {}).get("lines", []):
+                if all(w.lower() in x.lower() for w in a.find.split()):
+                    print(f"{r['name']}: {x}")
+        return 0
+    saved, failed = wanted.refresh(rows, saved, a.today)
+    file.write_text(json.dumps(saved, indent=1, sort_keys=True) + "\n")
+    print(f"{sum(len(v['lines']) for v in saved.values())} machines wanted on {len(saved)} pages")
+    state = json.loads(Path(a.state).read_text()) if Path(a.state).exists() else {}
+    for s in state.values():
+        if not s.get("equipment") or s.get("status") not in ("replied", "agreed"):
+            continue
+        for r in rows:
+            for have, ad in wanted.matches(s["equipment"], saved.get(r["url"], {}).get("lines", [])):
+                print(f"MATCH {s['item'].get('title')}: has \"{have}\". {r['name']} asks for \"{ad}\"" + ("" if r["payer"] else ". Not a buyer on file yet, so first ask whether it pays a finder's fee"))
+    for x in failed:
+        print(f"NOT READ {x}")
+    return 1 if failed else 0
+
+
 def spam_check(a):
     items = [json.loads(f.read_text()) for f in sorted((ROOT / "out" / "docs").glob("*.json"))]
     bad = n = 0
@@ -236,14 +316,47 @@ def find_leads(a):
             more, bad = statepages.find(a.today, companies, seen, plants)
             new, failed = new + more, failed + bad
             seen |= {url: {"title": title[:130], "found": str(a.today)} for title, url in new}
-        todo = [(u, r) for u, r in seen.items() if not r.get("done") and (r["title"].startswith(statepages.AGAIN) or not leads.is_known(r["title"], companies, plants))]
+            if getattr(a, "similar", False):
+                state = ROOT / "data" / "state.json"
+                more, bad = similar.find(plants, json.loads(state.read_text()) if state.exists() else {}, a.today, companies, seen)
+                seen |= {url: {"title": title[:130], "found": str(a.today), "why": why} for why, title, url in more}
+                failed = [*failed, *bad]
+        todo = [(u, r) for u, r in seen.items() if not r.get("done") and (r.get("why", "").startswith("Same owner") or r["title"].startswith(statepages.AGAIN) or not leads.is_known(r["title"], companies, plants))]
         for url, r in todo:
-            print(f"{r['found']}  {r['title']}\n     {url}")
+            print(f"{r['found']}  {r['title']}" + (f"  [{r['why']}]" if r.get("why") else "") + f"\n     {url}")
         print(f"{len(todo)} links to read")
         for f in failed:
             print(f"NOT SEARCHED {f}")
     old = str(a.today - dt.timedelta(days=180))
     log.write_text(json.dumps({k: r for k, r in seen.items() if r["found"] > old}, indent=1, sort_keys=True) + "\n")
+    return 1 if failed else 0
+
+
+def scout_buyers(a):
+    """Sites that speak of paying a finder's fee and buying equipment, and aren't buyers on file. Read each one before adding it."""
+    log = ROOT / "data" / "buyer_sites.json"
+    data = json.loads(log.read_text()) if log.exists() else {"turn": 0, "sites": {}}
+    sites, failed = data["sites"], []
+    for name in a.done:
+        site = scout.host(name if "//" in name else "https://" + name)
+        if site in sites:
+            sites[site]["done"] = True
+        else:
+            print(f"NOT ON THE LIST {name}")
+            failed.append(name)
+    if not a.done:
+        payers = load(ROOT / "data")[1]
+        if not a.list:
+            new, failed = scout.find(payers, sites, data["turn"])
+            sites |= {site: {"url": url, "said": said, "found": str(a.today)} for site, url, said in new}
+            data["turn"] += len(failed) < 4  # a turn that mostly failed is searched again
+        todo = {s: r for s, r in sites.items() if not r.get("done") and s not in scout.on_file(payers)}
+        for r in todo.values():
+            print(f"{r['found']}  {r['url']}\n     \"{r['said']}\"")
+        print(f"{len(todo)} sites to read")
+        for f in failed:
+            print(f"NOT SEARCHED {f}")
+    log.write_text(json.dumps(data, indent=1, sort_keys=True) + "\n")
     return 1 if failed else 0
 
 
@@ -280,7 +393,13 @@ def find_contacts(a):
     log = ROOT / "data" / "contact_checks.json"
     seen = json.loads(log.read_text()) if log.exists() else {}
     recent = str(a.today - dt.timedelta(days=14))
-    plants = [p for p in load(ROOT / "data")[0] if not p.get("hold") and not p["email"] and seen.get(p["id"], "") <= recent]
+    file = ROOT / "data" / "state.json"
+    state = json.loads(file.read_text()) if file.exists() else {}
+    dead = dead_addresses(state)
+    for k, s in state.items():  # buyers and partners keep their id, so their row is opened again by hand
+        if s.get("status") == "bounced" and s["item"].get("kind") in ("buyer_terms", "lane_email"):
+            print(f"DEAD {k}: {s['item']['to']} {'refused our email' if s.get('bounce') == 'blocked' else 'does not exist'}. Find another address or a form, put it in the data file, then set this row's status to ready")
+    plants = [p for p in load(ROOT / "data")[0] if not p.get("hold") and (not p["email"] or p["email"].lower() in dead) and seen.get(p["id"], "") <= recent]
     # A plant with only a web form needs the person's hands, so an address for it saves them work too. Those come second.
     plants.sort(key=lambda p: (bool(p.get("form_url")), -(p["employees"] or 0)))
     failed = 0
@@ -291,6 +410,7 @@ def find_contacts(a):
             failed += 1
             print(f"NOT CHECKED {p['id']}: {e}")
             continue
+        emails, hints = ({e: u for e, u in x.items() if e not in dead} for x in (emails, hints))
         seen[p["id"]] = str(a.today)
         print(f"{'FOUND' if emails else 'PAGE ' if pages else 'none '} {p['id']}")
         for e, url in list(emails.items())[:5]:
@@ -415,13 +535,22 @@ def main():
     au.add_argument("--limit", type=int, default=25)
     au.add_argument("--looked", nargs="*", default=[], help="plant ids whose links you opened and found harmless")
     au.add_argument("--today", type=dt.date.fromisoformat, default=dt.datetime.now(ZoneInfo("America/New_York")).date())
+    nw = sub.add_parser("news", help="was a closing called off, moved, or the plant sold as a business since it went on file?")
+    nw.add_argument("--limit", type=int, default=15)
+    nw.add_argument("--looked", nargs="*", default=[], help="plant ids whose stories you opened, after fixing the row if needed")
+    nw.add_argument("--today", type=dt.date.fromisoformat, default=dt.datetime.now(ZoneInfo("America/New_York")).date())
     ld = sub.add_parser("leads", help="today's lead searches, without anything known or seen before")
+    ld.add_argument("--similar", action="store_true", help="also search for other sites of owners on file and makers of the same products")
     ld.add_argument("--list", action="store_true", help="only show what is still to read, without searching")
     ld.add_argument("--done", nargs="+", default=[], metavar="URL", help="links dealt with")
     ld.add_argument("--today", type=dt.date.fromisoformat, default=dt.datetime.now(ZoneInfo("America/New_York")).date())
     ic = sub.add_parser("inboxes", help="is every address we'd write to still on the page it came from?")
     ic.add_argument("--limit", type=int, default=40)
     ic.add_argument("--today", type=dt.date.fromisoformat, default=dt.datetime.now(ZoneInfo("America/New_York")).date())
+    sb = sub.add_parser("scout", help="search for more buyers that publish a finder's fee")
+    sb.add_argument("--list", action="store_true", help="only show the sites still to read")
+    sb.add_argument("--done", nargs="+", default=[], metavar="SITE", help="sites dealt with, added or not")
+    sb.add_argument("--today", type=dt.date.fromisoformat, default=dt.datetime.now(ZoneInfo("America/New_York")).date())
     li = sub.add_parser("listings", help="are the property listings we'd write about still for sale?")
     li.add_argument("--today", type=dt.date.fromisoformat, default=dt.datetime.now(ZoneInfo("America/New_York")).date())
     fc = sub.add_parser("contacts", help="look for a published inbox or contact page for plants that have none")
@@ -433,6 +562,37 @@ def main():
     kn = sub.add_parser("known", help="is this company already in the system under another spelling?")
     kn.add_argument("names", nargs="+")
     kn.add_argument("--city", action="append", default=[], help="also list every plant already in this town")
+    bu = sub.add_parser("buyers", help="which buyers fit a plant, best first, and why others don't")
+    bu.add_argument("company")
+    pl = sub.add_parser("plan", help="the emails that would go out in the coming days if automatic sending were on")
+    pl.add_argument("--days", type=int, default=14)
+    pl.add_argument("--state", default=ROOT / "data" / "state.json")
+    pl.add_argument("--first-run", action="store_true", help="nothing was ever sent")
+    pr = sub.add_parser("proof", help="the dated record of an introduction: approval, email, terms, answers. For an invoice or a dispute")
+    pr.add_argument("name", help="the seller, the buyer, or the introduction's id")
+    pr.add_argument("--state", default=ROOT / "data" / "state.json")
+    wd = sub.add_parser("wanted", help="machines buyers publicly ask for, matched with what sellers listed")
+    wd.add_argument("--find", metavar="WORDS", help="only show wanted lines with these words")
+    wd.add_argument("--state", default=ROOT / "data" / "state.json")
+    wd.add_argument("--today", type=dt.date.fromisoformat, default=dt.datetime.now(ZoneInfo("America/New_York")).date())
+    ag = sub.add_parser("agenda", help="dates coming up in open deals: check-ins, closings, credits running out, fees due")
+    ag.add_argument("--days", type=int, default=14)
+    ag.add_argument("--state", default=ROOT / "data" / "state.json")
+    ex = sub.add_parser("export", help="everyone written to, as a CSV other CRMs can import. Keep it out of the repository")
+    ex.add_argument("file", nargs="?", default=ROOT / "out" / "contacts.csv")
+    ex.add_argument("--state", default=ROOT / "data" / "state.json")
+    rs = sub.add_parser("resume", help="start a paused kind of deal again, after its addresses or wording were fixed")
+    rs.add_argument("lane")
+    sub.add_parser("duplicates", help="leads that look like the same company twice")
+    so = sub.add_parser("sources", help="which sources and kinds of plant give leads that can be reached, answer and agree")
+    so.add_argument("--state", default=ROOT / "data" / "state.json")
+    de = sub.add_parser("deals", help="open deals that are stuck, and why")
+    de.add_argument("--state", default=ROOT / "data" / "state.json")
+    mo = sub.add_parser("money", help="fees owed, overdue and paid, and each buyer's record")
+    mo.add_argument("--state", default=ROOT / "data" / "state.json")
+    hi = sub.add_parser("history", help="everything on file about a company: leads, emails, replies")
+    hi.add_argument("name")
+    hi.add_argument("--state", default=ROOT / "data" / "state.json")
     tu = sub.add_parser("turn", help="the hourly sending steps in order: says what to do next, or what to send")
     tu.add_argument("settings")
     tu.add_argument("--state", default=ROOT / "data" / "state.json")
@@ -453,6 +613,10 @@ def main():
     rl.add_argument("file")
     ng = sub.add_parser("nudge", help="prepare one reminder for each conversation gone quiet: prints the state rows to merge")
     ng.add_argument("--state", default=ROOT / "data" / "state.json")
+    wa = sub.add_parser("write-answer", help="for a reply with no prepared answer: the facts to write one from, or with --file, a check of it and the fields to merge")
+    wa.add_argument("key")
+    wa.add_argument("--file", help="the written answer")
+    wa.add_argument("--state", default=ROOT / "data" / "state.json")
     sub.add_parser("draft-answer", help="prepare an answer: JSON on stdin with sender, body and item (the state row's item). Prints the fields to merge into the row")
     f = sub.add_parser("fee", help="King Surplus fee for a purchase amount")
     f.add_argument("paid", type=float)
@@ -478,6 +642,8 @@ def main():
         return send_list(a)
     if a.cmd == "auctions":
         return auction_check(a)
+    if a.cmd == "news":
+        return news_check(a)
     if a.cmd == "known":
         plants, payers, _ = load(ROOT / "data")
         have = {p["company"] for p in plants} | {p["name"] for p in payers} | {c for i in load_lanes(ROOT / "data" / "lanes")[0] for c in i["companies"]}
@@ -487,6 +653,49 @@ def main():
             print(f"{n}: {'; '.join(towns(c) for c in names.known(n, have)) or ('check, it may be ' + '; '.join(near) if near else 'new')}")
         for c in a.city:
             print(f"{c}: {'; '.join(p['company'] for p in plants if p['city'].lower() == c.lower()) or 'no plant here yet'}")
+        return 0
+    if a.cmd == "duplicates":
+        found = quality.duplicates(load(ROOT / "data")[0], SHARED_MAIL)
+        print("\n".join(f"{x} and {y}: {why}" for x, y, why in found) or "No likely duplicates")
+        return 0
+    if a.cmd == "sources":
+        plants = load(ROOT / "data")[0]
+        state = json.loads(Path(a.state).read_text()) if Path(a.state).exists() else {}
+        for title, group in (("By source", lambda p: host(p["source_url"])), ("By event", lambda p: p["event"]), ("By size", quality.size)):
+            print(title)
+            rows = quality.breakdown(plants, state, group)
+            single = [n for n, r in rows.items() if r["leads"] == 1 and not r["answered"]] if title == "By source" else []
+            for name, r in rows.items():
+                if name in single:
+                    continue
+                print(f"  {name}: " + ", ".join(f"{v} {k}" for k, v in r.items() if v))
+            if single:
+                print(f"  {len(single)} more sources gave one lead each and no answer yet")
+        print("Already with an auction firm or dealer when we checked, by closing date")
+        for name, n, taken in quality.timing(plants, dt.datetime.now(ZoneInfo("America/New_York")).date()):
+            print(f"  {name}: {taken} of {n}")
+        return 0
+    if a.cmd == "deals":
+        if not Path(a.state).exists():
+            sys.exit(f"{a.state} is missing. Run import-state first.")
+        found = health.warnings(json.loads(Path(a.state).read_text()), load(ROOT / "data")[0], dt.datetime.now(ZoneInfo("America/New_York")).date())
+        for title, lines in found:
+            print("\n".join([title, *("  " + x for x in lines)]))
+        if not found:
+            print("No open deal needs attention")
+        return 0
+    if a.cmd == "money":
+        if not Path(a.state).exists():
+            sys.exit(f"{a.state} is missing. Run import-state first.")
+        print(money.summary(json.loads(Path(a.state).read_text()), dt.datetime.now(ZoneInfo("America/New_York")).date()))
+        return 0
+    if a.cmd == "history":
+        plants, payers, _ = load(ROOT / "data")
+        known_state = Path(a.state).exists()
+        lines = history(a.name, plants, payers, load_lanes(ROOT / "data" / "lanes")[0], json.loads(Path(a.state).read_text()) if known_state else {})
+        print("\n".join(lines) or "Not on file")
+        if not known_state:
+            print("Contact history not shown: run import-state first")
         return 0
     if a.cmd == "warn":
         return warn_lists(a)
@@ -502,6 +711,8 @@ def main():
         return find_leads(a)
     if a.cmd == "inboxes":
         return check_inboxes(a)
+    if a.cmd == "scout":
+        return scout_buyers(a)
     if a.cmd == "listings":
         return check_listings(a)
     if a.cmd == "contacts":
@@ -521,7 +732,99 @@ def main():
         print(json.dumps([{"op": "merge", "path": f"state/{k}", "data": v} for k, v in due.items()]))
         return 0
     if a.cmd == "report":
-        print(report(saved_state(a.state), dt.datetime.now(ZoneInfo("America/New_York")).date()))
+        state, today = saved_state(a.state), dt.datetime.now(ZoneInfo("America/New_York")).date()
+        print(report(state, today, lane_restarts()))
+        if money.ledger(state, today):
+            print("\nMoney\n" + money.summary(state, today))
+        if text := plan.slipping_text(plan.slipping(load(ROOT / "data")[0], state, today)):
+            print("\n" + text)
+        if text := plan.warning(coming_days(state, today)):
+            print("\n" + text)
+        if lost := quality.losses(state):
+            print("\nWhy they said no\n" + "\n".join(f"  {why}: {len(who)} ({', '.join(who[:5])})" for why, who in lost.items()))
+        if steps := quality.funnel_text(state):
+            print("\nHow far deals get\n" + steps)
+        if ahead := agenda.coming(state, load(ROOT / "data")[0], today):
+            print("\nComing up")
+            print("\n".join(f"  {d:%a %b} {d.day}: {what}" for d, what in ahead))
+        if stuck := health.warnings(state, load(ROOT / "data")[0], today):
+            print("\nStuck deals")
+            print("\n".join(f"  {title}: {' '.join(x.rstrip('.') + '.' for x in lines)}" for title, lines in stuck))
+        return 0
+    if a.cmd == "buyers":
+        plants, payers, _ = load(ROOT / "data")
+        state = json.loads((ROOT / "data" / "state.json").read_text()) if (ROOT / "data" / "state.json").exists() else {}
+        hits = [p for p in plants if names.same(a.company, p["company"]) or a.company.lower() in p["company"].lower()]
+        for p in hits:
+            print(f"{p['company']}, {p['city']}, {p['state']}: {', '.join(sorted(p['machinery']))}")
+            for n, b in enumerate(buyers_for(p, payers), 1):
+                liked, why = wants.judge(p, (state.get("terms-" + b["id"]) or {}).get("wants"))
+                print(f"  {n}. {b['name']}: {fees.payout(b)}" + (" (wants the lead alone)" if b["rules"].get("exclusive") else "") + (f" ({why})" if why else ""))
+            reasons = {}
+            for b in payers:
+                if why := why_not(p, b):
+                    reasons.setdefault(why, []).append(b["name"])
+            for why, who in sorted(reasons.items(), key=lambda x: len(x[1])):
+                print(f"  Not offered, {why}: {', '.join(who[:6])}" + (f" and {len(who) - 6} more" if len(who) > 6 else ""))
+        if not hits:
+            print("No such plant on file")
+        return 0
+    if a.cmd == "plan":
+        days = coming_days({} if a.first_run else saved_state(a.state), dt.datetime.now(ZoneInfo("America/New_York")).date(), a.days)
+        for day, messages, reason in days:
+            print(f"{day:%a %b} {day.day}: {len(messages)} emails" + ("" if messages else f" ({reason})"))
+            for m in messages:
+                print(f"  {m['claim']['item']['title']} <{m['to']}>: {m['subject']}")
+        print(plan.warning(days) or f"New companies last for at least {a.days} days")
+        if text := plan.slipping_text(plan.slipping(load(ROOT / "data")[0], {} if a.first_run else saved_state(a.state), dt.datetime.now(ZoneInfo("America/New_York")).date(), a.days)):
+            print(text)
+        return 0
+    if a.cmd == "proof":
+        state = saved_state(a.state)
+        keys = proof.find(state, a.name)
+        if not keys:
+            print("No introduction on file for that name")
+            return 1
+        for k in keys:
+            file = ROOT / "out" / f"proof-{k}.txt"
+            file.parent.mkdir(parents=True, exist_ok=True)
+            file.write_text(proof.build(state, k, load(ROOT / "data")[1]))
+            print(f"{file}: {state[k]['item'].get('title', k)}")
+        print("These hold private emails, so never commit them")
+        return 0
+    if a.cmd == "wanted":
+        return wanted_ads(a)
+    if a.cmd == "agenda":
+        today = dt.datetime.now(ZoneInfo("America/New_York")).date()
+        ahead = agenda.coming(saved_state(a.state), load(ROOT / "data")[0], today, a.days)
+        print("\n".join(f"{d:%a %b} {d.day}: {what}" for d, what in ahead) or f"Nothing dated in the next {a.days} days")
+        return 0
+    if a.cmd == "export":
+        Path(a.file).parent.mkdir(parents=True, exist_ok=True)
+        print(f"{export.write(saved_state(a.state), a.file)} rows in {a.file}. It holds private replies, so never commit it")
+        return 0
+    if a.cmd == "resume":
+        lanes = {i["lane"] for i in load_lanes(ROOT / "data" / "lanes")[0]} | {"Equipment"}
+        if a.lane not in lanes:
+            sys.exit(f"No such kind of deal. Choose from: {', '.join(sorted(lanes))}")
+        RESTARTS.write_text(json.dumps({**lane_restarts(), a.lane: str(dt.datetime.now(ZoneInfo("America/New_York")).date())}, indent=1, sort_keys=True) + "\n")
+        print(f"{a.lane} starts again. Emails sent before today no longer count against it")
+        return 0
+    if a.cmd == "write-answer":
+        state = saved_state(a.state)
+        if a.key not in state or not state[a.key].get("item") or not state[a.key].get("said"):
+            sys.exit(f"{a.key} has no reply on file. Run inbox first.")
+        if state[a.key].get("status") != "replied" or state[a.key].get("answer") or state[a.key].get("answered_on"):
+            sys.exit(f"{a.key} already has an answer, or needs none.")
+        if not a.file:
+            print(compose.sheet(a.key, state))
+            return 0
+        plants, payers, _ = load(ROOT / "data")
+        text = Path(a.file).read_text().strip()
+        if problems := compose.check(text, a.key, state, plants, payers):
+            print("\n".join("FIX " + x for x in problems))
+            return 1
+        print(json.dumps({"answer": text, "note": "Claude wrote this answer for you, because none was prepared. Read it before you send it."}))
         return 0
     if a.cmd == "draft-answer":
         m = json.load(sys.stdin)

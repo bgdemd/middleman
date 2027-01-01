@@ -72,8 +72,34 @@ def estimate(equipment, prices=None, year=None):
     return {"resale": round(total), "known": known, "lines": len(lines)}
 
 
-def fee_guess(payer, resale):
-    """What this buyer's published terms would pay at that resale value, or None if it publishes no rate."""
+TYPICAL = 100_000  # resale value used to compare buyers when no listed model has a price
+SHARE = re.compile(r"(\bup to )?(\d+(?:\.\d+)?)\s?(?:(?:-|\u2013|to)\s?\d+(?:\.\d+)?\s?)?(?:%|percent)", re.I)
+
+
+def stated_fee(terms, resale):
+    """What terms in a buyer's own words would pay, or None if they name no rate. The lowest number wins, and "up to" promises nothing.
+
+    A share of an unnamed amount is read as a share of the profit, the smaller of the two usual meanings.
+    """
+    paid, found = resale * PAID_SHARE, []
+    for line in re.split(r"(?<=[A-Za-z%][.!?;])\s+|\n+", terms or ""):
+        if re.search(r"\bdeposit|\bbuyer'?s premium|\binterest\b|\btax\b", line, re.I):
+            continue
+        for up_to, number in SHARE.findall(line):
+            if up_to or not 0 < float(number) <= 60:
+                continue
+            base = paid if re.search(r"\bpurchase|\bwe pa(?:y|id)\b(?! (?:you|a |\d))|\bbuy(?:ing)? price|\bcost\b|\bprice paid", line, re.I) and not re.search(r"profit|margin", line, re.I) else \
+                resale if re.search(r"\b(?:sale|selling|resale|sales) price|\bgross sales?\b", line, re.I) and not re.search(r"profit|margin", line, re.I) else resale - paid
+            found.append(base * float(number) / 100)
+    if not found and (flat := [float(x.replace(",", "")) for before, x in re.findall(r"(up to )?\$\s?(\d[\d,]*)\b(?!\s?[km]\b)", terms or "", re.I) if not before]):
+        found = [min(flat)]
+    return round(min(found)) if found else None
+
+
+def fee_guess(payer, resale, terms=""):
+    """What this buyer's terms would pay at that resale value, or None if no rate is known. What it told us beats what it publishes."""
+    if (told := stated_fee(terms, resale)) is not None and payer["rules"].get("schedule") != "king":
+        return told
     paid = resale * PAID_SHARE
     if payer["rules"].get("schedule") == "king":
         return round(king(paid))
@@ -81,13 +107,24 @@ def fee_guess(payer, resale):
     return round((resale - paid) * share) if share else None
 
 
-def note(payer, equipment):
+def best_first(payers, equipment, group, terms):
+    """The order to offer a seller's machines in: buyers of that kind before general ones, then by the fee their terms would pay."""
+    resale = estimate(equipment)["resale"] or TYPICAL
+    kinds = set().union(*(x["machinery"] for x in group)) - {"general", "whole_plant"}
+
+    def rank(p):
+        fee = fee_guess(p, resale, terms.get(p["id"], ""))
+        return not kinds & p["buys"], fee is None, -(fee or 0), p["name"]
+    return sorted(payers, key=rank)
+
+
+def note(payer, equipment, terms=""):
     """(fee guess or 0, a sentence for the person). Empty sentence if no listed model has a price."""
     e = estimate(equipment)
     if not e["known"]:
         return 0, ""
-    fee = fee_guess(payer, e["resale"])
+    fee = fee_guess(payer, e["resale"], terms)
     text = f"{e['known']} of {e['lines']} listed lines match models with a published price, worth roughly ${e['resale']:,} at a dealer"
     if fee is None:
-        return 0, text + ". This buyer publishes no rate"
+        return 0, text + ". This buyer has stated no rate"
     return fee, text + f". Rough guess at your fee: ${fee:,}, before condition"

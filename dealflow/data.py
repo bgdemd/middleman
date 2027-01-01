@@ -7,7 +7,7 @@ import re
 from pathlib import Path
 
 CATEGORIES = {"machine_tools", "fabrication", "plastics", "packaging", "food", "printing",
-              "electrical", "textile", "woodworking", "whole_plant", "general"}
+              "electrical", "textile", "woodworking", "warehouse", "whole_plant", "general"}
 EMAIL = re.compile(r"^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$")
 # Press inboxes are for journalists; pitching them is misuse and never reaches an asset manager.
 # Website, legal, privacy and job inboxes never reach one either.
@@ -15,6 +15,14 @@ PRESS = re.compile(r"^(media|press|news|pr)\b|media\.|hotline|communications|web
 
 # Reads like a press inbox, but the company's contact page gives it for general or corporate inquiries.
 NOT_PRESS = {"corporate.communications@edgewell.com"}
+
+
+def day(value):
+    """A date typed by hand or written by the page, or None if it can't be read. One typo must not stop a run."""
+    try:
+        return dt.date.fromisoformat(str(value or "").strip())
+    except ValueError:
+        return None
 
 
 def slug(*parts):
@@ -69,6 +77,12 @@ def load(data_dir):
         except ValueError as e:
             problems.append(f"payers.csv line {n}: {e}")
     problems += same_place(plants)
+    from . import wanted  # here, because it uses the modules that use this one
+    for buyer, ads in wanted.by_buyer(data_dir).items():
+        if hit := next((p for p in payers if p["id"] == buyer), None):
+            hit["wanted"] = ads
+        else:
+            problems.append(f"wanted_pages.csv: no buyer called {buyer}")
     rules = json.loads((data_dir / "payer_rules.json").read_text())
     unknown = set(rules) - {p["id"] for p in payers}
     if unknown:

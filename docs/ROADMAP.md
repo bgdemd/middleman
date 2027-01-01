@@ -35,6 +35,67 @@ Top unfinished item first. One finished item per hourly run.
 - [x] Full dress rehearsal: one made-up deal from first email to invoice, run as a single test
 - [x] No kind of machinery depends on one buyer (`coverage`)
 - [x] New lead type: plants replacing machinery
+- [x] "Not yet" replies: remember the date they name and prepare one check-in then
+- [x] Referrals: a first email to the colleague they name
+- [x] `history`: everything on file about one company
+- [x] Hold plants whose source hasn't been read for 45 days
+- [x] Ask buyers how each introduction went, so a closed sale is never missed
+- [x] Money: fee owed, due date from the buyer's own terms, overdue reminder, record per buyer (`money`)
+- [x] Buyer scorecard in `money`: answer time, and why leads were passed on, in their words
+- [x] A seller who already sent a list is asked only for what is missing
+- [x] `deals`: open deals that are stuck, and why
+- [x] Show `deals` warnings on Finder desk
+- [x] A buyer who passed on similar machinery comes after the others, with its reason shown
+- [x] One first email per email domain, across plants, brands and lanes
+- [x] `duplicates` and `sources`
+- [x] A kind of deal pauses by itself when its emails bounce or nobody answers
+- [x] Get each lead's credit confirmed in writing, and warn before it runs out
+- [x] Weekly report shows fees owed and stuck deals
+- [x] Finder desk: show which kinds of deal are paused and why
+- [x] The seller approves the buyers by name before any introduction
+- [x] `buyers`: who fits a plant, and why others don't
+- [x] Name and job title from the reply's signature
+- [x] `plan`: the coming days' emails, and when new companies run out
+- [x] `leads --similar`: other sites of owners on file, and makers of the same products
+- [x] Weekly report shows why companies said no
+- [x] `news`: closings called off or moved, and plants sold as a business, noticed before anyone is emailed
+- [x] What each buyer wants, read from its reply, decides who gets a deal first
+- [x] Paperwork a reply asks for is named and chased
+- [x] A bounced email no longer ends a plant: it goes to the web form, or to a new address once one is found
+- [x] `agenda`: dates coming up in open deals
+- [x] Weekly report says how long answers take, and whether the follow-up is well timed
+- [x] A buyer who answers only part of the fee questions is asked for the rest
+- [x] Every reply kept with its date, and changed fee terms pointed out
+- [x] `proof`: the dated record of an introduction
+- [x] The date machines must be out, read from the seller's reply and passed on
+- [x] Partners in the other lanes are asked for missing fee terms too
+- [x] Weekly report shows how far deals get, stage by stage
+- [x] Early closings first: auction firms already had 18 of 78 plants closed or closing within 30 days, and 1 of 39 closing later (2026-12-31)
+- [x] Factories on hold for "not yet" come back for another look
+- [ ] After 30 days: check the early-first ranking against new `sources` numbers and against real answers
+- [x] `wanted`: machines dealers publicly ask for, matched with sellers' lists
+- [x] A seller's own list decides which specialists are offered the deal
+- [x] A seller is asked about at most four buyers at a time: those that buy its kind of machinery first, then by what their own fee terms would pay. When one drops out, the next takes its place
+- [x] `scout` found Superior Machine & Tool, which pays commissions on plant closings
+- [x] One buyer gets at most two new leads a day, best first. A buyer silent for two weeks about a lead gives up its place, so the seller can be offered another
+- [x] More ways a buyer says it passed, will bid, or wants to pay less than agreed, and a seller's no to every buyer named
+- [x] `plan` and the weekly report name plants about to pass the point, 30 days before closing, where dealers usually arrive. Those go first
+- [x] A company whose staff haven't been told is left alone until it writes again, and a bankrupt one is asked who its trustee is
+- [x] `scout`: searches for more buyers that publish a finder's fee, a few machinery types at a time, and lists each new site once. Its first run found Titan Rack, which pays for closing warehouses
+- [x] Nine more buyers, each read on its own site on 2026-12-31. Three publish a fee: Mohawk Machinery, Bright Side Markets and Used Generator Buyers. Six are asked first: S&G Press, Hariton, Plastic Machinery Exchange, CFM Worldwide, Ex-Factory and Superior Machinery
+- [ ] Not added, with the reason: Universal Press (no address found), ME&C (doesn't say it buys plants), Kendell (its site dates from 2012), Carolina Textile (its page carries gambling spam, so it may be hacked), Tri-Logic (3%, but only oilfield equipment), Local Liquidators (pays for referrals, but prefers to list goods in its own sales)
+- [x] One reminder to a buyer who never stated its fee, and to a seller who agreed but never approved the buyers named
+- [x] Two more firms that pay for leads on closing plants: Tauber-Arons and Pacific Asset Sales. Both run auctions, so they wait for the legal check like the others
+- [ ] Not added: Otto Solutions. One page offers finder's fees on plant closures, but its home page sells video clips. Read it again if its site settles
+- [x] Dealers a seller already talks to are left out, and what it said about leases, loans and photos reaches the buyer
+- [x] The seller is asked how an introduction went too, and a sale the buyer didn't report prepares a claim for the fee
+- [x] Prepared answers for everyday replies: of 79 test replies written for the purpose, 53 had no answer before and 3 have none now (a few more get a note that says why the person should answer). Real replies will differ, so add each one that has no answer to `SELLER_REPLIES` or `BUYER_REPLIES` in tests/test_workflows.py
+- [x] Prepared answers for buyers who react to an introduction (credit, "we know them", offers, questions for the seller) and for the other lanes
+- [x] 120 pretend days with random answers, on the real leads: no crash and nothing sent after an opt-out. It found sellers being asked to approve buyers almost daily, and buyers getting a check-in per lead. Both are now spaced out. `tests/test_random_months.py` keeps a short version
+- [x] A buyer that leaves three leads unanswered gets no more until it confirms your credit
+- [x] The weekly report shows each kind of first email: how many were answered, and how many only after the follow-up
+- [x] `write-answer`: a fact sheet for the replies nothing was prepared for, and a check that refuses claims not on file. In a test with 45 new replies, only 7 got a prepared answer, so most real ones will need this
+- [x] `export`: everyone written to, as a CSV for another CRM
 - [x] Contact finder and lead finder; found links stay listed until dealt with
 - [x] Contact finder also covers plants with only a web form: four companies moved from by-hand to automatic
 - [x] Tests on GitHub after every push

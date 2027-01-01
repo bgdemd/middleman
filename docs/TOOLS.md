@@ -40,6 +40,52 @@ Star counts are from public trackers read on 2026-12-30.
 | Spam check before sending | Instantly, Smartlead | `spam.py` |
 | Mark deals that go quiet | [Pipedrive](https://support.pipedrive.com/en/article/the-rotting-feature) | days without a step on Finder desk, one prepared reminder (`nudge`) |
 | Contact waterfall: try sources in turn | Clay, Apollo | `contacts.py`, public pages only |
+| "Not now" replies paused until the date they name | [Reply.io](https://how.reply.io/learn/reply-classification) | `later_on`, `nudge` |
+| A referral becomes a new contact | Reply.io, [Smartlead's "Wrong Person"](https://helpcenter.smartlead.ai/en/articles/51-how-to-create-and-use-lead-categories-in-smartlead) | `referred`, queued as its own email |
+| One page per company with every contact | HubSpot, Pipedrive | `history` |
+| Old data refreshed before use | [Apollo](https://www.apollo.io/product/enrichment-job-change-alerts) | 45-day hold in `queue.py` |
+| Track what became of each introduction | [Axial](https://guide.axial.net/articles/how-do-i-market-a-deal-on-axial/) | `status_check`, 21, 45 and 90 days |
+| Expected and overdue fees | [Pipedrive forecast](https://support.pipedrive.com/en/article/probability-in-pipedrive), commission trackers | `money`. No win percentages: there is no history to base them on yet |
+| Warnings on open deals: no activity, stalled, too few contacts | [Gong](https://help.gong.io/docs/understanding-ai-deal-monitor) | `deals` |
+| Listing details that attract buyers: year, maker, model, condition | [Machinio](https://www.machinio.com/blog/optimizing-your-listings-the-basics) | `missing`: asks the seller only for what is left |
+| Duplicate records | [HubSpot](https://knowledge.hubspot.com/records/manage-duplicate-records) | `duplicates` |
+| Results by where a lead came from | HubSpot and other CRMs | `sources` |
+| Lead registered, confirmed, and followed until it closes | [Allbound](https://allbound.com/features/deal-registration), PartnerStack | `credit_check`, credit end dates in `deals` |
+| Failing campaigns stop by themselves | Instantly, Smartlead | `paused`, `resume` |
+| The seller approves each buyer before details are shared | [Axial](https://guide.axial.net/articles/how-do-i-market-a-deal-on-axial/) | `names-` emails |
+| Why a buyer does or doesn't match | Axial | `buyers` |
+| Contact details read from email signatures | [HubSpot](https://knowledge.hubspot.com/connected-email/automatically-populate-contact-properties-with-hubspot-ai) | `signature` |
+| Preview of upcoming sends, and a warning when a campaign runs out of leads | [Instantly](https://help.instantly.ai/en/articles/6222396-campaign-options), Smartlead | `plan`, weekly report |
+| Export to another CRM | HubSpot, Pipedrive | `export` |
+| Lookalike companies | [Clay](https://university.clay.com/lessons/find-company-lookalikes-clay-101), [Apollo](https://knowledge.apollo.io/hc/en-us/articles/38277053309965-Lookalikes-Overview) | `leads --similar` |
+| Reasons deals were lost | HubSpot | weekly report |
+| Alerts when a company's news changes | [Owler](https://www.owler.com), Crunchbase | `news` |
+| Buyer mandates decide who sees a deal first | Axial | `wants.py` |
+| Requested documents tracked until they are sent | deal rooms such as DealRoom | `papers`, chased by `deals` |
+| Dead address replaced by a working one | [Apollo](https://www.apollo.io/product/enrichment-job-change-alerts), Clay | `bounce`, `contacts` |
+| Tasks and dates coming up | HubSpot, Pipedrive | `agenda`, weekly report |
+| How long answers take | HubSpot, Smartlead | weekly report, from 10 answers on |
+| Terms checked for gaps before a deal goes on | contract tools such as Ironclad | `fee_gaps` |
+| Full email timeline on each record | HubSpot, Pipedrive | `log`, `history` |
+| Audit trail of a registered deal | Allbound, PartnerStack | `proof` |
+| Funnel: how many deals reach each stage | HubSpot, Pipedrive | weekly report |
+| Pickup deadline on a listing | auction sites and marketplaces | `out_by` |
+| Lead scores learned from past results | HubSpot, Apollo | `score`, `sources` |
+| Snoozed records come back | HubSpot, Pipedrive | LOOK AGAIN in `news` |
+| Wanted ads matched with sellers | [EquipNet](https://www.equipnet.com/wanted_equipment/), [Loeb](https://loebequipment.com/equipment-wanted/) | `wanted` |
+| One seller split between specialist buyers | marketplaces | `kinds_listed` |
+| Follow-ups differ by who is waiting | [Pipedrive](https://support.pipedrive.com/en/article/the-rotting-feature), Instantly | `buyer_follow_up`, `names_reminder` |
+| Buyers the seller already knows are excluded | Axial, M&A deal platforms | `seller.talking_to` |
+| Liens, leases and photos disclosed with the listing | EquipNet, auction sites | `seller.claims`, `seller.photos` |
+| Both sides report on a deal, and differences are flagged | partner portals such as Allbound, marketplaces | `asked-` and `claim-` items |
+| Limits on how often one contact is written to | [HubSpot](https://www.hubspot.com), Salesloft | `NAMES_ROUNDS`, `CHECK_IN_DAYS` in `queue.py` |
+| No new leads to a partner who doesn't confirm the old ones | partner portals | `UNCONFIRMED` in `queue.py` |
+| Results by step: first email against follow-up | [Instantly](https://instantly.ai), Smartlead | `replies.steps`, weekly report |
+| AI writes the answer, within set facts and rules | [Instantly](https://help.instantly.ai/articles/11774076-ai-reply-agent) | `write-answer`, sent by the person |
+| A short list of the best matched buyers, not all of them | [Axial](https://guide.axial.net/articles/how-do-i-market-a-deal-on-axial/) | `value.best_first`, `NAMES_MAX` in `queue.py` |
+| A lead moves on when a partner doesn't act on it | lead routing in [HubSpot](https://www.hubspot.com), partner portals | `SILENT_DAYS`, `LEADS_A_DAY` in `queue.py` |
+| Best time to reach out, and a warning before it passes | timing signals in [Clay](https://university.clay.com/docs/signals), Grata | `plan.slipping` |
+| Partners recruited all the time, not only leads | PartnerStack | `scout` |
 | Results by campaign | all | Finder desk, Results |
 | A/B subject lines | all | Not built. Smartlead advises 200 sends before judging, which is weeks away at 10 to 25 a day. |
 | Open and click tracking | all | Left out on purpose. It needs hidden images or rewritten links, which hurt delivery. |
