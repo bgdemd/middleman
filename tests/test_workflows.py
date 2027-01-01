@@ -131,7 +131,7 @@ def test_seller_is_asked_only_for_what_is_missing():
     a = draft_answer("Yes, we are selling.\n- 2015 Haas VF-2SS mill\n- 2012 Mazak lathe\nBoth run in good condition. Photos attached.", item, today=TODAY)["answer"]
     assert "could you also send me" in a and "1. The name and email" in a and "must be out" in a and "photos" not in a and "still run" not in a and "serial number" not in a
     assert "A rough list" in draft_answer("Yes, interested.", item, today=TODAY)["answer"]
-    assert missing("- 2015 Haas VF-2SS", "jane@x.example", "It runs, photos attached, must be out by May, nothing leased") == []
+    assert missing("- 2015 Haas VF-2SS", "jane@x.example", "It runs, photos attached, must be out by May, nothing leased, no known faults") == []
     assert missing("", "", "")[0] == "the equipment list"
 
 

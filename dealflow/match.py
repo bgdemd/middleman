@@ -105,6 +105,6 @@ def buyers_for(plant, payers):
         if not usable(p) or not fits(plant, p):
             continue
         exact = plant["machinery"] & p["buys"] - {"general"}
-        rank = (bool(rules.get("exclusive")), not rules.get("schedule"), not exact, p["name"])
+        rank = (bool(rules.get("exclusive")), not rules.get("schedule"), not exact, not rules.get("mdna"), p["name"])
         out.append((rank, p))
     return [p for _, p in sorted(out, key=lambda x: x[0])]

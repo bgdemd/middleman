@@ -4,7 +4,7 @@ The first answer to every seller asks for these three. Read from its saved words
 """
 import re
 
-from .answers import called
+from .answers import HISTORY, called
 
 PLAIN = {"first", "world", "liberty", "machine", "machinery", "manufacturing", "integrated", "proven", "national", "general", "sterling", "federal", "perfection", "superior", "universal", "master", "republic", "revelation"}
 NOT_TALKING = re.compile(r"\b(?:not|never|no|none|nobody)\b|n't\b", re.I)
@@ -74,6 +74,17 @@ def report(said, named):
 def claims(s):
     """The seller's own sentences about leases, loans and ownership of the machines."""
     return list(dict.fromkeys(x[:200] for x in sentences(told(s)) if CLAIM.search(x) and not BUILDING.search(x) and not x.endswith("?")))[:4]
+
+
+MACHINES = re.compile(r"\b(?:machin\w+|equipment|line|press(?:es)?|lathes?|mills?|lasers?|brakes?|robots?|ovens?|mixers?|fillers?|extruders?|conveyors?|compressors?|spindle|motor|control\w*|it|they|everything|unit|one|[a-z]+-?\d\w*)\b", re.I)
+PRIVATE = re.compile(r"\b(?:owner|employees?|staff|workers?|lawsuit|bankrupt\w*|customers?|don't (?:tell|share|mention)|confidential|between us|off the record|keep (?:this|that|it) (?:private|quiet|to yourself))\b", re.I)
+
+
+def story(s):
+    """What the seller said the machines did and what is wrong with them, in its words. A fault told early costs less than one found at inspection."""
+    listed = {x.strip(" \t-*\u2022").lower() for x in (s.get("equipment") or "").splitlines()}
+    return list(dict.fromkeys(x[:200] for x in sentences(told(s)) if re.search(HISTORY, x, re.I) and MACHINES.search(x) and not x.endswith("?") and x.lower().rstrip(".") not in {y.rstrip(".") for y in listed}
+                              and not CLAIM.search(x) and not PRIVATE.search(x) and not re.search(r"https?:|@", x)))[:5]
 
 
 def photos(s):
