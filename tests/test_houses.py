@@ -31,7 +31,7 @@ def test_a_buyers_answer_is_read_and_only_the_rest_is_asked():
 
 def test_buyers_who_cannot_work_with_us_are_told_apart():
     for no in ("We don't take assignments.", "Sorry, no assignments."):
-        assert draft_answer(no, BUYER)["topics"] == ["no assignment"], no
+        assert draft_answer(no, BUYER)["topics"] == ["no fee"], no
     for yes in ("We don't mind assignments.", "No problem with assignments", "Assignments are not a problem"):
         assert draft_answer(yes, BUYER)["topics"] == ["assignment"], yes
     assert "don't want houses listed" in draft_answer("We assign all the time, but off-market only. Houston, 70% of ARV.", BUYER)["note"]
@@ -41,7 +41,8 @@ def test_paperwork_and_unclear_answers_stay_with_the_person():
     for text in ("Please send your W-9 and bank details", "Sign the attached NDA first. We take assignments.", "Interesting."):
         r = draft_answer(text, BUYER)
         assert not r["answer"] and r["note"], text
-    assert draft_answer("Give me a call to discuss", BUYER)["topics"] == ["call"]
+    both = draft_answer("We take assignments in Houston at 70% of ARV. Do you have any deals? Are you licensed?", BUYER)
+    assert {"price", "leads", "license"} <= set(both["topics"]) and "under contract today" in both["answer"] and "recent" not in both["answer"] and "county records" in both["answer"]
 
 
 def test_price_limit():

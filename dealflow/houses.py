@@ -63,12 +63,12 @@ def percent(text):
 def answer_buyer(text):
     """(topics, answer, note) for a house buyer's reply. The person reads it and presses Send."""
     if NO_ASSIGN.search(text):
-        return ["no assignment"], "Thank you for the clear answer. Assigning a contract is the only way I work, so I'll leave it there.", "They don't take assigned contracts, so don't mark them as agreed."
+        return ["no fee"], "Thank you for the clear answer. Assigning a contract is the only way I work, so I'll leave it there.", "They don't take assigned contracts, so don't mark them as agreed."
     have = settled(text)
     if not have:
         return [], "", ""
     todo = [(name, ask) for name, _, ask in BOX if name not in have][:3]
-    note = f"They answered: {', '.join(have)}."
+    note = f"They stated their buying rules: {', '.join(have)}."
     if p := percent(text):
         note += f" Their top price looks like {p}% of repaired value."
     if NO_LISTED.search(text):

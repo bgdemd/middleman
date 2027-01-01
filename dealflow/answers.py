@@ -129,6 +129,23 @@ PARTNER = [  # other lanes: companies that pay for introductions. Only what is t
      "I'll only introduce someone after they say yes."),
     ("call", SELLER[-1][1], "I keep everything in email, so we both have a clear written record. Could you answer the questions in my first email here?"),
 ]
+CASH = [  # cash buyers of houses. True only before anything is under contract.
+    ("no fee", r"(?:don't|do not|won't|never|not) (?:\w+ ){0,2}(?:take|accept|do|buy|allow|work with)\b[^.?\n]{0,30}(?:assign\w*|wholesal\w*)", "Thank you for the clear answer. I only work by assignment, so I'll leave it there. If that ever changes, just reply here."),
+    ("license", r"licen[sc]ed?\b[^.\n]{0,40}\?|are you (?:an? |the )?(?:\w+ )?(?:agent|realtor|broker|owner)\b", "No, I'm not a licensed agent and I don't own the property. I would sign as the buyer and assign that contract to you, and I would tell the owner so in writing before anything is signed."),
+    ("leads", r"\bsend (?:me|us|over|it|them|your|any|the)\b(?!(?: \w+){0,3} (?:email|contract))|(?:do you|you) (?:have|got) (?:any|a|something|it)\b|what (?:do you have|have you got)|under contract (?:now|yet|today|already)?\s*\?|(?:the|property|an?) address",
+     "I don't have a property under contract today, and I won't send you an address I have no right to sell. I'd like your rules first, so I only bring you ones that fit: the areas, the price range, how you work out your top price, and whether you take an assignment."),
+    ("call", SELLER[-1][1], "I keep everything in email, so we both have a clear written record. Could you answer the questions in my first email here?"),
+]
+RECORDS = [  # closing companies asked about licensing old work records. The payer decides everything; nothing here may promise a deal.
+    ("handled", r"(?:not|n't) (?:be )?(?:able|allowed|permitted|comfortable)\b|\b(?:can't|cannot|won't|will not) (?:share|sell|release|license|do)\b|(?:records|files|data) (?:are|were|have been|is) (?:\w+ )?(?:destroyed|deleted|sold|gone)", "Thank you for letting me know. I'll leave it there."),
+    ("who", r"who (?:are|is) (?:you|this)\b|\b(?:scam|spam|legit(?:imate)?)\b|tell me (?:more )?about (?:you|yourself)", "I'm an individual working on my own. I don't work for the AI company and I never see or hold your records. Please look the company up yourself before you decide anything."),
+    ("cost", r"how (?:do|are|would) you (?:get |make |be )?(?:paid|money|compensat)|what(?:'s| is) in it for you|the catch|(?:any|a) (?:cost|fee|charge)\b", "You would pay me nothing. If you sign a deal, the company may pay me a referral reward."),
+    ("worth", r"\bworth\b|how much\b|what (?:would|do|could|can|will) (?:we|they|it) (?:get|pay|offer|bring)", "I don't know what they would offer, or whether they would accept your records. They decide that after they hear from you."),
+    ("private", r"\bprivacy\b|\bprivate\b|confidential|personal (?:info\w*|data)|customer (?:info\w*|data)", "That's a fair worry. Nothing should be shared until you have checked what your client and employee agreements allow. You decide what is included, and you can say no at any point."),
+    ("source", r"(?:how|where) did you (?:hear|get|find|know|learn)|who told you|how do you know", "I read about it in a public report: {source}"),
+    ("call", SELLER[-1][1], "I keep everything in email, so we both have a clear written record. Ask anything here and I'll answer."),
+]
+CONSENT = "If you'd like to hear from them, may I give them your name, your company and this email address? I'd share nothing else, and you would owe them nothing. If someone else decides, please tell me who to write to."
 LISTING_GONE = re.compile(r"(?:went|is|it's|now|already|currently) (?!not )(?:\w+ )?(?:under contract|pending|sold|off the market)|no longer available|^\W*(?:sold|under contract)\b|accepted an offer|(?:not|n't) (?:available|for sale)|not (?:open|interested)|"
                           r"(?:won't|will not|can't|cannot|doesn't|does not|not|no|never)\b[^.?\n]{0,30}\bassign", re.I)
 LISTING = [  # listing agents. Nothing here is an offer.
@@ -158,20 +175,18 @@ def draft_answer(body, item):
         return out
     kind = item.get("kind", "")
     seller = kind.startswith("plant")
-    home_buyer = item.get("lane") == houses.LANE and item.get("role") == "payer"
-    if home_buyer and not HAND.search(re.sub(r"\bcontracts?\b|\bsign(?:ed|ing)? (?:contracts?|agreements?)\b|\bwire\b", " ", text, flags=re.I)) and not mixed(text):
-        # A buyer of contracts says "contract" in every answer, so that word alone is no reason to stop.
+    homes, records = item.get("lane") == houses.LANE, item.get("lane") == "Company records" and item.get("role") == "source"
+    # A buyer of contracts says "contract" in most answers, so that word alone is no reason to stop.
+    if homes and item.get("role") == "payer" and not HAND.search(re.sub(r"\bcontracts?\b|\bsigned (?:contracts?|agreements?)\b|\bwire\b", " ", text, flags=re.I)) and not mixed(text):
         topics, words, note = houses.answer_buyer(text)
-        if not words and re.search(_pattern(PARTNER, "call"), text, re.I):
-            topics, words = ["call"], "I keep everything in email, so we both have a clear written record. Could you answer the questions in my first email here?"
-        out |= {"topics": topics, "note": note or ("" if words else "Nothing prepared fits what they wrote.")}
-        if words:
-            out["answer"] = f"Hello,\n\n{words}\n\n{NAME}\n{ADDRESS}"
-        return out
-    if HAND.search(text):
+        if words:  # they stated buying rules or refused. Anything else they asked is answered in the same email
+            asked = [] if "no fee" in topics else [(t, w if t == "license" else w.split(". ")[0].rstrip(".") + ".") for t, pattern, w in CASH if t != "no fee" and re.search(pattern, text, re.I)]
+            out |= {"topics": [*topics, *(t for t, _ in asked)], "note": note, "answer": "Hello,\n\n" + "\n\n".join([*(w for _, w in asked), words]) + f"\n\n{NAME}\n{ADDRESS}"}
+            return out
+    if HAND.search(re.sub(r"\bunder contract\b", "", text, flags=re.I) if homes else text):
         out["note"] = "They mention paperwork, a signature, or tax or bank details, so this one is yours to answer."
         return out
-    partner = kind.startswith("lane") and item.get("role") == "payer" and item.get("lane") != "Real estate wholesaling"
+    partner = kind.startswith("lane") and (item.get("role") == "payer" or records)
     if not seller and not kind.startswith("buyer") and not partner:
         if item.get("lane") == "Real estate wholesaling" and item.get("role") == "source":
             found = [(t, words) for t, pattern, words in LISTING if re.search(pattern, text, re.I)]
@@ -198,9 +213,9 @@ def draft_answer(body, item):
         out["answer"] = f"Hello,\n\nThank you for telling me. Could you point me to the person or department that handles this? If you'd rather not, that's fine too.\n\n{NAME}\n{ADDRESS}"
         return out
     live = offers(text)
-    for topic, pattern, words in SELLER if seller else PARTNER if partner else BUYER:
+    for topic, pattern, words in SELLER if seller else RECORDS if records else CASH if homes else PARTNER if partner else BUYER:
         if re.search(pattern, text, re.I):
-            if live and topic in ("handled", "not closing", "no fee", "forwarded") or topic in ("no fee", "public", "known", "forwarded") and not seller and re.search(r"\d\s?%|\$\s?\d|\bpercent\b", text):
+            if live and topic in ("handled", "not closing", "no fee", "forwarded") or topic in ("no fee", "public", "known", "forwarded") and not seller and not homes and re.search(r"\d\s?%|\$\s?\d|\bpercent\b", text):
                 continue  # "we already sold the forklifts, the lathes are available" isn't the end of it
             if "{source}" in words:
                 if not item.get("source"):
@@ -215,11 +230,15 @@ def draft_answer(body, item):
         if YES.search(SOFT.sub(" ", text)):
             out["topics"].append("yes")
         parts.append(LIST)
+    if records and not CLOSED & set(out["topics"]) and (parts or YES.search(SOFT.sub(" ", text))):
+        if YES.search(SOFT.sub(" ", text)):
+            out["topics"].append("yes")
+        parts.append(CONSENT)
     if others:
         out["note"] = f"They gave another contact: {others[0]}. Check who should get the answer."
     if not parts:
         if not seller and re.search(r"\d\s?%|percent|\$\s?\d", stated_terms(said)):
-            out["note"] = "They seem to state a fee. If it covers what you asked, press Terms confirmed in writing."
+            out["note"] = "They seem to state their buying rules. If they take an assignment, press Terms confirmed in writing." if homes else "They seem to state a fee. If it covers what you asked, press Terms confirmed in writing."
         if not out["note"] and re.search(r"(?:fill|complete|submit)\w*\b[^.?\n]{0,30}\b(?:form|application)\b", text, re.I):
             out["note"] = "They ask you to fill in a form, so this one is yours."
         if not out["note"] and re.search(r"\bi(?:'ll| will) (?:get back|respond|reply|check|be in touch|let you know)|let me check", text, re.I):
