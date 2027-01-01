@@ -50,6 +50,8 @@ HARMLESS = re.compile(r"\b(?:how (?:do|does|would|will) (?:the |your |these )?(?
 SELLER = [  # (topic, what to look for, paragraph)
     ("in charge", r"\b(?:trustee|receiver(?:ship)?|bankrupt\w*|chapter (?:7|11)|secured (?:lender|creditor)|assignee)\b|\b(?:bank|lender|creditors?) (?:now )?(?:owns?|controls?|has (?:taken|control)|took|is handling)",
      "Thank you for telling me. Then the sale is up to whoever is in charge of the assets. Could you tell me who that is, with an email address if you have one? I'll ask them the same question and leave you out of it."),
+    ("staff not told", r"\b(?:employees|staff|people|workers|team|crew|workforce)\b[^.\n]{0,20}(?:not|n't) (?:\w+ )?(?:been (?:told|informed|notified)|know)\b|(?:not|n't) (?:\w+ )?(?:told|informed|notified)\b[^.\n]{0,20}\b(?:employees|staff|people|workers|team|crew|workforce)\b",
+     "Thank you for telling me, and I understand. I won't write again until you do. If it becomes useful later, just reply here."),
     ("hq", r"\b(?:corporate|head ?office|headquarters|home office|parent company|(?:our|the) owners?)\b[^.?\n]{0,40}\b(?:decides?|decision\w*|handl\w+|deals? with|takes? care|makes? (?:th|all))|\b(?:decid\w+|decisions?|handled|made|dealt with)\b[^.?\n]{0,30}\b(?:by|at) (?:our |the )?(?:corporate|head ?office|headquarters|parent)",
      "Thank you, that helps. Could you give me the name or email of the person there who decides on the equipment, or pass my message to them?"),
     ("first pick", r"\b(?:employees|staff|workers|union|sister (?:plants?|compan\w+)|other (?:plants|locations|sites))\b[^.?\n]{0,30}\bfirst\b|\boffer (?:it|them|everything)[^.?\n]{0,25}\bfirst\b|\bfirst\b[^.?\n]{0,20}\b(?:to|by) (?:our |the )?(?:employees|staff|workers|union|sister|other plants)",
@@ -69,7 +71,7 @@ SELLER = [  # (topic, what to look for, paragraph)
      "Thank you for the contact. I keep everything in email, so we all have a clear written record. Could you send me their email address, or pass my message to them?"),
     ("forwarded", r"(?:forward|pass|sent|send|share)(?:ed|ing)? (?:this|it|(?:your|the) (?:e-?mail|message|note|info\w*)|that)? ?(?:on |along )?(?:to|with) (?!me\b|us\b|you\b|sell\b)\w|passed (?:this |it )?(?:on|along)\b|up the chain",
      "Thank you for passing it on. I'll wait to hear from them, and they can answer me here."),
-    ("who", r"who (?:are|is) (?:you|this)\b|\b(?:scam|spam|legit(?:imate)?)\b|(?:what|which) company (?:are|do) you|tell me (?:more )?about (?:you|yourself)|\binfo\w* (?:about|on) (?:you|your (?:company|business|firm|service))|\b(?:have|got|is there|what's) (?:you |your |an? )*web ?site|why (?:should|would) (?:i|we) (?:work with|use|trust|pick|choose)|are you (?:an? )?(?:broker|dealer|auction\w*|agent|buyer|reseller)\b",
+    ("who", r"who (?:are|is) (?:you|this)\b|\b(?:scam|spam|legit(?:imate)?)\b|(?:what|which) company (?:are|do) you|\bwho (?:do )?you (?:represent|work for|are with)\b|tell me (?:more )?about (?:you|yourself)|\binfo\w* (?:about|on) (?:you|your (?:company|business|firm|service))|\b(?:have|got|is there|what's) (?:you |your |an? )*web ?site|why (?:should|would) (?:i|we) (?:work with|use|trust|pick|choose)|are you (?:an? )?(?:broker|dealer|auction\w*|agent|buyer|reseller)\b",
      "I'm an independent finder, working on my own. I'm not a buyer, a dealer or an auction company. I read public reports about plants, and if the owner says yes, "
      "I introduce them to companies that buy used machinery. You can look up each of those companies yourself before you talk to them."),
     ("license", r"licen[sc]ed?\b[^.\n]{0,40}\?", LICENSE),
@@ -112,13 +114,13 @@ SELLER = [  # (topic, what to look for, paragraph)
     ("call", r"\bcall (?:me|us|you|our office|the office|my (?:cell|office))\b|give (?:me|us) a (?:call|ring)|phone call|\bzoom\b|\bteams meeting\b|(?:hop|jump|get) on a|(?:schedule|set up) a (?:call|meeting)|available to (?:talk|speak)|your (?:phone )?number",
      "I keep everything in email, so we both have a clear written record. Send whatever is easiest and I'll answer here."),
 ]
-CLOSED = {"handled", "forwarded", "no fee", "not closing", "phone only", "no fit", "closed", "companies only"}
+CLOSED = {"handled", "forwarded", "no fee", "not closing", "phone only", "no fit", "closed", "companies only", "staff not told"}
 WRONG = re.compile(r"(?:not|n't) (?:be )?(?:the )?(?:right|correct|best) (?:person|contact|department)|wrong (?:person|department|address)|don't handle", re.I)
 YES = re.compile(r"(?<!not )\binterested\b|(?<!not )(?<!make )(?<!n't )\bsure\b|\b(?:yes|sounds good|please (?:do(?! not|n't)|send|share|go ahead)|tell me more|more info|we (?:do |will |may |might )?(?:have(?! (?:\w+ )?(?:sold|nothing|no\b|a buyer|an? (?:auction|liquidat|broker|dealer)))|be selling|sell)|(?:like|want|looking|need|planning) to sell|(?:would|'d|might|could) consider|i(?:'m| am) the (?:right )?(?:person|contact)|i handle|i can help|i own the (?:company|business|shop|plant)|(?:everything|it all|all of it) (?:has|needs) to go|go ahead|what (?:info\w* )?do you need)\b", re.I)
 
 BUYER = [
     ("forwarded", r"\b(?:forwarded|passed)\b[^.?\n]{0,40}\b(?:on|to)\b", "Thank you for passing it on. I'll wait to hear from them, and they can answer me here."),
-    ("no fee", r"(?:don't|do not|never|not|no longer) (?:\w+ ){0,2}(?:pay|offer|do|have|work with)\b[^.?\n]{0,40}(?:fee|commission|finder|referral|introduction)|do not offer that|^\W*no fees?\W*$|\bno (?:commissions?|finder'?s? fees?|referral fees?)\b(?! (?:limit|cap|maximum))|(?:don't|do not|never|not) (?:work|deal) with (?:any )?(?:third[- ]part\w+|brokers?|finders?|middlem[ae]n|outside)",
+    ("no fee", r"(?:don't|do not|never|not|no longer) (?:\w+ ){0,2}(?:pay|offer|do|have|work with)\b[^.?\n]{0,40}(?:fee|commission|finder|referral|introduction)|do not offer that|^\W*no fees?\W*$|\bno (?:commissions?|finder'?s? fees?|referral fees?)\b(?! (?:limit|cap|maximum))|^\W*no fees?\b[^.\n]{0,25}\b(?:gift|thank|swag|lunch)|(?:don't|do not|never|not) (?:work|deal) with (?:any )?(?:third[- ]part\w+|brokers?|finders?|middlem[ae]n|outside)",
      "Thank you for the clear answer. I only make introductions where a fee is agreed in writing first, so I'll leave it there. If that ever changes, just reply here."),
     ("no fee", r"^\W*(?:thank(?:s| you)\W+)?not (?:at this time|right now)\W*$", "Thank you for letting me know. I'll leave it there. If that ever changes, just reply here."),
     ("public", r"(?:don't|do not|won't|will not|can't|cannot|never|isn't|not)\b(?! (?:\w+ )?(?:matter|mind|care|problem|issue))[^.?\n]{0,40}\bpublic",
@@ -367,7 +369,7 @@ def referral(said, item, sender=""):
 
 
 WAIT = re.compile(r"(?:not|n't) (?:buying|selling|purchasing|looking)\b[^.\n]{0,25}\b(?:until|till|before)\b|not (?:yet|ready|now|right now|at this (?:time|point)|decided|sure yet|until|for)|(?:n't|not) (?:be |have |know |decide|made)|too (?:early|soon)|check back|circle back|follow up|touch base|try (?:me|us|again)|(?:contact|reach out|get back|get in touch|write|email)[^.\n]{0,25}(?:again|later|in|after|next)\b|"
-                  r"still (?:deciding|running|operating|working)|will (?:know|decide|have)|later", re.I)
+                  r"still (?:deciding|running|operating|working)|will (?:know|decide|have)|later|\b(?:maybe|perhaps|possibly|probably)(?: \w+){0,3} (?:in|by|after|around|next|early|late)\b", re.I)
 
 
 LEAVE_OUT = r"\b(?:not|except(?: for)?|leave out|leaving out|without|skip|drop|avoid|other than|apart from|no to|remove|exclude|instead of|already (?:\w+ ){0,3}(?:to|with|know|knows|using|have|contacted))\b|n't\b"
@@ -413,9 +415,9 @@ def buyer_choices(text, named):
 
 
 FEE_GAPS = [  # (short name, what shows it is answered, the question)
-    ("what the fee is based on", r"(?:%|percent)\s*(?:finder'?s? fee |fee |commission )?(?:of|on)\b|based on|calculated (?:on|from)|\bflat\b|\b(?:gross|net) (?:profit|price|sale|margin)|(?:purchase|sale|selling) price", "What the fee is calculated on, for example the price you pay the seller"),
+    ("what the fee is based on", r"(?:%|percent)\s*(?:finder'?s? fee |fee |commission )?(?:of|on)\b|based on|calculated (?:on|from)|\bflat\b|(?:\$\s?[\d,.]+|%) (?:per|for each|for every|a) (?:\w+ )?(?:lead|machine|deal|referral|unit)\b|\b(?:gross|net) (?:profit|price|sale|margin)|(?:purchase|sale|selling) price", "What the fee is calculated on, for example the price you pay the seller"),
     ("when it is paid", r"\b(?:within|net|in|after)[ -]?\d{1,3}\b|\b(?:upon|at|on|after|once|when|as soon as)\b[^.?\n]{0,40}\b(?:clos\w+|paid|pays?|payment|purchase|sale|sells?|sold|funds?|fund(?:s|ed)|remov\w+|complet\w+|deliver\w+)\b|\bsame (?:day|week)\b", "When you pay it after a deal closes"),
-    ("how long a lead stays yours", r"\b(?:credit\w*|regist\w*|valid|protect\w*|honou?r\w*|expires?|stays?|yours)\b[^.\n]{0,40}\b(?:\d{1,3}|one|two|three|six|twelve)[ -]?(?:day|month|year)s?\b|\b(?:indefinite\w*|no (?:time limit|expiration|expiry)|for life|always yours|any future (?:deal|purchase|sale)s?)\b", "How long a lead stays credited to me, including later deals with the same seller"),
+    ("how long a lead stays yours", r"\b(?:credit\w*|regist\w*|valid|good for|protect\w*|honou?r\w*|expires?|stays?|yours)\b[^.\n]{0,40}\b(?:\d{1,3}|one|two|three|six|twelve)[ -]?(?:day|month|year)s?\b|\b(?:indefinite\w*|no (?:time limit|expiration|expiry)|for life|always yours|any future (?:deal|purchase|sale)s?)\b", "How long a lead stays credited to me, including later deals with the same seller"),
     ("that a publicly announced closing counts", r"\bpublic\w*\b|\bqualif\w+|\b(?:that|those|they|it|leads?)(?: like that)? (?:would |do |does |will |still )?count|\bannounced\b", "That a lead counts even though the closing itself was announced publicly"),
 ]
 
@@ -473,7 +475,7 @@ def draft_answer(body, item, sender="", today=None, earlier=""):
     if re.search(r"\breferences?\b[^.\n]{0,20}\?|\b(?:are you|do you (?:have|carry)) (?:bonded|insur\w+)", text, re.I):
         out["note"] = "They ask for references or insurance. Only you know what is true, so answer it yourself."
         return out
-    if not re.search(r"\?", text) and re.search(r"\b(?:run|bring|take|discuss|check|talk) (?:this |it |that )?(?:by|up with|to|with|over with) (?:our|my|the)\b(?! (?:auction|dealer|list))|\brun (?:this|it|that|them|these|those)(?: \w+){0,2} (?:by|past) \w+|\blet me (?:talk|speak|check|discuss)\b[^.\n]{0,15}\b(?:with|to)\b(?! you)|\b(?:need|get|await\w*|pending|wait\w* (?:for|on))\b[^.\n]{0,25}\bapproval\b|\b(?:he|she|they|owner|manager)(?:'s|'re| is| are) (?:out|away|off|traveling|on vacation)\b", text, re.I) and not HAND.search(asks) and not offers(text):
+    if not re.search(r"\?", text) and re.search(r"\b(?:run|bring|take|discuss|check|talk) (?:this |it |that )?(?:by|up with|to|with|over with) (?:our|my|the)\b(?! (?:\w+ )?(?:auction\w*|dealer|list|trustee|receiver|bank|court|lender))|\brun (?:this|it|that|them|these|those)(?: \w+){0,2} (?:by|past) \w+|\blet me (?:talk|speak|check|discuss)\b[^.\n]{0,15}\b(?:with|to)\b(?! you)|\b(?:need|get|await\w*|pending|wait\w* (?:for|on))\b[^.\n]{0,25}\bapproval\b|\b(?:he|she|they|owner|manager)(?:'s|'re| is| are) (?:out|away|off|traveling|on vacation)\b", text, re.I) and not HAND.search(asks) and not offers(text):
         out["note"] = "They are asking someone inside the company, so nothing needs answering yet."
         return out
     registering = (item.get("id") or "").startswith("register-")  # the seller isn't named to them yet
@@ -584,7 +586,7 @@ def draft_answer(body, item, sender="", today=None, earlier=""):
                 continue  # already answered above, or answered with the fee terms below
             if choices and topic == "forwarded":
                 continue  # "don't share it with that one" is about a buyer
-            if live and topic in ("handled", "not closing", "no fee", "forwarded") or topic in ("no fee", "public", "known", "forwarded") and not seller and re.search(r"\d\s?%|\$\s?\d|\bpercent\b", text):
+            if live and topic in ("handled", "not closing", "no fee", "forwarded", "staff not told") or topic in ("no fee", "public", "known", "forwarded") and not seller and re.search(r"\d\s?%|\$\s?\d|\bpercent\b", text):
                 continue  # "we already sold the forklifts, the lathes are available" isn't the end of it
             if "{source}" in words:
                 if not item.get("source"):

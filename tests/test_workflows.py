@@ -1081,3 +1081,27 @@ def test_plants_about_to_lose_their_best_moment_are_named_and_go_first(leads):
     assert slipping([at(60)], {}, TODAY) == slipping([at(20)], {}, TODAY) == []
     assert slipping([at(40)], {JL: {"status": "sent", "item": {"plants": [p["id"]]}}}, TODAY) == []
     assert slipping_text([]) == ""
+
+
+def test_sensitive_and_second_hand_replies_are_read_right():
+    from dealflow.answers import CLOSED, draft_answer, fee_gaps
+    seller, buyer = {"kind": "plant_email", "to": "a@b.example"}, {"kind": "buyer_terms", "to": "bo@king.example"}
+    read = lambda said, item=seller: draft_answer(said, item, item["to"], TODAY)
+    quiet = read("We're not ready to talk about this, employees haven't been told yet.")
+    assert quiet["topics"] == ["staff not told"] and "staff not told" in CLOSED and "list" not in quiet["answer"]
+    assert read("We have two lathes for sale, but staff haven't been told, so keep it quiet.")["topics"] != ["staff not told"]
+    assert read("We filed chapter 7, talk to the trustee.")["topics"] == ["in charge"]
+    assert "asking someone inside" in read("I need to talk to our owner.")["note"]
+    assert read("I can send a list but I need to know who you represent.")["topics"][0] == "who"
+    assert read("Maybe in the spring.").get("later_until", "").endswith("04-01")
+    assert read("No fee but we'd give you a gift card.", buyer)["topics"] == ["no fee"]
+    assert read("No fee limit. We pay 5%.", buyer)["topics"] != ["no fee"]
+    gaps = fee_gaps("We pay $500 per lead at closing, and leads are good for 90 days.")
+    assert gaps == ["that a publicly announced closing counts"]
+
+
+def test_next_quarter_said_on_its_eve_is_not_tomorrow():
+    import datetime as dt
+    from dealflow.replies import later_on
+    assert later_on("Check back next quarter.", dt.date(2026, 12, 31)) == dt.date(2027, 2, 1)
+    assert later_on("Check back next quarter.", dt.date(2026, 11, 2)) == dt.date(2027, 1, 1)

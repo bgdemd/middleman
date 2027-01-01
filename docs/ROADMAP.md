@@ -80,6 +80,7 @@ Top unfinished item first. One finished item per hourly run.
 - [x] One buyer gets at most two new leads a day, best first. A buyer silent for two weeks about a lead gives up its place, so the seller can be offered another
 - [x] More ways a buyer says it passed, will bid, or wants to pay less than agreed, and a seller's no to every buyer named
 - [x] `plan` and the weekly report name plants about to pass the point, 30 days before closing, where dealers usually arrive. Those go first
+- [x] A company whose staff haven't been told is left alone until it writes again, and a bankrupt one is asked who its trustee is
 - [x] `scout`: searches for more buyers that publish a finder's fee, a few machinery types at a time, and lists each new site once. Its first run found Titan Rack, which pays for closing warehouses
 - [x] Nine more buyers, each read on its own site on 2026-12-31. Three publish a fee: Mohawk Machinery, Bright Side Markets and Used Generator Buyers. Six are asked first: S&G Press, Hariton, Plastic Machinery Exchange, CFM Worldwide, Ex-Factory and Superior Machinery
 - [ ] Not added, with the reason: Universal Press (no address found), ME&C (doesn't say it buys plants), Kendell (its site dates from 2012), Carolina Textile (its page carries gambling spam, so it may be hacked), Tri-Logic (3%, but only oilfield equipment), Local Liquidators (pays for referrals, but prefers to list goods in its own sales)

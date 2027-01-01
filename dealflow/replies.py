@@ -210,7 +210,7 @@ def back_on(text, today):
 
 
 LATER = re.compile(
-    r"(?:check|circle|reach|get|come|write|try|touch|contact|email|follow|talk|connect|revisit|decid\w*|decision|know more|ready|sell\w*|buy\w*|available|wait)\b[^.\n?]{0,60}?"
+    r"(?:check|circle|reach|get|come|write|try|touch|contact|email|follow|talk|connect|revisit|decid\w*|decision|know more|ready|sell\w*|buy\w*|available|wait|maybe|perhaps|possibly)\b[^.\n?]{0,60}?"
     r"\b(?:(?P<after>after|in|until|till|around|by|early|late|mid|before|next|this)[ -]+(?:the )?(?:end of |first of |beginning of |middle of |early |late |mid-?)?(?:the )?)"
     r"(?:(?P<month>january|february|march|april|may|june|july|august|september|october|november|december)\b(?: (?P<day>\d{1,2})\b(?!\d))?"
     r"|(?P<n>\d{1,2}|a|an|one|two|three|four|five|six|few|couple of|a few|a couple of) (?P<unit>day|week|month)s?\b"
@@ -247,6 +247,8 @@ def later_on(text, today):
             return None
         d = {"week": today + dt.timedelta(days=7), "month": first(today.month % 12 + 1),
              "quarter": first(((today.month - 1) // 3 + 1) % 4 * 3 + 1), "year": dt.date(today.year + 1, 1, 4)}[m["next"].lower()]
+        if m["next"].lower() == "quarter" and (d - today).days < 14:
+            d = today + dt.timedelta(days=30)  # "next quarter", said on its last day, doesn't mean tomorrow
     while d.weekday() > 4:
         d += dt.timedelta(days=1)
     return d if today < d <= today + dt.timedelta(days=366) else None
