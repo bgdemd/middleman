@@ -13,8 +13,10 @@ EMAIL = re.compile(r"(?<![\w.+-])[\w.+-]{1,64}@[\w-]+(?:\.[\w-]+)+")
 LICENSE = "No, I don't hold a broker, agent or auctioneer license. I only introduce the two companies, and you would deal with each other directly."
 
 LIST = ("To introduce you properly, could you send me:\n\n1. The name and email of the person who decides on the equipment\n"
-        "2. A rough list: machine, make, model, year if known, and whether it still runs\n3. Any photos you already have\n"
-        "4. The date it must be out of the building\n5. Whether any of it is leased or has a loan against it\n\n"
+        "2. A rough list: machine, make, model, year if known, and whether it still runs\n3. Any photos you already have, and a short video of anything you can still run\n"
+        "4. The date it must be out of the building\n5. Whether any of it is leased or has a loan against it\n"
+        "6. What the machines made, and any faults or repairs you know of\n\n"
+        "If machines are still hooked up, it usually pays to leave them that way until a buyer has seen them run. Once one is unplugged and in a corner, buyers wonder whether it works.\n\n"
         "If you've already spoken with dealers or auction companies, tell me which ones so I don't introduce you twice. "
         "I'll tell you which buyers I have in mind and get your OK before I share anything.")
 
@@ -58,13 +60,16 @@ SELLER = [  # (topic, what to look for, paragraph)
      "That makes sense. Once they've had their pick, I can introduce you to buyers for whatever is left. When it's clear what that is, just reply here."),
     ("undecided", r"\b(?:not sure|don't know|no idea)\b[^.?\n]{0,15}\b(?:what (?:we|they|will|to do)|if we(?:'re| are|'ll| will)? (?:sell|keep))|\b(?:haven't|not) (?:yet )?decided\b|\bundecided\b",
      "That's fine, there is nothing to decide now. If it would help to know who might buy the machines before you choose, I can tell you which buyers fit. Just reply here when you know more."),
+    ("auction or sell", r"\bauction\w*\b[^.?\n]{0,60}\b(?:or|versus|vs\.?|instead)\b(?! what\b)[^.\n]{0,60}\?|\b(?:or|versus|vs\.?|instead of)\b[^.?\n]{0,40}\bauction\w*[^.\n]{0,20}\?|\b(?:should|would|could) (?:we|i|it|an?)\b[^.?\n]{0,40}\bauction\w*[^.\n]{0,40}\?",
+     "I'm not an auctioneer, so take this as general. If you sell outright, you know your price early, and the buyer keeps whatever it makes above that. In an auction on commission, you keep more of a good result and carry the risk of a poor one. "
+     "Common machines that many shops use suit an auction. A very specialized one often does better in a direct sale to the few who can use it. Compare before you sign with anyone, because an auction firm may not want to release machines once a sale is advertised."),
     ("handled", r"\b(?:we'll|we will|we're|we are|will be) (?:be )?(?:handl\w+|manag\w+|do\w*|tak\w+ care of) (?:\w+ ){0,3}(?:internally|ourselves|in-?house)\b|\bgoing (?:in )?an?(?:other| different) direction\b|\b(?:everything|all (?:of )?(?:it|the (?:equipment|machin\w+)))(?: is| are)? (?:stay\w*|remain\w*|convey\w*|go(?:es|ing)) with the (?:building|property|sale|plant)\b|\ball (?:been )?(?:sold|gone)\b|\bdecided to keep\b|\bsold the (?:building|plant|business|company)\b[^.\n]{0,30}\b(?:equipment|machin\w+|everything)\b|\bit's gone\b|everything (?:is |has been )?sold|spoken for|under control|\bkeeping (?:all|the|our|it|everything)\b|"
                 r"^\W*(?:(?:thanks|thank you)[^.\n]{0,20}[.,!]\s*)?(?:we(?:'re| are) )?(?:all set|(?<=are )good|(?<='re )good)\b|hired (?:a|an) (?:\w+ )?(?:auction\w*|liquidat\w*|broker|dealer)|(?:have|'ve|has) (?:already )?(?:got )?(?:a guy|someone|somebody|people) (?:for|who|that)|^\W*everything is (?:being )?(?:shipped|sent|moved)|agreement with [^.\n]{0,40} for the sale|handling the sale|"
                 r"(?:not|n't) have (?:any ?(?:thing|equipment|machin\w+)?)[^.\n]{0,12}(?:for sale|to sell|left)|\bno (?:equipment|machin\w+) left|nothing (?:right )?now|(?:has|have) (?:all |already )?(?:been )?sold (?:all|everything|it all|off)|has been sold|nothing to sell|have a buyer|"
                 r"got (?:it|this|that) (?:all )?(?:covered|handled)|only (?:deal|work) with (?:compan|people|dealers|buyers|firms|vendors)|(?:belongs?|leased back) to (?:the|our) (?:landlord|lender|bank|customers?|parent)|(?:sold|selling|going) (?:together|as (?:one|a) (?:package|whole))|"
                 r"already (?:\w+ ){0,3}(?:handled|sold|arranged|taken care|contracted|working with|have|hired|engaged)|(?:auction(?:eer)?|liquidator|broker) (?:is|has been|was|will be)|"
                 r"(?:being|been) (?:moved|transferred|relocated)|(?:equipment|machines?|machinery|everything|all of it|it all)(?: is| are|'s| will be)? (?:moving|going|transferring|relocating) to|nothing (?:is |will be )?(?:for sale|left|available)|(?:goes|going|went|sent) to (?:an? )?auction|moving (?:everything|it all|all of it|all (?:of )?(?:the|our) (?:equipment|machin\w+)) to|^\W*(?:thank(?:s| you)\W+)?not (?:at this time|right now)\W*$|no(?:t| equipment)(?: is| being)? (?:for sale|selling)",
-     "Thank you for letting me know. I'll leave it there. If anything is left over later, you're welcome to reply to this email."),
+     "Thank you for letting me know. I'll leave it there. If anything is left over or kept out of the sale, you're welcome to reply to this email. And if you know another plant with machines to sell, I'd be glad of a pointer."),
     ("not closing", r"(?:not|n't|no longer) (?:actually )?closing\b(?! (?:until|till|for|before|yet|the))|staying open|(?:not|n't) going out of business|(?:report|notice|article|news) (?:is|was) (?:wrong|false|incorrect|a mistake)",
      "Thank you for correcting that, and I'm sorry for the mix-up. I'll take your company off my list."),
     ("phone only", r"(?:contact|call|reach|speak (?:to|with)|talk to)\b(?! (?:me|us)\b)[^\n@]{0,60}\b\d{3}[ .-]\d{4}\b(?![^\n]*@)",
@@ -294,14 +299,20 @@ def stated_terms(said):
     parts = (x.strip(" -*\t") for x in re.split(r"(?<=[.!?;])\s+|\n+", said))
     return "\n".join(dict.fromkeys(x for x in parts if (RATE.search(x) or re.search(FEE_GAPS[2][1], x, re.I)) and not x.endswith("?")))[:800]
 
+# A machine's story, as used-machine dealers ask for it: what it did, what was fixed, what is wrong with it.
+HISTORY = (r"\b(?:rebuil[dt]|overhaul\w*|refurbish\w*|retrofit\w*|repair\w*|serviced|maintained|maintenance|crash(?:ed)?|broken|broke down|worn|leak(?:s|ing)?|cracked|fault(?:s|y)?|for parts|spindle hours|cutting hours)\b|"
+           r"\b(?:not|n't|no longer|never) (?:\w+ )?(?:run|runs|work|works|working|running|power up|hold tolerance|installed|used)\b|\bneeds? (?:an? )?(?:new |some )?(?:work|repairs?|parts?|spindle|motor|control\w*|drive|pump|board|bearings?)\b|"
+           r"\b(?:was|were|been) (?:running|used (?:for|to|on)|making|in a (?:fire|flood))\b|\b(?:it|they|that one|machines?|line|press(?:es)?|lathes?|mills?|[a-z]+-?\d\w*) (?:\w+ )?(?:made|makes|ran|cut|stamped|molded|filled|packed)\b(?! (?:in|by)\b)|\bno (?:known )?(?:faults|problems|issues)\b")
+
 
 GAPS = [  # (short name, what shows it is already answered, the question)
     ("the person who decides", r"\bi(?:'m| am) (?:the|in charge|responsible|handling)|\bi handle\b|\b(?:contact|decision|decides?|owner|manager)\b[^\n]*@", "The name and email of the person who decides on the equipment"),
     ("years or serial numbers", None, "The year or serial number of the machines that don't have one in your list"),
     ("whether it runs", r"\b(?:runs|running|operational|working (?:order|condition)|in (?:good|fair|poor|excellent) (?:shape|condition|order)|under power|not working|down)\b", "Whether the machines still run"),
-    ("photos", r"\b(?:photos?|pictures?|images?)\b", "Any photos you already have"),
+    ("photos", r"\b(?:photos?|pictures?|images?)\b", "Any photos you already have, and a short video of anything you can still run"),
     ("the date it must be out", r"\b(?:out|removed|gone|vacate\w*|cleared) (?:of [\w ]{1,20} )?by\b|\bdeadline\b|\bmust be out\b|\blease (?:ends|is up|expires)", "The date it must be out of the building"),
     ("leases or loans", r"\b(?:leased|loans?|liens?|financed|own(?:ed)? (?:it |them |everything )?outright|free and clear|paid off)\b", "Whether any of it is leased or has a loan against it"),
+    ("what the machines made and known faults", HISTORY, "What the machines made, and any faults or repairs you know of"),
 ]
 
 
@@ -465,7 +476,7 @@ def draft_answer(body, item, sender="", today=None, earlier=""):
             return out
         if how == "passed" and not HAND.search(text):
             out["note"] = "They passed on this one. Their reason is kept, so later leads can fit them better."
-            out["answer"] = f"Hello,\n\nThank you for telling me. That helps me send you better leads. I'll be in touch when I have one that fits.\n\n{NAME}\n{ADDRESS}"
+            out["answer"] = f"Hello,\n\nThank you for telling me. That helps me send you better leads. I'll be in touch when I have one that fits.\n\nDo you know another dealer who handles this kind of machine? The name is enough. Please keep the seller's details to yourself. I'll ask the seller before I contact anyone else.\n\n{NAME}\n{ADDRESS}"
             return out
     lane_source = kind.startswith("lane") and item.get("role") == "source" and item.get("lane") != "Real estate wholesaling"
     asks = re.sub(r"[^.!\n]+", lambda m: " " if HARMLESS.search(m[0]) else m[0], text) if seller else re.sub(r"\b(?:of|on) (?:the |each |any |their )?(?:[\w'-]+ ){0,3}contract\b", " ", text, flags=re.I)  # "10% of the first year contract" is a rate

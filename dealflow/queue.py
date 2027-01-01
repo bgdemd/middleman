@@ -313,6 +313,10 @@ def build(plants, payers, state, suppressed, today, lane_items=()):
                 tags = set().union(*(x["machinery"] for x in group))
                 if owed := sellers.claims(s):
                     warn = ["The message passes on what the seller said about leases or loans. Check that it is right", *warn]
+                if past := sellers.story(s):
+                    warn = ["The message passes on what the seller said about faults and use. Check that it is right and fine to share", *warn]
+                if p["rules"].get("mdna"):
+                    warn = [*warn, "Listed as a member by the machinery dealers' association, MDNA"]
                 if folder := sellers.photos(s):
                     warn = ["The message includes the seller's photo link. Open it first to check that it shows only the machines", *warn]
                 if asked := wanted.matches(s.get("equipment"), p.get("wanted") or []):
@@ -335,7 +339,7 @@ def build(plants, payers, state, suppressed, today, lane_items=()):
                         ["Seller agreed", "This buyer wants leads registered without the company name first. Check that the list doesn't name the company", *warn], subject, body,
                         p["contact_url"] or p["source_url"], payer=p["id"], machinery=sorted(tags), **common)
                     continue
-                subject, body = drafts.buyer_lead(p, share, item["to"] or item["source"], s.get("equipment") or "", s.get("contact") or "", day(s.get("out_by")), owed, folder)
+                subject, body = drafts.buyer_lead(p, share, item["to"] or item["source"], s.get("equipment") or "", s.get("contact") or "", day(s.get("out_by")), owed, folder, past)
                 add("introduction" if email else "introduction_form", intro(p), f"Introduce {item['title']} to {p['name']}", email, p["phone"], rank,
                     ["Seller agreed", f"{p['name']} confirmed terms", "The seller said yes to this buyer by name" if seller else "Check that the seller agreed to this buyer by name", *warn], subject, body, p["contact_url"] or p["source_url"], payer=p["id"], machinery=sorted(tags), **common)
 

@@ -69,24 +69,41 @@
     "payout": "10% of profits on one machine, so $5,000 takes $50,000 of profit. A whole plant is agreed deal by deal"
   },
   "equipnet-inc": {
-    "payout": "5% finder's fee when it buys. The page doesn't say 5% of what; if it's the purchase price, $5,000 takes a $100,000 purchase"
+    "payout": "5% finder's fee when it buys. The page doesn't say 5% of what; if it's the purchase price, $5,000 takes a $100,000 purchase",
+    "mdna": true
   },
   "machinery-network": {
-    "auction": true
+    "auction": true,
+    "mdna": true
   },
   "pacific-asset-sales": {
     "auction": true
   },
   "tauber-arons": {
-    "auction": true
+    "auction": true,
+    "mdna": true
   },
   "mohawk-machinery": {
     "warn": [
       "Mohawk also runs auctions. Agree the fee for an outright purchase only. Its projects start around $150,000"
-    ]
+    ],
+    "mdna": true
   },
   "titan-rack": {
-    "states": ["CT", "DE", "MA", "MD", "ME", "NH", "NJ", "NY", "PA", "RI", "VA", "VT"],
+    "states": [
+      "CT",
+      "DE",
+      "MA",
+      "MD",
+      "ME",
+      "NH",
+      "NJ",
+      "NY",
+      "PA",
+      "RI",
+      "VA",
+      "VT"
+    ],
     "warn": [
       "It takes only racking, shelving and conveyors, so introduce it only if the seller has those"
     ]
@@ -95,5 +112,14 @@
     "warn": [
       "It takes only generators and electrical room equipment, so introduce it only if the seller has those"
     ]
+  },
+  "kd-machinery": {
+    "mdna": true
+  },
+  "loeb-equipment": {
+    "mdna": true
+  },
+  "manufacturing-solutions": {
+    "mdna": true
   }
 }

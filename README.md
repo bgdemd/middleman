@@ -89,6 +89,8 @@ Real name, postal address, solicitation notice and opt-out in every email. Opt-o
 
 Buyer tiers in `payers.csv`: `fee_published` pays a published fee. `ask` buys machinery outright but publishes no fee, so it only gets a question, and gets leads only after its item is marked agreed. `buyer_only` is on file and never contacted.
 
+What used-machinery dealers and auctioneers do, and what was copied from them: `docs/VIDEO_METHODS_MACHINERY.md`.
+
 ## Not established
 Whether every state treats a one-off finder of machinery as unlicensed. Buyers marked with no published amount pay only what they agree in writing.
 

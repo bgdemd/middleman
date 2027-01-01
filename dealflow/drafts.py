@@ -191,13 +191,14 @@ def made(product):
     return re.sub(r"\s*\((?:from company name|[^)]*not stated)\)", "", product)
 
 
-def buyer_lead(payer, plants, contact, equipment="", person="", out_by=None, claims=(), photos=()):
+def buyer_lead(payer, plants, contact, equipment="", person="", out_by=None, claims=(), photos=(), story=()):
     """Sent only after the seller agrees and this buyer has confirmed terms."""
     lines = [f"- {p['company']}, {p['city']}, {p['state']}: {made(p['product'])}. Public notice: {p['source_url']}" for p in plants]
     return "Lead under our finder's fee terms", ("Hello,\n\nUnder the finder's fee terms you confirmed, here is a lead. The seller has agreed to be "
             "introduced:\n\n" + "\n".join(lines) + f"\n\nDecision-maker: {person or '[ADD NAME AND DIRECT CONTACT]'} (first reached at {contact})"
             f"\nEquipment for sale: {listed(equipment)}" + (f"\nMust be out of the building by: {out_by:%B} {out_by.day}, {out_by.year}" if out_by else "")
-            + (f"\nPhotos from the seller: {' '.join(photos)}" if photos else "") + (f"\nLeases or loans, in the seller's words: {' '.join(claims)}" if claims else "") + "\n\nPlease confirm by reply that this lead is new to you and is credited to me.") + SIGN + OPT_OUT
+            + (f"\nPhotos from the seller: {' '.join(photos)}" if photos else "") + (f"\nLeases or loans, in the seller's words: {' '.join(claims)}" if claims else "")
+            + (f"\nUse and condition, in the seller's words: {' '.join(story)}" if story else "") + "\n\nPlease confirm by reply that this lead is new to you and is credited to me.") + SIGN + OPT_OUT
 
 
 def register_lead(payer, plants, equipment=""):
