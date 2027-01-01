@@ -67,3 +67,17 @@ def test_investors_and_medical_buyers(said, item, topic, words):
 def test_a_medical_buyer_is_never_told_the_facility_said_yes():
     assert "after they say yes" not in draft_answer("Do you have any leads?", MEDICAL)["answer"]
     assert not draft_answer("We pay 10% of what we pay the facility.", MEDICAL)["answer"]
+
+
+def test_lead_search_marks_office_companies_that_wind_down():
+    import datetime as dt
+
+    from dealflow import leads
+    titles = ["Clemens Construction Company winding down after 47 years", "Engineering firm closes its doors after 60 years", "Road construction to close Main Street lane",
+              "Contractor files for Chapter 11, to close", "Software company shuts down, laying off 80"]
+    page = "\n".join(f"Title: {t}\nURL: https://news.example/{n}" for n, t in enumerate(titles))
+    found, failed = leads.find(dt.date(2027, 1, 5), [], [], search=lambda q, n: page)
+    assert [t for t, _ in found] == ["Records: " + titles[n] for n in (0, 1, 4)] and not failed
+    asked = {q for d in range(1, 15) for q in leads.queries(dt.date(2027, 1, d))}
+    assert sum(t.split(" {")[0] in q for t in leads.OFFICES for q in asked) >= len(leads.OFFICES)
+    assert all(len(leads.queries(dt.date(2027, 1, d))) == 9 for d in range(1, 8))
