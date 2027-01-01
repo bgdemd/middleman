@@ -42,6 +42,8 @@ Save to `/mnt/project-files/<your folder>/lane.json`, then message the equipment
 - `after` (optional) the `key` of another item in your file. This item stays locked on the page until that one is marked agreed, then unlocks at once.
 - Leave `[ADD ...]` in a body only where Brock must fill something in. The page blocks sending until it is gone.
 
+The medical lane's lists of closing sites aren't written here. They are built from `data/medical_sites.csv` (see `docs/MEDICAL.md`), and a payer's optional `sites_key` names its list.
+
 ## Rejected automatically
 Missing `{{NAME}}`, `{{ADDRESS}}`, "business solicitation" or "won't write again" (emails and forms). Press inboxes. "I have a buyer", "guarantee", false urgency, claiming a licence, "we will buy". Subjects over 90 characters.
 

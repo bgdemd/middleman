@@ -10,19 +10,41 @@
       "company": "Surgical Liquidations",
       "to": "info@surgicalliquidations.com",
       "phone": "",
-      "subject": "Can an independent finder use your referral program?",
-      "body": "Hello,\n\nI'm an independent equipment finder in Massachusetts. I track announced closings, including surgery centers and hospital departments, and I'd like to send you leads under your referral program (https://www.surgicalliquidations.com/rep-referral-program).\n\nTo be upfront, I don't sell medical devices, I don't know these facilities personally, and I start from public closing news.\n\nCould you confirm by email:\n1. That someone like me can take part, and that a publicly announced closing counts if the facility is new to you\n2. That the fee is 10% of what you pay the facility, with no cap\n3. How soon after a closing you need to hear about it for the equipment to still be there\n4. How long a facility stays credited to me\n5. That this fee is fine under healthcare rules such as the Anti-Kickback Statute, and any agreement you need signed\n\nYou would deal with the facility directly. I don't take title or handle money.\n\n{{NAME}}\nIndependent equipment finder\n{{ADDRESS}}\n\nThis is a business solicitation. If you would rather not hear from me, reply \"no thanks\" and I won't write again.",
+      "subject": "Referral program for closing hospitals and surgery centers",
+      "body": "Hello,\n\nI'm an independent equipment finder in Massachusetts. I track hospitals and surgery centers that announce they are closing, and I'd like to refer them to you under your 10% program (https://www.surgicalliquidations.com/rep-referral-program).\n\nTo be upfront, I don't sell into hospitals, and my leads start from public news.\n\nCould you confirm by email:\n1. That I can take part, and that an announced closing counts if the facility is new to you\n2. How long a facility stays credited to me\n3. That the fee is fine under healthcare rules such as the Anti-Kickback Statute\n\nYou would deal with each facility directly. I don't take title or handle money.\n\n{{NAME}}\nIndependent equipment finder\n{{ADDRESS}}\n\nThis is a business solicitation. If you would rather not hear from me, reply \"no thanks\" and I won't write again.",
       "source": "https://www.surgicalliquidations.com/rep-referral-program",
       "why": [
-        "Publishes 10% of what it pays the facility, with no cap, in any state",
-        "It contacts the facility itself, so you only name it",
-        "Its program is written for sales reps, so it must confirm that you qualify"
+        "Publishes 10% of what it pays the facility, with no cap and no minimum",
+        "Confirms the fee in writing before it contacts the facility, then does the outreach, offer and removal itself",
+        "Its program is written for people who sell into hospitals, so it must confirm that you qualify"
       ],
       "score": 93,
       "topic": "your referral program",
       "payout": "10% of what it pays: $10,000 on a $100,000 purchase. $5,000 needs a $50,000 purchase",
       "low": false,
-      "urgent": true
+      "urgent": true,
+      "sites_key": "closed-surgery-centers-2026"
+    },
+    {
+      "channel": "email",
+      "role": "payer",
+      "phone": "",
+      "key": "amber-diagnostics-terms",
+      "title": "Amber Diagnostics",
+      "company": "Amber Diagnostics",
+      "to": "info@amberusa.com",
+      "subject": "Finder's fee for scanners at closing sites",
+      "body": "Hello,\n\nYour site says you buy used MRI, CT and other imaging systems (https://www.amberusa.com/who-buys-used-medical-imaging-equipment/). I'm an independent equipment finder in Massachusetts. I track hospitals and imaging centers that announce they are closing.\n\nI didn't see a finder's fee on your site. Do you pay one when a site I name sells you a system?\n\nIf so, could you tell me:\n1. What you pay, and when\n2. Which systems you want most now\n\nTo be upfront, I don't work in healthcare, and my leads start from public news. You would deal with each facility directly. I don't take title or handle money. If you don't pay for introductions, a one-line no is fine.\n\n{{NAME}}\nIndependent equipment finder\n{{ADDRESS}}\n\nThis is a business solicitation. If you would rather not hear from me, reply \"no thanks\" and I won't write again.",
+      "source": "https://www.amberusa.com/who-buys-used-medical-imaging-equipment/",
+      "why": [
+        "Buys MRI, CT, PET/CT, C-arm and X-ray systems itself, and says it has since 1994",
+        "Scanners are worth far more than operating room equipment, and your 10% buyer doesn't list MRI or CT",
+        "Publishes no finder's fee, so this only asks. Its site tells sellers to avoid paying a middleman, so a no is likely"
+      ],
+      "score": 80,
+      "topic": "a finder's fee for scanners",
+      "payout": "Unknown: it publishes no fee. For scale, 5% of a $100,000 scanner would be $5,000",
+      "low": false
     },
     {
       "key": "surgical-equipment-partners-terms",
@@ -32,13 +54,13 @@
       "company": "Surgical Equipment Partners",
       "to": "sales@surgicalequipmentpartners.com",
       "phone": "",
-      "subject": "Can an independent finder join your partner program?",
-      "body": "Hello,\n\nI'm an independent equipment finder in Massachusetts. I track announced closings, including surgery centers and hospital departments, and your partner program (https://surgicalequipmentpartners.com/partners) looks like a fit.\n\nTo be upfront, I don't work in healthcare, and I start from public closing news, not personal contacts.\n\nCould you tell me by email:\n1. Whether someone like me can take part\n2. What you pay on a facility that sells you its equipment, and what it is calculated on\n3. When it is paid, and how long a facility stays credited to me\n4. Whether you contact the facility yourselves once I name it\n\nIf it fits, please send me the agreement to read. You would deal with the facility directly. I don't take title or handle money.\n\n{{NAME}}\nIndependent equipment finder\n{{ADDRESS}}\n\nThis is a business solicitation. If you would rather not hear from me, reply \"no thanks\" and I won't write again.",
+      "subject": "Joining your referral partner program",
+      "body": "Hello,\n\nI'm an independent equipment finder in Massachusetts. I track hospitals and surgery centers that announce they are closing. Your partner page says people outside the industry can take part (https://surgicalequipmentpartners.com/partners), so I'd like to apply.\n\nTo be upfront, my leads start from public news, not personal contacts.\n\nPlease send me the referral agreement to read. Could you also tell me:\n1. What you pay when a facility sells you its equipment, and what it is calculated on\n2. Whether naming a facility that has announced its closing counts as an introduction\n\nYou would deal with each facility directly. I don't take title or handle money.\n\n{{NAME}}\nIndependent equipment finder\n{{ADDRESS}}\n\nThis is a business solicitation. If you would rather not hear from me, reply \"no thanks\" and I won't write again.",
       "source": "https://surgicalequipmentpartners.com/partners",
       "why": [
-        "Pays referral fees under a written agreement for facilities with equipment to sell",
-        "A second buyer to compare with Surgical Liquidations",
-        "The rate is only in its agreement, which you would read and sign yourself"
+        "Says you don't have to work in the industry to take part",
+        "Every partner signs a written agreement before the first introduction. It says it sends one within 24 hours",
+        "The rate is only in that agreement, which you would read and sign yourself"
       ],
       "score": 86,
       "topic": "your partner program",
@@ -53,8 +75,8 @@
       "company": "Allegiant Imaging Partners",
       "to": "sales@allegiantimagingpartners.com",
       "phone": "",
-      "subject": "Referral fees for CT and MRI systems at closing sites",
-      "body": "Hello,\n\nI'm an independent equipment finder in Massachusetts. I track announced closings, including hospitals and imaging centers. Your partner page (https://allegiantimagingpartners.com/partner-with-us) says you pay referral fees on closed transactions.\n\nTo be upfront, I don't work in healthcare, and I start from public closing news, not personal contacts.\n\nCould you tell me by email:\n1. Whether someone like me can take part\n2. What you pay when a site I name sells you a system, and when\n3. Which makes and models you buy now\n4. Whether you contact the site yourselves once I name it\n\nYou would deal with the site directly. I don't take title or handle money.\n\n{{NAME}}\nIndependent equipment finder\n{{ADDRESS}}\n\nThis is a business solicitation. If you would rather not hear from me, reply \"no thanks\" and I won't write again.",
+      "subject": "Referral fees for Canon and Toshiba CT systems",
+      "body": "Hello,\n\nI'm an independent equipment finder in Massachusetts. I track hospitals and imaging centers that announce they are closing. Your partner page says you pay referral fees on closed transactions (https://allegiantimagingpartners.com/partner-with-us).\n\nTo be upfront, I don't work in healthcare, and my leads start from public news.\n\nCould you tell me by email:\n1. What you pay when a site I name sells you a system, and when\n2. Whether you contact the site yourselves once I name it\n3. Which models you want most now\n\nYou would deal with each facility directly. I don't take title or handle money.\n\n{{NAME}}\nIndependent equipment finder\n{{ADDRESS}}\n\nThis is a business solicitation. If you would rather not hear from me, reply \"no thanks\" and I won't write again.",
       "source": "https://allegiantimagingpartners.com/partner-with-us",
       "why": [
         "Pays referral fees on imaging systems when the deal closes",
@@ -66,27 +88,45 @@
       "low": false
     },
     {
-      "key": "closed-surgery-centers-2026",
       "channel": "email",
-      "role": "source",
-      "title": "Surgical Liquidations: closing hospitals and surgery centers",
-      "company": "Surgical Liquidations",
-      "to": "info@surgicalliquidations.com",
+      "role": "payer",
       "phone": "",
-      "subject": "Hospitals and surgery centers that are closing",
-      "body": "Hello,\n\nThank you for confirming your terms. Here are my first leads, newest first:\n\n- Pacifica Hospital of the Valley, Sun Valley, CA: 231 beds. Its state notice lists a permanent closure with layoffs from January 7, 2027. It filed for Chapter 11 in July, so a court may have to approve any sale (https://www.beckershospitalreview.com/finance/california-hospital-may-close-lay-off-714/)\n- Poplar Community Hospital, Poplar, MT: its services move to Wolf Point by January 31, 2027 (https://www.northernplainsindependent.com/2026/12/24/nemhs-to-close-poplar-hospital/)\n- Mercy Diagnostic and Treatment Center, West Seneca, NY: closes when its lease ends in January 2027. It has nuclear medicine and radiology (https://www.beckershospitalreview.com/finance/70-hospitals-closing-departments-or-ending-services/)\n- Innovative Medical Imaging, Twin Falls, ID: stopped seeing patients December 11. It offered MRI, CT, PET/CT, mammograms and ultrasound (https://boisegazette.com/article/twin-falls-imaging-center-closes-dec-11-after-four-years/)\n- Denver Surgery Center, Denver, CO: closed November 1 (https://denversurgerycenter.com/)\n\nThese are from Becker's list of 2026 closings (https://www.beckersasc.com/asc-transactions-and-valuation-issues/13-asc-closures-in-2026/):\n\n- Physician's Surgery Center of Knoxville, TN: said on August 1 that it would close, five operating rooms\n- Lafayette Surgicare, Lafayette, LA: closing reported in October, four operating rooms and two procedure rooms\n- Three Gables Surgery, Proctorville, OH: phased closing announced in August\n- Surgery Center of Southern Oregon, Medford, OR: closed June 30\n- North Country Orthopaedic Ambulatory Surgery Center, Watertown, NY: closed, and its owner filed for Chapter 11\n- DISC Surgery Center at Walnut Creek, CA: closed August 1\n- Sterling Surgical Center, Orchard Park, NY: closing announced, waiting for state approval\n\nI haven't contacted any of them, and I don't know what equipment is left or whether it is for sale.\n\nBefore you reach out, please tell me which of these are new to you and confirm my fee for each in writing. You're welcome to say you heard about them from me.\n\n{{NAME}}\nIndependent equipment finder\n{{ADDRESS}}\n\nThis is a business solicitation. If you would rather not hear from me, reply \"no thanks\" and I won't write again.",
-      "source": "https://www.beckersasc.com/asc-transactions-and-valuation-issues/13-asc-closures-in-2026/",
+      "key": "biotec-medical-terms",
+      "title": "Biotec Medical",
+      "company": "Biotec Medical",
+      "to": "sales@biotecmm.com",
+      "subject": "Finder's fee for scanners at closing sites",
+      "body": "Hello,\n\nYour site says you buy used CT, MRI and C-arm systems (https://www.biotecmm.com/services/equipment-acquisition). I'm an independent equipment finder in Massachusetts. I track hospitals and imaging centers that announce they are closing.\n\nI didn't see a finder's fee on your site. Do you pay one when a site I name sells you a system?\n\nIf so, could you tell me:\n1. What you pay, and when\n2. Which systems you want most now\n\nTo be upfront, I don't work in healthcare, and my leads start from public news. You would deal with each facility directly. I don't take title or handle money. If you don't pay for introductions, a one-line no is fine.\n\n{{NAME}}\nIndependent equipment finder\n{{ADDRESS}}\n\nThis is a business solicitation. If you would rather not hear from me, reply \"no thanks\" and I won't write again.",
+      "source": "https://www.biotecmm.com/services/equipment-acquisition",
       "why": [
-        "Each closing is in the news or on the center's own site",
-        "The closings are public, and nobody at these centers has been contacted",
-        "The biggest, a 231-bed hospital near Los Angeles, plans to close in January. Some others closed months ago"
+        "Buys CT, MRI, C-arm, ultrasound and mammography systems across the US",
+        "Publishes no finder's fee, so this only asks"
       ],
-      "score": 92,
-      "after": "surgical-liquidations-terms",
-      "seen_on": "2026-12-30",
-      "topic": "closing hospitals and surgery centers",
-      "payout": "10% of what it pays each center",
+      "score": 70,
+      "topic": "a finder's fee for scanners",
+      "payout": "Unknown: it publishes no fee. For scale, 5% of a $100,000 scanner would be $5,000",
       "low": false
+    },
+    {
+      "channel": "email",
+      "role": "payer",
+      "phone": "",
+      "key": "medical-purchasing-resource-terms",
+      "title": "Medical Purchasing Resource",
+      "company": "Medical Purchasing Resource, LLC",
+      "to": "george@medpurchasing.com",
+      "subject": "Your 5% equipment referral program",
+      "body": "Hello,\n\nI'm an independent equipment finder in Massachusetts. I track medical practices that announce they are closing, including skin and laser clinics. I'd like to send you leads under your 5% referral program (https://medpurchasing.com/sell/).\n\nTo be upfront, I don't work in healthcare, and my leads start from public news.\n\nCould you confirm by email:\n1. That the 5% is on what you pay the seller, and when it is paid\n2. That an announced closing counts if the practice is new to you\n3. Which devices you want most now\n\nYou would deal with each practice directly. I don't take title or handle money.\n\n{{NAME}}\nIndependent equipment finder\n{{ADDRESS}}\n\nThis is a business solicitation. If you would rather not hear from me, reply \"no thanks\" and I won't write again.",
+      "source": "https://medpurchasing.com/sell/",
+      "why": [
+        "Publishes 5% for a referred sale, and its other site says anyone who helps it find equipment is paid",
+        "Mainly buys late-model cosmetic lasers",
+        "One laser rarely sells for $100,000, so this pays small amounts"
+      ],
+      "score": 60,
+      "topic": "your 5% referral program",
+      "payout": "5% of the sale: $5,000 needs $100,000 of equipment, so most deals pay less",
+      "low": true
     }
   ]
 }

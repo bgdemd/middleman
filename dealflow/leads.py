@@ -1,7 +1,7 @@
 """Find news of plants whose equipment is likely to be sold, and drop everything already known or seen.
 
 Four kinds, as in the README: closings, moves, line shutdowns and new machinery replacing old. Closing hospitals, surgery
-and imaging centers come marked "Medical" and go into data/lanes/medical.json, not plants.csv. A few states and topics are
+and imaging centers come marked "Medical" and go into data/medical_sites.csv, not plants.csv. A few states and topics are
 searched each day in turn, so the free search limit covers the whole country every week or so.
 """
 import re

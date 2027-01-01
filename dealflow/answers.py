@@ -5,6 +5,7 @@ No draft is made when the reply asks for a signature, tax or bank details, or wh
 import datetime as dt
 import re
 
+from . import medical
 from .drafts import ADDRESS, NAME
 from .replies import SOFT, mixed, offers, own_words
 
@@ -159,7 +160,8 @@ def draft_answer(body, item):
     if HAND.search(text):
         out["note"] = "They mention paperwork, a signature, or tax or bank details, so this one is yours to answer."
         return out
-    partner = kind.startswith("lane") and item.get("role") == "payer" and item.get("lane") != "Real estate wholesaling"
+    clinical = kind.startswith("lane") and item.get("lane") == medical.LANE  # its list of sites goes to the same buyers
+    partner = clinical or kind.startswith("lane") and item.get("role") == "payer" and item.get("lane") != "Real estate wholesaling"
     if not seller and not kind.startswith("buyer") and not partner:
         if item.get("lane") == "Real estate wholesaling" and item.get("role") == "source":
             found = [(t, words) for t, pattern, words in LISTING if re.search(pattern, text, re.I)]
@@ -186,7 +188,7 @@ def draft_answer(body, item):
         out["answer"] = f"Hello,\n\nThank you for telling me. Could you point me to the person or department that handles this? If you'd rather not, that's fine too.\n\n{NAME}\n{ADDRESS}"
         return out
     live = offers(text)
-    for topic, pattern, words in SELLER if seller else PARTNER if partner else BUYER:
+    for topic, pattern, words in SELLER if seller else medical.answers(PARTNER) if clinical else PARTNER if partner else BUYER:
         if re.search(pattern, text, re.I):
             if live and topic in ("handled", "not closing", "no fee", "forwarded") or topic in ("no fee", "public", "known", "forwarded") and not seller and re.search(r"\d\s?%|\$\s?\d|\bpercent\b", text):
                 continue  # "we already sold the forklifts, the lathes are available" isn't the end of it
