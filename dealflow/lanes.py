@@ -6,7 +6,7 @@ import datetime as dt
 import json
 from pathlib import Path
 
-from . import drafts
+from . import drafts, medical
 from .data import EMAIL, PRESS, slug
 
 KINDS = {"email": "lane_email", "form": "lane_form"}  # nothing here may ask for a phone call
@@ -14,7 +14,7 @@ FIRST = {"Medical equipment", "Real estate wholesaling", "Company records"}  # w
 NEEDED = ("key", "channel", "role", "title", "company", "subject", "body", "source", "why", "score", "payout")
 
 
-def load_lanes(folder):
+def load_lanes(folder, today=None):
     """Return (items, problems). A bad item is reported and skipped."""
     items, problems, seen = [], [], set()
     for path in sorted(Path(folder).glob("*.json")):
@@ -26,6 +26,13 @@ def load_lanes(folder):
         except (ValueError, KeyError, TypeError) as e:
             problems.append(f"{path.name}: {type(e).__name__} {e}")
             continue
+        if name == medical.LANE:  # the closing sites come from their own table, one email for each buyer
+            sites, bad = medical.load_sites(Path(folder).parent / "medical_sites.csv")
+            try:
+                more, worse = medical.sheets(drafts_, sites, today or dt.date.today())
+            except (KeyError, TypeError) as e:
+                more, worse = [], [f"{path.name}: closing sites not added, {type(e).__name__} {e}"]
+            drafts_, problems = drafts_ + more, problems + bad + worse
         keys = {d["key"] for d in drafts_ if isinstance(d, dict) and isinstance(d.get("key"), str)}
         for n, d in enumerate(drafts_, 1):
             try:

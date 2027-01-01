@@ -9,7 +9,7 @@ from email.utils import parseaddr
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from . import answers, attachments, auctions, contacts, fees, inbox, leads, listings, names, paperwork, reader, spam, statepages, terms, warnlists
+from . import answers, attachments, auctions, contacts, fees, inbox, leads, listings, medical, names, paperwork, reader, spam, statepages, terms, warnlists
 from .data import load
 from .lanes import load_lanes
 from .match import usable
@@ -35,7 +35,7 @@ def run(a):
     for x in plants:
         if x["closing_date"] and (a.today - x["closing_date"]).days > GONE_DAYS and not x.get("hold"):
             x["hold"] = "closed over four months ago, so the machinery has probably gone"
-    lane_items, lane_problems = load_lanes(Path(a.data) / "lanes")
+    lane_items, lane_problems = load_lanes(Path(a.data) / "lanes", a.today)
     problems += lane_problems
     if Path(a.state).exists():
         state = json.loads(Path(a.state).read_text())
@@ -230,7 +230,7 @@ def find_leads(a):
     if not a.done:
         items = load_lanes(ROOT / "data" / "lanes")[0]
         plants = load(ROOT / "data")[0]
-        companies = {p["company"] for p in plants} | {c for i in items for c in i["companies"]}
+        companies = {p["company"] for p in plants} | {c for i in items for c in i["companies"]} | {s["name"] for s in medical.load_sites(ROOT / "data" / "medical_sites.csv")[0]}
         if not a.list:
             new, failed = leads.find(a.today, companies, seen, plants=plants)
             more, bad = statepages.find(a.today, companies, seen, plants)
@@ -245,6 +245,22 @@ def find_leads(a):
     old = str(a.today - dt.timedelta(days=180))
     log.write_text(json.dumps({k: r for k, r in seen.items() if r["found"] > old}, indent=1, sort_keys=True) + "\n")
     return 1 if failed else 0
+
+
+def medical_sites(a):
+    """The closing hospitals and medical centers: who gets each one, and which news to read again before the week is out."""
+    path = ROOT / "data" / "medical_sites.csv"
+    sites, problems = medical.load_sites(path)
+    look = 0
+    for s in sorted(sites, key=lambda s: (s["buyer"], s["batch"], medical._order(s, a.today))):
+        why, old = medical.left_out(s, a.today), (a.today - s["checked"]).days >= 7
+        print(f"{'NOT OFFERED' if why else s['buyer']:<32} {s['name']}, {s['city']}, {s['state']}" + (f" ({why})" if why else ""))
+        if old and (not why or s["hold"]):
+            look += 1
+            print(f"     LOOK {s['source']}")
+    for p in problems:
+        print(f"PROBLEM {p}")
+    return 1 if look or problems else 0
 
 
 def check_listings(a):
@@ -424,6 +440,8 @@ def main():
     ic.add_argument("--today", type=dt.date.fromisoformat, default=dt.datetime.now(ZoneInfo("America/New_York")).date())
     li = sub.add_parser("listings", help="are the property listings we'd write about still for sale?")
     li.add_argument("--today", type=dt.date.fromisoformat, default=dt.datetime.now(ZoneInfo("America/New_York")).date())
+    ms = sub.add_parser("sites", help="closing hospitals and medical centers: who gets each, and which news to read again")
+    ms.add_argument("--today", type=dt.date.fromisoformat, default=dt.datetime.now(ZoneInfo("America/New_York")).date())
     fc = sub.add_parser("contacts", help="look for a published inbox or contact page for plants that have none")
     fc.add_argument("--limit", type=int, default=15)
     fc.add_argument("--today", type=dt.date.fromisoformat, default=dt.datetime.now(ZoneInfo("America/New_York")).date())
@@ -502,6 +520,8 @@ def main():
         return find_leads(a)
     if a.cmd == "inboxes":
         return check_inboxes(a)
+    if a.cmd == "sites":
+        return medical_sites(a)
     if a.cmd == "listings":
         return check_listings(a)
     if a.cmd == "contacts":
