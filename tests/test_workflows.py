@@ -847,7 +847,7 @@ BUYER_REPLIES = {
     "We already get all WARN notices ourselves.": ({"public"}, "Would a lead like that count"),
     "We'd split the profit 50/50 on a brokered deal.": ({"fee terms"}, "When you pay it"),
     "Yes, we pay a finders fee. Depends on the size.": ({"pays"}, "usual rate"),
-    "Sounds good.": ({"leads"}, "numbered questions"),
+    "Sounds good.": ({"leads"}, "questions in my first email"),
     "We don't work with third parties.": ({"no fee"}, "leave it there"),
     "We are slow right now, not buying until spring.": ({"later"}, "around April 1"),
 }

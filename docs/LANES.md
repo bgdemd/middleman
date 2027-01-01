@@ -51,5 +51,7 @@ Missing `{{NAME}}`, `{{ADDRESS}}`, "business solicitation" or "won't write again
 - The site's terms allow the way you collected it.
 - Licence risk: leave out anything where an unlicensed person can't be paid, and say so in your reply to Brock.
 
+- Short: at most 125 words before the signature, at most three questions, no question mark in the subject. `python3 -m dealflow wording` checks it. Ask the rest in your next email.
+
 ## Limits
 Twenty emails per lane a day, 25 emails in total. One follow-up after 7 days. A "no" to one lane blocks that company in all lanes.

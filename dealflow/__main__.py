@@ -9,7 +9,8 @@ from email.utils import parseaddr
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from . import agenda, answers, attachments, auctions, compose, contacts, export, fees, health, inbox, leads, listings, money, names, news, paperwork, plan, proof, quality, reader, scout, similar, spam, statepages, terms, wanted, wants, warnlists
+from . import agenda, answers, attachments, auctions, compose, contacts, export, fees, health, inbox, leads, listings, money, names, news, paperwork, plan, proof, quality, reader, scout, similar, spam, statepages, terms, wanted, wants, warnlists, wording
+from . import drafts
 from .data import load
 from .history import history
 from .lanes import load_lanes
@@ -291,6 +292,25 @@ def spam_check(a):
             print(f"ok  {pid}: {score} {', '.join(rules)}")
     print(f"{n} emails scored, {bad} at {spam.LIMIT} or more")
     return 1 if bad else 0
+
+
+def wording_check(a):
+    """Length, number of questions and jargon of every first email, in every kind of deal. Reads the sources, so it needs no run."""
+    items, problems = load_lanes(a.lanes)
+    plants, payers, _ = load(ROOT / "data")
+    today = dt.date.today()
+    for p in payers:
+        if p["tier"] != "buyer_only":
+            subject, body = drafts.buyer_ask(p) if p["tier"] == "ask" else drafts.buyer_terms(p)
+            items.append({"id": "terms-" + p["id"], "kind": "buyer_terms", "lane": "", "subject": subject, "body": body})
+    for p in plants:
+        subject, body = drafts.plant_intro([p], today)
+        items.append({"id": "plant-" + p["id"], "kind": "plant_email", "lane": "", "subject": subject, "body": body})
+    todo = wording.review(items)
+    for i, why in todo:
+        print(f"{i['lane'] or 'Equipment'}: {i['id']}: {'; '.join(why)}")
+    print(f"{len(items)} first emails read, {len(todo)} to shorten or fix")
+    return 1 if todo else 0
 
 
 def find_leads(a):
@@ -607,6 +627,8 @@ def main():
     wr.add_argument("--state", default=ROOT / "data" / "state.json")
     sc = sub.add_parser("spam", help="score every queued email with SpamAssassin")
     sc.add_argument("--all", action="store_true", help="show the clean ones too")
+    wo = sub.add_parser("wording", help="first emails that are too long, ask too much or use jargon")
+    wo.add_argument("--lanes", default=ROOT / "data" / "lanes")
     sub.add_parser("coverage", help="how many buyers could pay for each kind of machinery")
     sub.add_parser("terms", help="check buyers' fee pages for changes")
     rl = sub.add_parser("read-list", help="equipment lines from a seller's attached xlsx, xls, csv, pdf or docx file")
@@ -705,6 +727,8 @@ def main():
         back = back_on(m["body"], dt.datetime.now(ZoneInfo("America/New_York")).date()) if kind == "away" else None
         print(kind + (f" {back}" if back else ""))
         return 0
+    if a.cmd == "wording":
+        return wording_check(a)
     if a.cmd == "spam":
         return spam_check(a)
     if a.cmd == "leads":

@@ -642,7 +642,7 @@ def draft_answer(body, item, sender="", today=None, earlier=""):
             parts.append(ask_for_rest(said, item.get("to", "")))
         elif kind.startswith("buyer") or partner:
             out["topics"].append("leads")
-            parts.append("Thank you. Before I send anyone to you, could you answer the numbered questions in my first email? The fee, what it is calculated on, and when it is paid matter most, so we both have them in writing.")
+            parts.append("Thank you. Before I send anyone to you, could you answer the questions in my first email? The fee, what it is calculated on, and when it is paid matter most, so we both have them in writing.")
     if not parts and not naming and not seller and re.search(r"\bwe (?:do |will |can |would )?pay (?:an? |our )?(?:finder|referral|commission|fee)|\byes\b[^.\n]{0,20}\bwe (?:do|pay)\b", text, re.I):
         out["topics"].append("pays")
         parts.append("Thank you, that's good to know. Before I send anyone to you, could you give me the usual rate or range, what it is calculated on, and when you pay it?")
