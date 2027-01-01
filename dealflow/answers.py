@@ -150,6 +150,13 @@ def draft_answer(body, item):
     said = own_words(body)
     text = said.replace("\u2019", "'")
     out = {"said": said[:1500], "topics": [], "answer": "", "note": ""}
+    if item.get("lane") == "Company records" and item.get("role") == "source" and not HAND.search(text) and not mixed(text) and not re.search(r"\b(?:died|passed away|funeral|deceased)\b", text, re.I):
+        from .records import owner_answer
+        found = owner_answer(text)
+        if found:
+            out["topics"], out["answer"] = found
+            out["note"] = "" if found[1] else "They seem to ask you to stop. Read it before you answer."
+            return out
     if item.get("lane") == "Real estate wholesaling" and item.get("role") == "source" and "?" not in text and LISTING_GONE.search(text) and not re.search(r"\b(?:yes,?|still|it's|is) available(?! any)|\bbut\b|not a problem|no (?:problem|issue)", text, re.I):
         out["topics"] = ["handled"]
         out["answer"] = f"Hello,\n\nThank you for the quick answer. I'll leave it there.\n\n{NAME}\n{ADDRESS}"

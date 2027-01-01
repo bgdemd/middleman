@@ -16,6 +16,7 @@ Finds US factories that are closing, pairs them with machinery buyers that publi
     python3 -m dealflow known "Acme Inc"     # already in the system under another spelling?
     python3 -m dealflow auctions             # is any queued plant already being auctioned?
     python3 -m dealflow read URL             # whole page as text; `search "words"` searches the web
+    python3 -m dealflow records --staff 92 --closed   # AI data buyers that fit a company, and what each pays the finder (docs/RECORDS.md)
     python3 -m dealflow fee 250000           # King Surplus published schedule
     python3 -m dealflow agreement "Me" "Buyer Inc"
     python3 -m dealflow invoice 001 "Me" "Buyer Inc" "Plant X" 11000 "5%/4% of $250,000"

@@ -456,6 +456,12 @@ def main():
     sub.add_parser("draft-answer", help="prepare an answer: JSON on stdin with sender, body and item (the state row's item). Prints the fields to merge into the row")
     f = sub.add_parser("fee", help="King Surplus fee for a purchase amount")
     f.add_argument("paid", type=float)
+    rc = sub.add_parser("records", help="which AI data buyers fit a company, and what each would pay the finder")
+    rc.add_argument("--staff", type=int, help="full-time employees; for a closed company, the most it ever had")
+    rc.add_argument("--country", default="US")
+    rc.add_argument("--industry", default="", help="legal, accounting, medical or finance; leave out otherwise")
+    rc.add_argument("--closed", action="store_true", help="it has stopped operating")
+    rc.add_argument("--licence", type=int, default=200000, help="an example licence price, to compare fees")
     g = sub.add_parser("agreement")
     g.add_argument("finder")
     g.add_argument("buyer")
@@ -560,6 +566,9 @@ def main():
                 failed += 1
                 print(f"=== {u}\nNOT READ: {e}\n")
         return 1 if failed else 0
+    if a.cmd == "records":
+        from .records import show
+        return show(ROOT / "data", a.staff, a.country.upper(), a.industry.lower(), a.closed, a.licence)
     if a.cmd == "fee":
         print(f"${fees.king(a.paid):,.2f}")
     elif a.cmd == "agreement":
