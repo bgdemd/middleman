@@ -444,7 +444,7 @@ def build(plants, payers, state, suppressed, today, lane_items=()):
         sent = dt.date.fromisoformat(s["sent_on"])
         if due(s, today):
             subject, body = drafts.follow_up(item["subject"], f"{sent:%B} {sent.day}", item.get("topic") or "a possible referral arrangement")
-            add("follow_up", "followup-" + key, f"Follow up: {item['title']}", item["to"], item["phone"], min(item["score"] + 5, 100),
+            add("follow_up", "followup-" + key, f"Follow up: {item['title']}", item["to"], item["phone"], item["score"] + 5,
                 [f"No reply logged since {sent}", "Last message to this company"], subject, body, item["source"], companies=item["companies"], parent=key, lane=item["lane"],
                 low=item.get("low", False), payout=item.get("payout", ""), **({"after": item["after"]} if item.get("after") else {}))
 

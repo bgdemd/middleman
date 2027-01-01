@@ -18,34 +18,25 @@ def machinery_text(tags):
 
 
 def buyer_terms(payer):
-    body = (f"Hello,\n\nI'm an independent equipment finder. I track announced plant closings around the US and I'd like to "
-            f"send you leads under your published finder's fee program ({payer['source_url']}).\n\n"
-            "To be upfront, I start from public closing notices. I would only bring you a lead once the person in charge of the equipment has agreed "
-            "to be introduced and has told me what is for sale.\n\n"
-            "Before I name a company, could you confirm in writing:\n"
-            "1. That a lead like that qualifies, even though the closing itself was public\n"
-            "2. The fee or percentage, and what it is calculated on\n"
-            "3. When it is paid after a deal closes\n"
-            "4. How long a lead stays credited to me, including follow-on deals with the same seller\n"
-            "5. Which regions and machinery types you want most right now\n"
-            "6. Any paperwork you need from me, such as an agreement or W-9\n\n"
-            "I don't take title or handle money. You would deal with the seller directly.")
+    body = (f"Hello,\n\nYou publish a finder's fee for equipment leads ({payer['source_url']}). I'm an independent finder who follows announced plant closings, "
+            "and I'd like to bring you some.\n\n"
+            "I start from public closing notices. You would get a lead only once the person in charge of the equipment has agreed to be introduced and told me what is for sale.\n\n"
+            "Before I name a company, could you tell me:\n"
+            "1. Does a lead like that qualify, even though the closing was public?\n"
+            "2. What is the fee, what is it calculated on, and when is it paid?\n"
+            "3. Which machinery and regions do you want most right now?\n\n"
+            "You would deal with the seller directly.")
     return "Finder's fee terms for plant-closing leads", body + SIGN + OPT_OUT
 
 
 def buyer_ask(payer):
     """For a company whose site says it buys machinery but publishes no finder's fee."""
-    body = (f"Hello,\n\nYour site says you buy used {machinery_text(payer['buys'])} ({payer['source_url']}). I'm an independent equipment finder. "
-            "I track announced plant closings around the US and contact the people in charge of the equipment.\n\n"
-            "I didn't see a finder's fee on your site, so I'd like to ask: do you pay one when an introduction leads to you buying equipment outright?\n\n"
-            "If so, could you tell me:\n"
-            "1. The fee or percentage, and what it is calculated on\n"
-            "2. When it is paid after a purchase closes\n"
-            "3. Which machinery types and regions you want most right now\n"
-            "4. Any paperwork you need from me first\n\n"
-            "To be upfront, I start from public closing notices. I would only bring you a lead once the person in charge has agreed to be introduced and has told me "
-            "what is for sale. I don't take title or handle money. You would deal with the seller directly. If you don't pay for introductions, a one-line no is fine.")
-    return "Do you pay a finder's fee for equipment you buy?", body + SIGN + OPT_OUT
+    body = (f"Hello,\n\nYour site says you buy used {machinery_text(payer['buys'])} ({payer['source_url']}). I'm an independent finder who follows announced plant closings.\n\n"
+            "I didn't see a finder's fee on your site. Do you pay one when an introduction leads to you buying equipment outright? "
+            "If so, what do you usually pay, and which machinery and regions do you want most right now?\n\n"
+            "I start from public closing notices. You would get a lead only once the person in charge has agreed to be introduced and told me what is for sale, and you would deal with them directly.\n\n"
+            "If you don't pay for introductions, a one-line no is fine.")
+    return "Finder's fee for equipment you buy", body + SIGN + OPT_OUT
 
 
 JUST_CLOSED_DAYS = 14  # "I read about the closing" stays true, and the wording the person was shown doesn't change overnight
@@ -81,13 +72,10 @@ def plant_intro(plants, today):
     site = (len(plants) == 1 and p.get("site_text")) or f"{where} {noun}"
     body = (f"Hello,\n\nCould you pass this to whoever is handling equipment at your {site}?\n\n"
             f"I read {news}, and {wish}. {offer}, "
-            "I can introduce you to companies that buy used machinery and whole plants, "
-            "so you can compare their offers with any you already have.\n\n"
-            "To be clear about my role: I'm an independent finder, not a buyer. There is no charge to you. If you sell to a company "
-            "I introduce, that company may pay me a finder's fee. You would deal with them directly, and I won't share your details "
-            "until you say yes. This covers production machinery only, not vehicles, trailers or real estate.\n\n"
-            "If that would help, a reply with the right contact and a rough equipment list is enough to start. "
-            "If it's already handled, just let me know.")
+            "I can introduce you to companies that buy used machinery, so you can compare offers.\n\n"
+            "I'm an independent finder, not a buyer. You pay me nothing. If you sell to a company I introduce, it may pay me a finder's fee. "
+            "I won't share your details until you say yes. Production machinery only, not vehicles, trailers or real estate.\n\n"
+            "A name to write to is enough to start. If it's already handled, just let me know.")
     return f"Equipment at your {where} {noun}" if len(places) == 1 else f"Equipment at your {len(places)} facilities", body + SIGN + OPT_OUT
 
 

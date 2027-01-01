@@ -227,7 +227,7 @@ function movingCard(i){const c=el('article',null,'item'),s=state[i.id],a=el('div
     if(s.status!=='won')a.append(btn('They said no thanks',move(i,'opted_out')))}
   c.append(a);return c}
 
-function chips(){const names=[...new Set([...items,...Object.values(state).map(s=>s.item).filter(Boolean)].map(laneOf))].sort();$('lanes').hidden=names.length<2;
+function chips(){const names=[...new Set([...items,...Object.values(state).map(s=>s.item).filter(Boolean)].map(laneOf))];$('lanes').hidden=names.length<2;
   $('lanes').replaceChildren(...['',...names].map(n=>{const b=el('button',n||'All deals',n===lane?'main':'');b.disabled=busy;b.setAttribute('aria-pressed',n===lane);b.onclick=()=>{lane=n;armed=false;draw()};return b}))}
 function draw(){chips();
   const need=$('todo'),man=$('manual'),mov=$('moving');

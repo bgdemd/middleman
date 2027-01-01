@@ -38,7 +38,7 @@ Save to `/mnt/project-files/<your folder>/lane.json`, then message the equipment
 - `seen_on` (optional, for listings) the day the listing was last open. After 10 days it is held until someone opens it again and updates this.
 - `role` `payer` if they would pay Brock, `source` if they have the lead, goods or customer.
 - `urgent` (optional) true for a buyer whose answer is needed within days, for example because a big site is about to close. It goes out with the first machinery buyers.
-- `score` 0 to 100. `topic` finishes the sentence "I wrote on January 5 about ...".
+- `score` 0 to 100. Medical equipment, real estate wholesaling, company records and companies for investors get 100 more (`FIRST` in `dealflow/lanes.py`), so together with factory machinery they always come before the other kinds. `topic` finishes the sentence "I wrote on January 5 about ...".
 - `after` (optional) the `key` of another item in your file. This item stays locked on the page until that one is marked agreed, then unlocks at once.
 - Leave `[ADD ...]` in a body only where Brock must fill something in. The page blocks sending until it is gone.
 
@@ -50,6 +50,8 @@ Missing `{{NAME}}`, `{{ADDRESS}}`, "business solicitation" or "won't write again
 - The message is true, says who pays Brock, and doesn't claim experience or clients Brock lacks.
 - The site's terms allow the way you collected it.
 - Licence risk: leave out anything where an unlicensed person can't be paid, and say so in your reply to Brock.
+
+- Short: at most 125 words before the signature, at most three questions, no question mark in the subject. `python3 -m dealflow wording` checks it. Ask the rest in your next email.
 
 ## Limits
 Twenty emails per lane a day, 25 emails in total. One follow-up after 7 days. A "no" to one lane blocks that company in all lanes.
