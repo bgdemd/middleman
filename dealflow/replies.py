@@ -209,10 +209,10 @@ def own_words(body):
 # The same request in Spanish, French, German and Portuguese, without accents. HARD always counts. SOFT counts in a short answer only.
 ABROAD_HARD = re.compile(
     r"\b(?:no|ya no|nunca)\b[^.,\n?]{0,25}\b(?:contact(?:e|en|es|ar|arnos|arme)|escrib(?:a|an|as|ir|irnos|irme)|envi(?:e|en|es|ar|arnos|arme)|mand(?:e|en|es|ar|arnos|arme))\b|"
-    r"\b(?:quit|elimin|remuev|borr|sa(?:qu|c)|retir)(?:e|en|a|ar|ue|uen)?(?:me|nos)\b|\b(?:quite|quiten|elimine|eliminen|borre|borren)\b[^.\n]{0,20}\b(?:mi|nuestro|correo|direccion|lista)\b|"
+    r"\b(?:quit|elimin|remuev|borr|sa(?:qu|c)|retir)(?:e|en|a|ar|ue|uen)?(?:me|nos)\b|\b(?:quite|quiten|elimine|eliminen|borre|borren)\b[^.\n]{0,20}\b(?:mi (?:correo|e-?mail|direccion|nombre)|nuestr[oa]|correo|direccion|lista)\b|"
     r"\b(?:deje|dejen|deja) de (?:enviar|mandar|escribir|contactar)\w*|cancelar (?:la |mi )?suscripcion|(?:dar|de|den)(?:me|nos)? de baja|^\W*baja(?: por favor)?\W*$|"
     r"\bne (?:nous |me |m')?(?:contactez|ecrivez|envoyez)\b[^.\n]{0,15}\b(?:plus|pas)\b|\b(?:retirer|supprimer|enlever)\b[^.\n]{0,40}\bliste\b|\b(?:me|nous) desabonner\b|^\W*(?:se )?(?:desabonner|desinscrire)\W*$|"
-    r"\b(?:kontaktieren|schreiben) sie (?:uns|mich|mir)\b[^.\n]{0,10}\bnicht\b|\bkeine (?:weiteren |werbe-?)?(?:e-?)?mails?\b|^\W*abmelden\W*$|\b(?:aus|von) (?:ihrer|der|eurer) (?:mailing)?liste\b|"
+    r"\b(?:kontaktieren|schreiben) sie (?:uns|mich|mir)\b[^.\n]{0,10}\bnicht\b|\bkeine (?:weiteren |werbe-?)?(?:e-?)?mails?\b|^\W*abmelden\W*$|\baus (?:ihrer|der|eurer) (?:mailing)?liste\b|\bvon (?:ihrer|der|eurer) (?:mailing)?liste (?:streichen|nehmen|entfernen|loschen)\b|"
     r"\b(?:(?:retire|tire)-(?:me|nos)|(?:remova|exclua)[- ]?(?:me|nos|meu|nosso))\b|\bnao\b[^.\n?]{0,20}\b(?:envie|enviem|mande|mandem|contate|contatem|entre em contato|escreva)\b|^\W*descadastrar\W*$", re.I)
 ABROAD_SOFT = re.compile(
     r"\bno,? (?:muchas )?gracias\b|\bno (?:me|nos) interesa|\bno (?:estoy|estamos) interesad|\bno tenemos interes|\bnon,? merci|\bpas interesse|\bpas d'interet|\bnein,? danke|\bkein(?:en|erlei)? (?:interesse|bedarf)|\bnicht interessiert|"
@@ -232,9 +232,10 @@ def sort_reply(sender, subject, body):
         return "delayed" if DELAYED.search(subject + " " + body) else "bounced"
     if not re.match(r"(?:re|aw|fwd?)\s*:", subject.strip(), re.I) and UNDELIVERED.search(body[:600]):  # a person's answer keeps our subject, with Re:
         return "delayed" if DELAYED.search(subject + " " + body) else "bounced"
-    text = mend(own_words(body))
+    text = own_words(body)
     if foreign_no(text):
         return "no"
+    text = mend(text)
     # A long or questioning "no" may still hold an opening or a referral, but an opt-out always counts.
     if NO.search(text) or ONLY.match(text):
         if ONLY.match(text) or HARD.search(text):

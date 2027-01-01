@@ -21,3 +21,8 @@ def test_a_foreign_no(words):
 @pytest.mark.parametrize("words", OTHERS.replace("\n", "|").split("|"))
 def test_other_answers_reach_a_person(words):
     assert sort_reply("Ann <ann@acme.example>", "Re: hello", words) == "person"
+
+
+def test_english_answers_are_not_taken_for_spanish():
+    for text in ("We have quite a few in MI. Call it ten presses.", "There is quite a lot at the Flint, MI plant.", "Wir verkaufen einige Maschinen von der Liste."):
+        assert sort_reply("ann@acme.example", "Re: hello", text) == "person"
