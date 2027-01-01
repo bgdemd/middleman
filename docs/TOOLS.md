@@ -84,6 +84,7 @@ Star counts are from public trackers read on 2026-12-30.
 | AI writes the answer, within set facts and rules | [Instantly](https://help.instantly.ai/articles/11774076-ai-reply-agent) | `write-answer`, sent by the person |
 | A short list of the best matched buyers, not all of them | [Axial](https://guide.axial.net/articles/how-do-i-market-a-deal-on-axial/) | `value.best_first`, `NAMES_MAX` in `queue.py` |
 | A lead moves on when a partner doesn't act on it | lead routing in [HubSpot](https://www.hubspot.com), partner portals | `SILENT_DAYS`, `LEADS_A_DAY` in `queue.py` |
+| Best time to reach out, and a warning before it passes | timing signals in [Clay](https://university.clay.com/docs/signals), Grata | `plan.slipping` |
 | Partners recruited all the time, not only leads | PartnerStack | `scout` |
 | Results by campaign | all | Finder desk, Results |
 | A/B subject lines | all | Not built. Smartlead advises 200 sends before judging, which is weeks away at 10 to 25 a day. |

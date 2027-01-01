@@ -5,6 +5,8 @@ It assumes nobody answers, so real days will differ: replies stop follow-ups and
 import copy
 import datetime as dt
 
+from .data import usable_email
+from .match import EARLY
 from .outbox import day_off, outbox
 from .queue import build
 
@@ -39,3 +41,22 @@ def warning(days):
     if not stops:
         return ""
     return (f"New companies run out after {last}: {total} are left to write to. Find more leads before then." if total else "There are no new companies left to write to. Find more leads.")
+
+
+def slipping(plants, state, today, days=14):
+    """[(last early day, company, place)] for plants we could write to but haven't, about to lose the time when few dealers are in yet."""
+    written = {p for k, s in state.items() if s.get("status") not in ("ready", None) for p in (s.get("item") or {}).get("plants", [])}
+    out = []
+    for p in plants:
+        if p.get("hold") or p["id"] in written or not p["closing_date"] or not (usable_email(p) or p.get("form_url")):
+            continue
+        last = p["closing_date"] - dt.timedelta(days=EARLY + 1)
+        if today <= last <= today + dt.timedelta(days=days):
+            out.append((last, p["company"], f"{p['city']}, {p['state']}"))
+    return sorted(out)
+
+
+def slipping_text(found):
+    if not found:
+        return ""
+    return "Not written to yet, and best written to by these dates, before auction firms and dealers usually arrive:\n" + "\n".join(f"  {d:%b} {d.day}: {name} ({place})" for d, name, place in found)

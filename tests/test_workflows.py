@@ -1067,3 +1067,17 @@ def test_a_lead_lost_to_another_buyer_is_not_held_against_the_buyer():
     from dealflow.money import passes
     row = lambda words: {"outcome": "passed", "outcome_words": words, "item": {"payer": "k", "machinery": ["plastics"]}}
     assert passes({"a": row("They went with someone else.")}, "k") == [] and len(passes({"a": row("Too old for us.")}, "k")) == 1
+
+
+def test_plants_about_to_lose_their_best_moment_are_named_and_go_first(leads):
+    import datetime as dt
+    from dealflow.match import score
+    from dealflow.plan import slipping, slipping_text
+    p = next(x for x in leads[0] if x["company"].startswith("J.L. Clark"))
+    at = lambda days: {**p, "hold": "", "closing_date": TODAY + dt.timedelta(days=days)}
+    points = lambda days: (lambda r: r[0] if isinstance(r, tuple) else r["score"] if isinstance(r, dict) else r)(score(at(days), TODAY))
+    assert points(40) > points(60) > points(20)
+    assert [x[1] for x in slipping([at(40)], {}, TODAY)] == [p["company"]] and "best written to by" in slipping_text(slipping([at(40)], {}, TODAY))
+    assert slipping([at(60)], {}, TODAY) == slipping([at(20)], {}, TODAY) == []
+    assert slipping([at(40)], {JL: {"status": "sent", "item": {"plants": [p["id"]]}}}, TODAY) == []
+    assert slipping_text([]) == ""

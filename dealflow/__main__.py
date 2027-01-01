@@ -736,6 +736,8 @@ def main():
         print(report(state, today, lane_restarts()))
         if money.ledger(state, today):
             print("\nMoney\n" + money.summary(state, today))
+        if text := plan.slipping_text(plan.slipping(load(ROOT / "data")[0], state, today)):
+            print("\n" + text)
         if text := plan.warning(coming_days(state, today)):
             print("\n" + text)
         if lost := quality.losses(state):
@@ -774,6 +776,8 @@ def main():
             for m in messages:
                 print(f"  {m['claim']['item']['title']} <{m['to']}>: {m['subject']}")
         print(plan.warning(days) or f"New companies last for at least {a.days} days")
+        if text := plan.slipping_text(plan.slipping(load(ROOT / "data")[0], {} if a.first_run else saved_state(a.state), dt.datetime.now(ZoneInfo("America/New_York")).date(), a.days)):
+            print(text)
         return 0
     if a.cmd == "proof":
         state = saved_state(a.state)

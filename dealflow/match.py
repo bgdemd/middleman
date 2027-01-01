@@ -1,6 +1,8 @@
 """Score plants and pair them with buyers. Every point carries a reason a person can read."""
 from .data import day, usable_email
 
+EARLY = 30  # days before closing when auction firms and dealers start to appear
+LAST_CALL = 15  # days before that in which a plant goes ahead of equals
 FRESH = 60  # days since the closing notice
 
 
@@ -24,10 +26,12 @@ def score(plant, today):
             add(0, "closed over 45 days ago, machinery may be gone")
         elif days < 0:
             add(12, f"closed {-days} days ago, so someone may already be selling the machines")
-        elif days <= 30:
+        elif days <= EARLY:
             add(24, f"closes in {days} days" if days else "closes today")
         elif days <= 120:
             add(36, f"closes in {days} days, early enough to be first")
+            if days <= EARLY + LAST_CALL:
+                add(6, f"only {days - EARLY} days left to be early")
         elif days <= 270:
             add(26, f"closes in {days} days")
         else:
