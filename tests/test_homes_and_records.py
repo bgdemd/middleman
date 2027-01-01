@@ -43,3 +43,27 @@ def test_a_company_that_cannot_share_is_left_alone():
     d = draft_answer("We are not able to share any records.", RECORDS)
     assert d["topics"] == ["handled"] and "may I" not in d["answer"]
     assert not draft_answer("Our lawyer will need to review this.", RECORDS)["answer"]
+
+
+INVESTOR = {**CASH, "lane": "Companies for investors"}
+MEDICAL = {**CASH, "lane": "Medical equipment"}
+
+
+@pytest.mark.parametrize("said,item,topic,words", [
+    ("Are you a registered broker-dealer?", INVESTOR, "license", "not a licensed broker or a registered broker-dealer"),
+    ("Do you have any companies in mind?", INVESTOR, "leads", "don't have anyone ready"),
+    ("Who are you?", INVESTOR, "who", "don't represent any owner"),
+    ("How do you find companies?", INVESTOR, "method", "agrees to be named"),
+    ("Are you licensed?", MEDICAL, "license", "don't sell medical devices"),
+    ("Which facilities do you have?", MEDICAL, "leads", "haven't contacted any of them"),
+    ("Do you work for the hospital?", MEDICAL, "who", "no tie to any of these facilities"),
+    ("What states do you cover?", MEDICAL, "region", "anywhere in the US"),
+])
+def test_investors_and_medical_buyers(said, item, topic, words):
+    d = draft_answer(said, item)
+    assert topic in d["topics"] and words in d["answer"]
+
+
+def test_a_medical_buyer_is_never_told_the_facility_said_yes():
+    assert "after they say yes" not in draft_answer("Do you have any leads?", MEDICAL)["answer"]
+    assert not draft_answer("We pay 10% of what we pay the facility.", MEDICAL)["answer"]

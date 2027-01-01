@@ -145,8 +145,33 @@ RECORDS = [  # closing companies asked about licensing old work records. The pay
     ("call", SELLER[-1][1], "I keep everything in email, so we both have a clear written record. Ask anything here and I'll answer."),
 ]
 CONSENT = "If you'd like to hear from them, may I give them your name, your company and this email address? I'd share nothing else, and you would owe them nothing. If someone else decides, please tell me who to write to."
+ALONE = r"who (?:are|is) (?:you|this)\b|\b(?:scam|legit(?:imate)?)\b|tell me (?:more )?about (?:you|yourself)|what(?:'s| is) your background|do you (?:work|have a relationship|have any (?:ties|relationship)) (?:for|with)\b"
+WHERE = r"(?:what|which|where)[^.?\n]{0,30}\b(?:region|area|states?|territory|located|based)\b[^.?\n]{0,30}\?"
+HOW = r"how (?:do|did|would|will) you (?:find|get|source|generate|know)|(?:your|what(?:'s| is) the) source"
+MEDICAL = [  # buyers of medical equipment. They contact the facility themselves, so the lead is a public closing, not a person who said yes.
+    PARTNER[0],
+    ("license", r"(?<!business )licen[sc]ed?\b[^.\n]{0,40}\?", "No, I hold no license and I don't sell medical devices. I only name a facility that is closing. You would contact it and deal with it directly."),
+    ("who", ALONE, "I'm an independent finder, working on my own. I don't work in healthcare and I have no tie to any of these facilities."),
+    ("region", WHERE, "I'm based in Massachusetts and follow announced closings anywhere in the US."),
+    ("method", HOW, "I read state closing notices and news reports about hospitals, surgery centers and imaging centers. I don't have inside information."),
+    ("leads", PARTNER[1][1] + r"|(?:which|what) (?:hospital|facilit|center|site|equipment)|send (?:me|us|over|them|it|your|the)\b",
+     "I have a list of announced closings from public news. I haven't contacted any of them and I don't know what equipment is left. "
+     "I'll send it here as soon as you confirm your terms in writing, and you can tell me which ones are new to you."),
+    PARTNER[2],
+]
+INVESTORS = [  # firms that buy whole companies. A success fee can need a registration, so the answer never plays that down.
+    PARTNER[0],
+    ("license", r"(?<!business )licen[sc]ed?\b[^.\n]{0,40}\?|(?:are you|you(?:'re| are)) (?:an? )?(?:\w+ )?(?:registered|broker)|\bbroker-?dealer\b|\bregistered\b[^.\n]{0,40}\?",
+     "No, I'm not a licensed broker or a registered broker-dealer. I would introduce an owner who agrees to it and then step out: no valuing, no negotiating, no handling money. "
+     "If your lawyer says you can only pay someone who is registered, please tell me now and I'll leave it there."),
+    ("who", ALONE, "I'm an individual working on my own, and I'm new to this. I don't represent any owner or any other buyer."),
+    ("region", WHERE, "I'm based in Massachusetts and work by email, so I can look anywhere in the US that you care about."),
+    ("method", HOW, "I would look for companies that fit what you tell me and write to the owners one at a time. I'd only introduce one who wants to talk and agrees to be named."),
+    *PARTNER[1:],
+]
 LISTING_GONE = re.compile(r"(?:went|is|it's|now|already|currently) (?!not )(?:\w+ )?(?:under contract|pending|sold|off the market)|no longer available|^\W*(?:sold|under contract)\b|accepted an offer|(?:not|n't) (?:available|for sale)|not (?:open|interested)|"
                           r"(?:won't|will not|can't|cannot|doesn't|does not|not|no|never)\b[^.?\n]{0,30}\bassign", re.I)
+OWN = {"Medical equipment": MEDICAL, "Companies for investors": INVESTORS}  # kinds of deal where the general answers would be wrong or too thin
 LISTING = [  # listing agents. Nothing here is an offer.
     ("agent", r"(?:working with|have|represented by) (?:an?|your) (?:\w+ )?(?:agent|realtor|broker)\b", "I don't have an agent, and I'm not one myself."),
     ("available", r"\b(?:yes|still|is|it's) (?:\w+ )?(?:available|active|for sale)\b|\bopen to\b|\bassign\w* (?:is|are|would be) (?:ok|okay|fine|allowed|acceptable|not a problem)|(?:send|make|submit|write)[^.?\n]{0,20}\boffer\b|(?:best|highest) (?:number|price|offer)|what (?:would|can|could|will) you (?:pay|offer)",
@@ -204,7 +229,7 @@ def draft_answer(body, item):
         out["answer"] = f"Hello,\n\nThank you for telling me. Could you point me to the person or department that handles this? If you'd rather not, that's fine too.\n\n{NAME}\n{ADDRESS}"
         return out
     live = offers(text)
-    for topic, pattern, words in SELLER if seller else RECORDS if records else CASH if homes else PARTNER if partner else BUYER:
+    for topic, pattern, words in SELLER if seller else RECORDS if records else CASH if homes else OWN.get(item.get("lane"), PARTNER) if partner else BUYER:
         if re.search(pattern, text, re.I):
             if live and topic in ("handled", "not closing", "no fee", "forwarded") or topic in ("no fee", "public", "known", "forwarded") and not seller and not homes and re.search(r"\d\s?%|\$\s?\d|\bpercent\b", text):
                 continue  # "we already sold the forklifts, the lathes are available" isn't the end of it
