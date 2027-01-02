@@ -5,6 +5,7 @@ No draft is made when the reply asks for a signature, tax or bank details, or wh
 import datetime as dt
 import re
 
+from . import houses
 from .drafts import ADDRESS, NAME
 from .replies import SOFT, mixed, offers, own_words
 
@@ -174,6 +175,7 @@ LISTING_GONE = re.compile(r"(?:went|is|it's|now|already|currently) (?!not )(?:\w
 OWN = {"Medical equipment": MEDICAL, "Companies for investors": INVESTORS}  # kinds of deal where the general answers would be wrong or too thin
 LISTING = [  # listing agents. Nothing here is an offer.
     ("agent", r"(?:working with|have|represented by) (?:an?|your) (?:\w+ )?(?:agent|realtor|broker)\b", "I don't have an agent, and I'm not one myself."),
+    ("funds", r"proof of funds|\bpof\b", "I won't send proof of funds that isn't mine. I'd be relying on a buyer to take over the contract, and the owner should know that. If that rules it out, I understand."),
     ("available", r"\b(?:yes|still|is|it's) (?:\w+ )?(?:available|active|for sale)\b|\bopen to\b|\bassign\w* (?:is|are|would be) (?:ok|okay|fine|allowed|acceptable|not a problem)|(?:send|make|submit|write)[^.?\n]{0,20}\boffer\b|(?:best|highest) (?:number|price|offer)|what (?:would|can|could|will) you (?:pay|offer)",
      "I'm not ready to name a price yet. Could you send recent photos, what you know about the repairs, and the nearby sales you'd look at? "
      "I'll use them to find out what a cash buyer would pay. I won't make an offer or sign anything until I know that, and I'll tell you either way."),
@@ -198,7 +200,14 @@ def draft_answer(body, item):
         return out
     kind = item.get("kind", "")
     seller = kind.startswith("plant")
-    homes, records = item.get("lane") == "Real estate wholesaling", item.get("lane") == "Company records" and item.get("role") == "source"
+    homes, records = item.get("lane") == houses.LANE, item.get("lane") == "Company records" and item.get("role") == "source"
+    # A buyer of contracts says "contract" in most answers, so that word alone is no reason to stop.
+    if homes and item.get("role") == "payer" and not HAND.search(re.sub(r"\bcontracts?\b|\bsigned (?:contracts?|agreements?)\b|\bwire\b", " ", text, flags=re.I)) and not mixed(text):
+        topics, words, note = houses.answer_buyer(text)
+        if words:  # they stated buying rules or refused. Anything else they asked is answered in the same email
+            asked = [] if "no fee" in topics else [(t, w if t == "license" else w.split(". ")[0].rstrip(".") + ".") for t, pattern, w in CASH if t != "no fee" and re.search(pattern, text, re.I)]
+            out |= {"topics": [*topics, *(t for t, _ in asked)], "note": note, "answer": "Hello,\n\n" + "\n\n".join([*(w for _, w in asked), words]) + f"\n\n{NAME}\n{ADDRESS}"}
+            return out
     if HAND.search(re.sub(r"\bunder contract\b", "", text, flags=re.I) if homes else text):
         out["note"] = "They mention paperwork, a signature, or tax or bank details, so this one is yours to answer."
         return out

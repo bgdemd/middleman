@@ -16,6 +16,7 @@ Finds US factories that are closing, pairs them with machinery buyers that publi
     python3 -m dealflow known "Acme Inc"     # already in the system under another spelling?
     python3 -m dealflow auctions             # is any queued plant already being auctioned?
     python3 -m dealflow read URL             # whole page as text; `search "words"` searches the web
+    python3 -m dealflow house FILE           # one house deal: the most to offer, what is still missing, the email to buyers
     python3 -m dealflow fee 250000           # King Surplus published schedule
     python3 -m dealflow agreement "Me" "Buyer Inc"
     python3 -m dealflow invoice 001 "Me" "Buyer Inc" "Plant X" 11000 "5%/4% of $250,000"
@@ -46,6 +47,9 @@ Runs on the standard library. `pip install -r requirements.txt` adds better repl
 8. On Mondays, `python3 -m dealflow terms` compares every buyer's fee page with last time. If a rate, exclusion or address changed, update `payers.csv` and `payer_rules.json` before the next run.
 9. Each working day, after `import-state`, `python3 -m dealflow nudge` prepares one reminder for each conversation quiet for 5 days after our answer. Merge the rows it prints (with each row's `ifVersion`). The person sends it with Send answer.
 10. After changing `payers.csv`, `python3 -m dealflow coverage` shows how many buyers could pay for each kind of machinery. Below 3, find more. When a buyer says no to our leads, mark it `buyer_only` and move on; the others still get the deal. Always tell a buyer truthfully where a lead came from.
+
+## Houses
+Real estate wholesaling has its own rules, in `docs/WHOLESALING.md`. Give each listing a `listed_on` date: it waits until it has been for sale for 21 days. No buyer is told about a house until `house FILE` lists nothing missing. Run it every working day for each signed contract: a line starting NOW means the cancel-by date is close.
 
 ## Rules built in
 Real name, postal address, solicitation notice and opt-out in every email. Opt-outs are permanent and cover the whole company. No phone calls, ever. Automatic sending: ten a day for the first three sending days, then 25, on working days only; it stops after three bounced or unclear sends in a week. Twenty emails per lane a day, 25 in total, and five factory web forms. Items marked `low` (can't reach $5,000) go last and are not sent unless ticked. One follow-up. Buyers never see a plant's name until the seller agrees and the buyer confirms terms. No press inboxes. Text that claims a buyer, promises a result or fakes urgency is blocked.

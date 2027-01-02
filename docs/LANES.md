@@ -36,6 +36,7 @@ Save to `/mnt/project-files/<your folder>/lane.json`, then message the equipment
 - `low` true if one deal can't plausibly reach $5,000. It then sits in a closed section at the bottom and is never sent unless ticked.
 - `hold` (optional) a reason to keep the item off the page.
 - `seen_on` (optional, for listings) the day the listing was last open. After 10 days it is held until someone opens it again and updates this.
+- `listed_on` (optional, for houses) the day it went on the market. It is held until it has been for sale for 21 days.
 - `role` `payer` if they would pay Brock, `source` if they have the lead, goods or customer.
 - `urgent` (optional) true for a buyer whose answer is needed within days, for example because a big site is about to close. It goes out with the first machinery buyers.
 - `score` 0 to 100. Medical equipment, real estate wholesaling, company records and companies for investors get 100 more (`FIRST` in `dealflow/lanes.py`), so together with factory machinery they always come before the other kinds. `topic` finishes the sentence "I wrote on January 5 about ...".

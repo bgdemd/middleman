@@ -9,7 +9,7 @@ import re
 from collections import defaultdict
 from urllib.parse import urlparse
 
-from . import drafts, fees, value
+from . import drafts, fees, houses, value
 from .data import EMAIL, slug, usable_email
 from .match import buyers_for, fits, score, usable
 
@@ -237,6 +237,9 @@ def build(plants, payers, state, suppressed, today, lane_items=()):
             continue
         if x.get("seen_on") and (today - dt.date.fromisoformat(x["seen_on"])).days > LISTING_DAYS:
             held.append({"id": x["id"], "title": x["title"], "reason": f"listing last seen on {x['seen_on']}, so open it again first: it may be sold", "source": x["source"]})
+            continue
+        if x.get("listed_on") and (ready := houses.too_new(x["listed_on"], today)):
+            held.append({"id": x["id"], "title": x["title"], "reason": f"listed on {x['listed_on']}. Owners rarely take less this early, so it waits until {ready}", "source": x["source"]})
             continue
         goes_on = state.get(x.get("after") or "", {}).get("status") == "agreed"  # leads for a partner who said yes; the person sends them
         if x["to"] and x["to"].lower() in known and not goes_on:

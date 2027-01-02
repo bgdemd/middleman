@@ -22,7 +22,7 @@ def test_cash_buyers(said, topic, words):
 
 def test_a_cash_buyer_who_states_rules_is_flagged_for_the_person():
     d = draft_answer("We pay 70% of repaired value less repairs, and yes we take assignments in 77021.", CASH)
-    assert not d["answer"] and "buying rules" in d["note"]
+    assert "buying rules" in d["note"] and "county records" in d["answer"] and "zip codes" not in d["answer"]  # only what is still open is asked
     assert not draft_answer("Please sign the attached contract.", CASH)["answer"]
 
 
