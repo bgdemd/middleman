@@ -1,0 +1,31 @@
+{
+ "checked": "2027-01-01",
+ "buyers": [
+  {"name": "SourceX", "source": "https://refer.sourcex.si/terms", "join": "https://refer.sourcex.si",
+   "fee": "the greater of $50,000 plus 5%, or 15%, on a licence of $100,000 or more",
+   "tiers": [{"from": 100000, "flat": 50000, "rate": 0.05, "or_rate": 0.15}],
+   "staff": 50, "maybe_staff": 20, "small_ok": {}, "closed": "yes",
+   "countries": ["US", "CA", "UK", "AU", "NZ", "IN", "SG", "ZA", "AE", "SA"],
+   "notes": ["Sign its Channel Partner Agreement before naming any company.", "It pays only after its own buyer has accepted the records and paid."]},
+  {"name": "Mode", "source": "https://bizbuydata.com/50k", "join": "https://bizbuydata.com/50k",
+   "fee": "the greater of $50,000 or 6%, for the first five US companies; 6% elsewhere",
+   "tiers": [{"from": 0, "flat": 50000, "rate": 0, "or_rate": 0.06}], "abroad_rate": 0.06,
+   "staff": 50, "maybe_staff": 50, "small_ok": {"legal": 10, "accounting": 15, "medical": 15, "finance": 15}, "closed": "not stated",
+   "countries": ["US", "CA", "UK", "AU"],
+   "notes": ["Read its affiliate agreement first: a third party says it bars you from pointing the company to other buyers.", "Ask whether it takes closed companies."]},
+  {"name": "micro1", "source": "https://www.micro1.ai/company-referral", "join": "https://refer.micro1.ai",
+   "fee": "$50,000 on a licence of $200,000 to $699,000, otherwise 7.5%",
+   "tiers": [{"from": 0, "flat": 0, "rate": 0.075}, {"from": 200000, "flat": 50000, "rate": 0}, {"from": 700000, "flat": 0, "rate": 0.075}],
+   "staff": 30, "maybe_staff": 30, "small_ok": {}, "closed": "yes",
+   "countries": ["US", "UK", "CA", "IN", "AU", "SG", "IE", "NL", "DE", "FR"],
+   "notes": ["The company must agree before you refer it, then register through your link with a company email.", "It can refuse or take back a reward at its own discretion."]}
+ ],
+ "check_first": [
+  {"name": "Mercor", "url": "https://www.mercor.com/data/", "why": "Its page confirms a bonus but gives no amount. Others report $15,000 to $100,000."},
+  {"name": "Scale AI", "url": "https://scale.com/data-partnership", "why": "Says up to $50,000 once the company signs. Prefers 40 or more employees."},
+  {"name": "Handshake AI", "url": "https://joinhandshake.com/ai/data-partnerships", "why": "Pays a percentage it doesn't state on that page. Lists closed companies as a fit."}
+ ],
+ "refuses_us": [
+  {"name": "eeko", "url": "https://eeko.systems/data-referral-partners", "why": "Takes warm introductions only and declines partners who write to strangers."}
+ ]
+}
